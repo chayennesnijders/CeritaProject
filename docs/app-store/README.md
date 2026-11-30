@@ -7,6 +7,7 @@ TestFlight gestuurd door Codemagic (zie `apple/README.md`).
 - `screenshots/`: 8 screenshots van 1320 × 2868 (iPhone 6,9 inch). Upload ze bij
   *iPhone-weergave 6,9 inch*; Apple maakt daar zelf de kleinere formaten van.
 - `header-3840x1646.png`: de header-foto bovenaan de productpagina (21:9, PNG; Riti en de tekst staan binnen het veilige middenstuk van 1646 × 661)
+- `zoekresultaten-3840x2560.png`: de foto voor de zoekresultaten (3:2, PNG)
 - App-icoon: `apple/icon-1024.png` (zit al in de app; App Store Connect haalt hem uit de build)
 
 ---
