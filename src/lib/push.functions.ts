@@ -9,7 +9,15 @@ export const getFirebaseWebConfig = createServerFn({ method: "GET" }).handler(as
   return resolveFirebaseConfig(process.env);
 });
 
-type Push = { title: string; body: string; link: string; tag: string; urgent?: boolean };
+type Push = {
+  title: string;
+  body: string;
+  link: string;
+  tag: string;
+  urgent?: boolean;
+  /** iPhone app only: a sound file in the app (e.g. SIGNUP_SOUND); others hear their default sound. */
+  sound?: string;
+};
 
 // Sends one push to every registered device of a user. Removes stale tokens.
 // Skipped during the member's quiet hours, unless it is urgent (care signals for admins).
@@ -643,6 +651,9 @@ export const getLaunchChecks = createServerFn({ method: "POST" })
         "62": await exists("teachers"),
         "65": await supabaseAdmin
           .rpc("teacher_testers_ready")
+          .then((r) => !r.error || r.error.code !== "PGRST202"),
+        "79": await supabaseAdmin
+          .rpc("reset_impact")
           .then((r) => !r.error || r.error.code !== "PGRST202"),
         "77": await supabaseAdmin
           .rpc("set_pioneers_open", { _open: false })

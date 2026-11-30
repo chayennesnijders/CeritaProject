@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { categoryEmoji, categoryLabel } from "@/lib/articles";
@@ -7,6 +8,8 @@ import { Button } from "@/components/ui/button";
 
 /** Beheer → Impact: anonymous numbers to share with schools, municipalities and other partners. */
 export function ImpactReport() {
+  const qc = useQueryClient();
+  const [confirmReset, setConfirmReset] = useState(false);
   const {
     data: stats,
     isLoading,
@@ -34,6 +37,17 @@ export function ImpactReport() {
   ] as const;
   const maxTopic = Math.max(1, ...stats.onderwerpen.map((o) => o.n));
 
+  async function reset() {
+    const { error } = await supabase.rpc("reset_impact");
+    setConfirmReset(false);
+    if (error) {
+      toast.error(error.code === "PGRST202" ? "Plak eerst update-79 in Supabase." : error.message);
+      return;
+    }
+    toast.success("De cijfers tellen vanaf nu opnieuw 🌱");
+    void qc.invalidateQueries({ queryKey: ["impact"] });
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(impactSummary(stats!));
@@ -52,6 +66,8 @@ export function ImpactReport() {
           Anoniem, voor organisaties en subsidies. Aantallen kleiner dan 5 laten we niet zien.
           Bijgewerkt:{" "}
           {new Date(stats.gemaakt_op).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam" })}
+          {stats.geteld_vanaf &&
+            ` · Geteld vanaf ${new Date(stats.geteld_vanaf).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" })}`}
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -111,6 +127,36 @@ export function ImpactReport() {
         <Button variant="outline" className="rounded-full" onClick={() => window.print()}>
           🖨️ Print / PDF
         </Button>
+      </div>
+      <div className="rounded-3xl bg-card p-4 text-sm shadow-soft print:hidden">
+        <p className="font-semibold">🌱 Cijfers op nul zetten</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Bijvoorbeeld bij de lancering, zodat testberichten niet meetellen. Alles over activiteit
+          telt dan opnieuw vanaf nu. Leden in totaal en de leeftijdsgroepen blijven alle huidige
+          leden tellen. Er wordt niets verwijderd.
+        </p>
+        {confirmReset ? (
+          <div className="mt-3 flex gap-2">
+            <Button className="flex-1 rounded-full" onClick={() => void reset()}>
+              Ja, zet op nul
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-1 rounded-full"
+              onClick={() => setConfirmReset(false)}
+            >
+              Annuleer
+            </Button>
+          </div>
+        ) : (
+          <Button
+            variant="outline"
+            className="mt-3 w-full rounded-full"
+            onClick={() => setConfirmReset(true)}
+          >
+            Cijfers op nul zetten
+          </Button>
+        )}
       </div>
     </section>
   );

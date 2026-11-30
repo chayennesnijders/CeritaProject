@@ -5,6 +5,8 @@ export type ImpactStats = {
   cijfers: Record<string, number>;
   onderwerpen: { category: string; n: number }[];
   gemaakt_op: string;
+  /** Since when activity counts (Beheer → Impact → op nul zetten, update-79); null: from the start. */
+  geteld_vanaf?: string | null;
 };
 
 export const showCount = (n: number | undefined) =>

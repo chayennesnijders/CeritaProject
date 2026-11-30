@@ -2774,6 +2774,7 @@ export type Database = {
       request_return: { Args: { _order: string; _reason: string; _email: string }; Returns: string }
       set_return_status: { Args: { _return: string; _status: string; _note?: string }; Returns: string }
       impact_stats: { Args: never; Returns: Json }
+      reset_impact: { Args: never; Returns: string }
       needs_care: { Args: { _text: string }; Returns: boolean }
       can_message: { Args: { _other: string }; Returns: boolean }
       can_use_community: { Args: never; Returns: boolean }
