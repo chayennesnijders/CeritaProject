@@ -35,7 +35,7 @@ export function moodFor(caredToday: number) {
   return "Rust lekker uit 😴";
 }
 
-/** Riti, the CeritaProject bear: only for the first 500 young people on the waitlist (update-75, is_pioneer). */
+/** Riti, the CeritaProject bear: for the first 500 young people (waitlist or account, update-77, is_pioneer), once opened. */
 export const RITI_SPECIES = { id: "riti", emoji: "🧸", label: "Riti" } as const;
 export const PIONEER_PLACES = 500;
 

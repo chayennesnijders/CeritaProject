@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { countBySource, sourceLabel, storeLabel, WAITLIST_STORES } from "@/lib/waitlist";
+import { PIONEER_PLACES } from "@/lib/pet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -86,6 +87,7 @@ export function WaitlistAdmin() {
   return (
     <section className="space-y-3 rounded-3xl bg-card p-5 shadow-soft">
       <h2 className="text-lg">📝 Wachtlijst</h2>
+      <PioneerSwitch />
       <div className="grid grid-cols-3 gap-1 rounded-full bg-muted p-1 text-xs font-semibold">
         {(
           [
@@ -248,5 +250,46 @@ export function WaitlistAdmin() {
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Riti for the first 500 young people (waitlist and existing accounts, update-77): open it once everyone
+ * has heard the app is online. Until then pioneers see that their place is waiting.
+ */
+function PioneerSwitch() {
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ["pioneer-settings"],
+    queryFn: async () => {
+      const [s, left] = await Promise.all([
+        supabase.from("pioneer_settings").select("open").maybeSingle(),
+        supabase.rpc("pioneer_places_left"),
+      ]);
+      if (s.error) return null; // update-77 not run yet
+      return { open: !!s.data?.open, left: left.data ?? null };
+    },
+  });
+  if (!data) return null;
+  const toggle = async () => {
+    const { error } = await supabase.rpc("set_pioneers_open", { _open: !data.open });
+    toast[error ? "error" : "success"](error ? error.message : !data.open ? "Riti staat open 🧸" : "Riti staat weer dicht");
+    void qc.invalidateQueries({ queryKey: ["pioneer-settings"] });
+    void qc.invalidateQueries({ queryKey: ["exclusive-unlocks"] });
+  };
+  const taken = data.left === null ? null : PIONEER_PLACES - data.left;
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-secondary p-3 text-sm">
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">🧸 Riti voor de eerste {PIONEER_PLACES} {data.open ? "· open" : "· nog dicht"}</p>
+        <p className="text-xs text-muted-foreground">
+          {taken !== null && `${taken} van de ${PIONEER_PLACES} plekken bezet (wachtlijst en accounts samen). `}
+          Zet dit open als iedereen gemaild is dat de app online staat.
+        </p>
+      </div>
+      <Button size="sm" className="rounded-full" variant={data.open ? "outline" : "default"} onClick={() => void toggle()}>
+        {data.open ? "Weer dicht" : "Riti openzetten"}
+      </Button>
+    </div>
   );
 }

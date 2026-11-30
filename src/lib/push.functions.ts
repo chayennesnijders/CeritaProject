@@ -644,6 +644,9 @@ export const getLaunchChecks = createServerFn({ method: "POST" })
         "65": await supabaseAdmin
           .rpc("teacher_testers_ready")
           .then((r) => !r.error || r.error.code !== "PGRST202"),
+        "77": await supabaseAdmin
+          .rpc("set_pioneers_open", { _open: false })
+          .then((r) => !r.error || r.error.code !== "PGRST202"),
         "75": await supabaseAdmin
           .rpc("pioneer_places_left")
           .then((r) => !r.error || r.error.code !== "PGRST202"),

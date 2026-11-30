@@ -20,6 +20,12 @@ export type Database = {
         Update: { user_id?: string; code?: string; active?: boolean; hall_of_fame?: boolean; agreed_at?: string | null; added_by?: string | null; created_at?: string }
         Relationships: []
       }
+      pioneer_settings: {
+        Row: { id: boolean; open: boolean; opened_at: string | null; updated_at: string }
+        Insert: { id?: boolean; open?: boolean; opened_at?: string | null; updated_at?: string }
+        Update: { id?: boolean; open?: boolean; opened_at?: string | null; updated_at?: string }
+        Relationships: []
+      }
       ambassador_settings: {
         Row: { id: boolean; rewards_live: boolean; updated_at: string }
         Insert: { id?: boolean; rewards_live?: boolean; updated_at?: string }
@@ -2738,6 +2744,7 @@ export type Database = {
       points_per_challenge: { Args: never; Returns: number }
       my_exclusive_unlocks: { Args: never; Returns: Json }
       set_ambassador_rewards: { Args: { _live: boolean }; Returns: boolean }
+      set_pioneers_open: { Args: { _open: boolean }; Returns: boolean }
       mark_active: { Args: never; Returns: undefined }
       claim_referral: { Args: { _source: string }; Returns: boolean }
       hall_of_fame: {
