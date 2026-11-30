@@ -4,6 +4,8 @@ import { useMe } from "@/lib/auth";
 import { chatGame } from "@/lib/chat-games";
 import { eventTime } from "@/lib/events";
 import { inboxItems, inboxTotal } from "@/lib/inbox";
+import { inboxKey, visibleInbox } from "@/lib/notice-seen";
+import { useSeen } from "@/lib/use-seen";
 import { useUnreadCounts } from "@/lib/unread";
 import { useNewCompliments } from "@/lib/use-compliments";
 
@@ -13,6 +15,7 @@ export function useInbox() {
   const uid = me?.user.id;
   const unread = useUnreadCounts();
   const compliments = useNewCompliments(uid);
+  const { seen, dismiss } = useSeen(uid);
   const { data: extra } = useQuery({
     queryKey: ["inbox-extra", uid],
     enabled: !!uid,
@@ -66,7 +69,7 @@ export function useInbox() {
       };
     },
   });
-  const items = inboxItems({
+  const all = inboxItems({
     dms: unread.dmTotal,
     requests: unread.requests,
     groups: unread.groupTotal,
@@ -77,5 +80,8 @@ export function useInbox() {
     replies: extra?.replies ?? 0,
     meetups: extra?.meetups ?? [],
   });
-  return { items, total: inboxTotal(items) };
+  const items = visibleInbox(all, seen);
+  /** Put one line away; it comes back when its number changes. */
+  const hide = (item: { id: string; count: number }) => dismiss(inboxKey(item));
+  return { items, total: inboxTotal(items), hide };
 }

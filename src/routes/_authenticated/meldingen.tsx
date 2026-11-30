@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { DismissButton } from "@/components/DismissButton";
 import { Riti } from "@/components/Riti";
 import { useInbox } from "@/lib/use-inbox";
 
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/_authenticated/meldingen")({
 
 /** Everything new for you in one list: messages, your turn, compliments, answers, letters and meetups. */
 function InboxPage() {
-  const { items } = useInbox();
+  const { items, hide } = useInbox();
   // Some links carry a ?spel=… part, so navigate by full address.
   const navigate = useNavigate();
   return (
@@ -31,22 +32,27 @@ function InboxPage() {
       ) : (
         <div className="space-y-2">
           {items.map((i) => (
-            <button
+            <div
               key={i.id}
-              onClick={() => navigate({ href: i.to })}
-              className="flex w-full items-center text-left gap-3 rounded-3xl bg-card p-4 shadow-soft active:scale-[0.99]"
+              className="flex items-center gap-1 rounded-3xl bg-card pr-2 shadow-soft"
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-secondary text-2xl">
-                {i.emoji}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{i.title}</span>
-                {i.detail && !i.detail.startsWith("/") && (
-                  <span className="block truncate text-xs text-muted-foreground">{i.detail}</span>
-                )}
-              </span>
-              <span className="text-primary">→</span>
-            </button>
+              <button
+                onClick={() => navigate({ href: i.to })}
+                className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left active:scale-[0.99]"
+              >
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-secondary text-2xl">
+                  {i.emoji}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{i.title}</span>
+                  {i.detail && !i.detail.startsWith("/") && (
+                    <span className="block truncate text-xs text-muted-foreground">{i.detail}</span>
+                  )}
+                </span>
+                <span className="text-primary">→</span>
+              </button>
+              <DismissButton onClick={() => hide(i)} />
+            </div>
           ))}
         </div>
       )}
