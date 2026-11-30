@@ -18,3 +18,13 @@ export const reportsQueryOptions = (uid: string | undefined, closed = false) => 
     return rows;
   },
 });
+/**
+ * Report a person (the ⋯ menu in a chat), not one message. The reported member goes in reported_user
+ * (update-80); before that update the report still arrives, with the name in the reason.
+ */
+export async function reportPerson(r: { reporter: string; person: string; reason: string; messageId?: string | null }) {
+  const row = { reporter_id: r.reporter, reason: r.reason, message_id: r.messageId ?? null };
+  const first = await supabase.from("reports").insert({ ...row, reported_user: r.person });
+  if (!first.error || first.error.code !== "PGRST204") return first;
+  return supabase.from("reports").insert(row);
+}

@@ -38,9 +38,18 @@ async function registerNative(p: NativePush, userId: string): Promise<boolean> {
     void p.register();
   });
   if (!token) return false;
-  const { error } = await supabase
-    .from("push_tokens")
-    .upsert({ token: APNS_PREFIX + token, user_id: userId });
+  return saveToken(APNS_PREFIX + token, userId);
+}
+
+/**
+ * Store this device's token for the member who is logged in. claim_push_token (update-80) also takes
+ * it over from someone who was logged in on this phone before; without that update, a plain upsert.
+ */
+async function saveToken(token: string, userId: string): Promise<boolean> {
+  const claimed = await supabase.rpc("claim_push_token", { _token: token });
+  if (!claimed.error) return true;
+  if (claimed.error.code !== "PGRST202") return false;
+  const { error } = await supabase.from("push_tokens").upsert({ token, user_id: userId });
   return !error;
 }
 
@@ -149,8 +158,9 @@ export async function enablePush(userId: string): Promise<PushResult> {
   const app = getApps()[0] ?? initializeApp(config);
   const token = await getToken(getMessaging(app), { vapidKey, serviceWorkerRegistration: reg });
   if (!token) return "denied";
-  await supabase.from("push_tokens").upsert({ token, user_id: userId });
-  return "registered";
+  if (await saveToken(token, userId)) return "registered";
+  lastProblems = []; // saving failed, not a Vercel setting
+  return "not-configured";
 }
 
 export const pushMessages: Record<PushResult, string> = {

@@ -2278,6 +2278,7 @@ export type Database = {
           post_id: string | null
           reason: string
           reporter_id: string
+          reported_user: string | null
           responded_at: string | null
           responded_by: string | null
           response: string | null
@@ -2290,6 +2291,7 @@ export type Database = {
           post_id?: string | null
           reason: string
           reporter_id: string
+          reported_user?: string | null
           responded_at?: string | null
           responded_by?: string | null
           response?: string | null
@@ -2302,6 +2304,7 @@ export type Database = {
           post_id?: string | null
           reason?: string
           reporter_id?: string
+          reported_user?: string | null
           responded_at?: string | null
           responded_by?: string | null
           response?: string | null
@@ -2775,6 +2778,7 @@ export type Database = {
       set_return_status: { Args: { _return: string; _status: string; _note?: string }; Returns: string }
       impact_stats: { Args: never; Returns: Json }
       reset_impact: { Args: never; Returns: string }
+      claim_push_token: { Args: { _token: string }; Returns: undefined }
       needs_care: { Args: { _text: string }; Returns: boolean }
       can_message: { Args: { _other: string }; Returns: boolean }
       can_use_community: { Args: never; Returns: boolean }

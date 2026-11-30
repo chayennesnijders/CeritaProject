@@ -25,7 +25,9 @@ export type ChatMenuItem =
  */
 export function ChatMoreMenu({ items, light = false }: { items: ChatMenuItem[]; light?: boolean }) {
   return (
-    <DropdownMenu>
+    // Not modal, and the chosen action runs after the menu has closed: a dialog opened from a closing
+    // modal menu can leave the page unclickable (pointer-events stuck on body), especially on iPhone.
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label="Meer opties"
         className={`grid size-9 shrink-0 place-items-center rounded-full active:scale-95 ${light ? "bg-foreground/15" : "border border-input bg-card"}`}
@@ -39,7 +41,7 @@ export function ChatMoreMenu({ items, light = false }: { items: ChatMenuItem[]; 
           ) : (
             <DropdownMenuItem
               key={it.label}
-              onSelect={it.onSelect}
+              onSelect={() => setTimeout(it.onSelect, 0)}
               className={`gap-2 rounded-xl py-2.5 ${it.danger ? "text-destructive focus:text-destructive" : ""}`}
             >
               <span className="text-base">{it.emoji}</span>

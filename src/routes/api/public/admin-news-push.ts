@@ -49,7 +49,8 @@ export const Route = createFileRoute("/api/public/admin-news-push")({
             .from("profiles")
             .select("display_name")
             .gt("created_at", since)
-            .lte("created_at", until),
+            .lte("created_at", until)
+            .order("created_at"),
           supabaseAdmin
             .from("shop_orders")
             .select("product, ship_name")

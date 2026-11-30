@@ -76,7 +76,9 @@ export const DB_UPDATES = [
   { id: "74", label: "Update 74 (verzorgen telt per diertje)" },
   { id: "75", label: "Update 75 (Riti voor de eerste 500 op de wachtlijst)" },
   { id: "77", label: "Update 77 (Riti open bij de lancering, accounts tellen mee)" },
+  { id: "78", label: "Update 78 (scheldwoordenfilter uitgebreid)" },
   { id: "79", label: "Update 79 (impactcijfers op nul zetten)" },
+  { id: "80", label: "Update 80 (een persoon melden)" },
 ] as const;
 
 /** "The app runs in Vercel project X (Production) and sees these Firebase names: …" */

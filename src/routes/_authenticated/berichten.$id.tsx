@@ -17,6 +17,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { notifyNewMessage } from "@/lib/push.functions";
 import { UserAvatar } from "@/components/UserAvatar";
 import { ChatMoreMenu } from "@/components/ChatMoreMenu";
+import { reportPerson as fileReport } from "@/lib/reports";
 import { ChatAudio, ChatVoiceMemo } from "@/components/ChatVoiceMemo";
 import { uploadChatAudio } from "@/lib/chat-audio";
 import { ChatAttachment, ChatAttachmentPicker } from "@/components/ChatAttachment";
@@ -236,9 +237,10 @@ function ChatPage() {
     const why = await askReason(`${data?.name ?? "Deze persoon"} melden`);
     if (!why) return;
     const last = [...(data?.msgs ?? [])].reverse().find((m) => m.sender_id === data?.other);
-    const { error } = await supabase.from("reports").insert({
-      reporter_id: uid!,
-      message_id: last?.id ?? null,
+    const { error } = await fileReport({
+      reporter: uid!,
+      person: data!.other,
+      messageId: last?.id ?? null,
       reason: `Persoon gemeld in een privéchat: ${data?.name} · Reden: ${why.slice(0, 300)}`,
     });
     toast[error ? "error" : "success"](error ? error.message : "Gemeld. Een beheerder kijkt ernaar.");

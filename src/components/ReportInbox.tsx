@@ -44,10 +44,10 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
     {error && <div role="alert" className="text-sm text-destructive">Meldingen konden niet worden geladen. <Button size="sm" variant="outline" onClick={() => refetch()}>Opnieuw proberen</Button></div>}
     {data?.length === 0 && <p className="text-sm text-muted-foreground">{closed ? "Nog geen afgehandelde meldingen." : "Geen open meldingen."}</p>}
     {[...(data ?? [])].sort((a, b) => Number(urgent(b.reason)) - Number(urgent(a.reason))).map((r) => {
-      const target = r.post?.author_id ?? r.message?.sender_id;
+      const target = r.post?.author_id ?? r.message?.sender_id ?? r.reported_user;
       return <article key={r.id} className={`space-y-2 rounded-lg border bg-card p-4 text-sm ${urgent(r.reason) ? "border-2 border-destructive" : "border-border"}`}>
         {urgent(r.reason) && <p className="inline-block rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-destructive-foreground">⚠️ Mogelijk geen leeftijdsgenoot · eerst bekijken</p>}
-        <h3 className="text-sm font-bold">{r.reporter?.display_name ?? "Lid"} · {r.message_id ? "Privébericht" : r.post_id ? "Groepsbericht" : "Melding"}</h3>
+        <h3 className="text-sm font-bold">{r.reporter?.display_name ?? "Lid"} · {r.reported_user ? "Persoon" : r.message_id ? "Privébericht" : r.post_id ? "Groepsbericht" : "Melding"}</h3>
         <p className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("nl-NL")}</p>
         <p className="break-words">{r.reason}</p>
         {(r.post ?? r.message) && <blockquote className="break-words border-l-2 border-secondary pl-3 text-muted-foreground">{r.post?.body ?? r.message?.body}</blockquote>}

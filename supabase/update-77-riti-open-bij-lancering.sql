@@ -39,7 +39,14 @@ CREATE OR REPLACE FUNCTION public.pioneer_queue()
 RETURNS TABLE (email text, claimed_at timestamptz, place bigint)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WITH c AS (
-    SELECT lower(w.email) AS email, w.created_at AS t FROM public.waitlist w WHERE w.kind = 'jongere'
+    -- A waitlist entry as 'jongere' only counts when its e-mail is not a parent, teacher, coach or admin.
+    SELECT lower(w.email) AS email, w.created_at AS t FROM public.waitlist w
+     WHERE w.kind = 'jongere'
+       AND NOT EXISTS (
+         SELECT 1 FROM auth.users u JOIN public.profiles p ON p.id = u.id
+          WHERE lower(u.email) = lower(w.email)
+            AND (p.is_parent OR p.is_teacher OR public.has_role(u.id, 'admin')
+                 OR EXISTS (SELECT 1 FROM public.coaches k WHERE k.user_id = u.id AND k.active)))
     UNION ALL
     SELECT lower(u.email), u.created_at
       FROM auth.users u JOIN public.profiles p ON p.id = u.id

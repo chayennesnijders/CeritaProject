@@ -16,6 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { GroupMembersAdmin } from "@/components/GroupMembersAdmin";
 import { GroupForm } from "@/components/GroupForm";
 import { ChatMoreMenu, useMemberPicker } from "@/components/ChatMoreMenu";
+import { reportPerson as fileReport } from "@/lib/reports";
 import { toast } from "sonner";
 import { ArrowLeft, Check, CheckCheck, Flag, Plus, Reply, Send, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -286,17 +287,16 @@ function GroupPage() {
     const { error } = await supabase.from("reports").insert({ post_id: postId, reporter_id: uid!, reason });
     toast[error ? "error" : "success"](error ? "Melden lukte niet" : "Bedankt, een beheerder kijkt ernaar.");
   }
-  /** Report a member (not one message) from the ⋯ menu; their latest message here goes along as context. */
+  /** Report a member (not one message) from the ⋯ menu; the admins see who in reported_user. */
   async function reportMember() {
     const who = await pickMember("Wie wil je melden?");
     if (!who) return;
     const name = data?.members.find((m) => m.user_id === who)?.display_name ?? "Lid";
     const reason = await askReason(`${name} melden`);
     if (!reason) return;
-    const last = posts.filter((p) => p.author_id === who).at(-1);
-    const { error } = await supabase.from("reports").insert({
-      reporter_id: uid!,
-      post_id: last?.id ?? null,
+    const { error } = await fileReport({
+      reporter: uid!,
+      person: who,
       reason: `Lid gemeld in groep ${data?.group?.name ?? ""}: ${name} · Reden: ${reason.slice(0, 300)}`,
     });
     toast[error ? "error" : "success"](error ? "Melden lukte niet" : "Bedankt, een beheerder kijkt ernaar.");

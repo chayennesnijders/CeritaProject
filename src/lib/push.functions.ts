@@ -652,12 +652,13 @@ export const getLaunchChecks = createServerFn({ method: "POST" })
         "65": await supabaseAdmin
           .rpc("teacher_testers_ready")
           .then((r) => !r.error || r.error.code !== "PGRST202"),
-        "79": await supabaseAdmin
-          .rpc("reset_impact")
-          .then((r) => !r.error || r.error.code !== "PGRST202"),
-        "77": await supabaseAdmin
-          .rpc("set_pioneers_open", { _open: false })
-          .then((r) => !r.error || r.error.code !== "PGRST202"),
+        // Read-only probes: never call an RPC that changes something (like closing Riti) to check an update.
+        "80": await exists("reports", "reported_user"),
+        "79": await exists("impact_settings"),
+        "78": await supabaseAdmin
+          .rpc("censor" as never, { _text: "je bent lelijk" } as never)
+          .then((r) => !r.error && r.data !== "je bent lelijk"),
+        "77": await exists("pioneer_settings"),
         "75": await supabaseAdmin
           .rpc("pioneer_places_left")
           .then((r) => !r.error || r.error.code !== "PGRST202"),
