@@ -57,3 +57,13 @@ export function themeDaysOn(day: string): ThemeDay[] {
 export function themeTip(t: ThemeDay, audience: ThemeAudience): string | null {
   return t[audience] ?? null;
 }
+
+/** The card's heading: "Vandaag" on a single day or the last day, otherwise until when it runs. */
+export function themeHeading(t: ThemeDay, day: string): string {
+  const last = t.to ?? t.from;
+  if (day >= last) return `Vandaag: ${t.title}`;
+  const until = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", timeZone: "UTC" }).format(
+    new Date(`${last}T12:00:00Z`),
+  );
+  return `${t.title} · t/m ${until}`;
+}

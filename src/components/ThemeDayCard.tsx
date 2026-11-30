@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { themeDaysOn, themeTip, type ThemeAudience } from "@/lib/theme-days";
+import { themeDaysOn, themeHeading, themeTip, type ThemeAudience } from "@/lib/theme-days";
 
 /**
  * Today's special day as a card on the home screen, for one audience. On the bigger days it also
@@ -31,7 +31,7 @@ export function ThemeDayCard({ day, audience }: { day: string; audience: ThemeAu
       <section className="flex items-start gap-3 rounded-3xl border-2 border-primary/60 bg-card p-4 shadow-soft">
         <span className="text-3xl">{today.emoji}</span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-primary">Vandaag: {today.title}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-primary">{themeHeading(today, day)}</p>
           <p className="mt-1 text-sm">{tip}</p>
           {today.help && <p className="mt-2 text-xs text-muted-foreground">{today.help}</p>}
         </div>
