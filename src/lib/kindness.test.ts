@@ -13,8 +13,42 @@ describe("kindness filter", () => {
     expect(isMean("een eikeltje van de boom")).toBe(false);
     expect(isMean("Lulu is mijn hond")).toBe(false);
   });
+  it("hides curses and hurtful phrases", () => {
+    for (const t of [
+      "kut",
+      "tyfus",
+      "bitch",
+      "krijg de kanker",
+      "krijg toch kanker",
+      "kankerlijer",
+      "kanker op",
+      "kk lelijk",
+      "je bent lelijk",
+      "jij bent echt zo lelijk",
+      "houd je bek",
+      "hou je kanker bek",
+      "wat ben jij lelijk",
+      "rot op",
+      "tyfushoer",
+    ])
+      expect(isMean(t), t).toBe(true);
+    expect(censor("houd je bek nou")).toBe(`${MASK} nou`);
+    expect(censor("je bent lelijk")).toBe(MASK);
+  });
+  it("leaves talk about illness and kind words alone", () => {
+    for (const t of [
+      "mijn moeder heeft kanker",
+      "kanker is echt heel erg",
+      "ik loop mee voor kankeronderzoek",
+      "hou je kop erbij",
+      "je bent lief",
+      "je bent echt goed bezig",
+      "wat ben jij grappig",
+    ])
+      expect(isMean(t), t).toBe(false);
+  });
   it("uses the same words as the database", () => {
-    const sql = readFileSync("drizzle/migrations/0075_kind_and_cosy.sql", "utf8");
+    const sql = readFileSync("supabase/update-78-scheldwoorden.sql", "utf8");
     expect(sql).toContain(MEAN_ALTERNATION);
   });
 });
