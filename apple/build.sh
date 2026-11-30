@@ -19,6 +19,15 @@ for f in "$ICONSET"/*.png; do cp icon-1024.png "$f"; done
 PLIST=ios/App/App/Info.plist
 /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName CeritaProject" "$PLIST"
 /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
+# Purpose strings: without them iOS ends the app as soon as a voice memo, call or photo asks for access.
+for kv in \
+  "NSMicrophoneUsageDescription|Voor spraakberichten en bellen in de chat. Er wordt alleen opgenomen als jij dat start." \
+  "NSCameraUsageDescription|Om een foto te maken voor je profiel of een bericht, en voor videobellen." \
+  "NSPhotoLibraryUsageDescription|Om een foto uit je foto’s te kiezen voor je profiel of een bericht." \
+  "NSPhotoLibraryAddUsageDescription|Om een afbeelding uit de app in je foto’s te bewaren."; do
+  /usr/libexec/PlistBuddy -c "Delete :${kv%%|*}" "$PLIST" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c "Add :${kv%%|*} string ${kv#*|}" "$PLIST"
+done
 /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" "$PLIST" || true
 /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" "$PLIST"
 /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" "$PLIST"
