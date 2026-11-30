@@ -1,13 +1,13 @@
 -- Update 78: het scheldwoordenfilter, uitgebreid en compleet.
 -- Verbergt scheldwoorden en kwetsende zinnen met ✱✱✱ in groepsberichten, reacties en privéberichten
 -- (dezelfde lijst als src/lib/kindness.ts). Nieuw: "kanker" als scheldwoord (krijg de kanker,
--- kankerlijer, kanker op, kk), maar niet als iemand over de ziekte praat; en zinnen als "je bent lelijk"
+-- kankerlijer, "kanker op!", kk), maar niet als iemand over de ziekte praat; en zinnen als "je bent lelijk"
 -- en "houd je bek". Ook als update 26 nooit gedraaid is, zet dit alles goed.
 -- Plak dit in Supabase → SQL Editor en klik Run. Je kunt het veilig vaker draaien.
 
 CREATE OR REPLACE FUNCTION public.censor(_text text) RETURNS text
 LANGUAGE sql IMMUTABLE AS $$
-  SELECT regexp_replace(coalesce(_text, ''), $re$\y(kut|kutwijf|kutjoch|klootzak|lul|eikel|hoer|hoeren|hoerenjong|slet|sletten|mongool|mongolen|debiel|tyfus|tyfuslijer|tering|teringlijer|kankerlijer|kankerhoer|kkr|fuck|fucking|fucker|motherfucker|bitch|bitches|kys|ga\s+(toch\s+)?dood|kuthoer|kutkind|tyfus(hoer|mongool|kind|joch|wijf|zooi)|tering(hoer|mongool|kind|joch|wijf|zooi)|kanker(mongool|joch|wijf|kind|homo|aap|zooi|flikker|debiel|lelijk|slet|bitch)|kanker\s+(op|lelijk|dom|irritant|gay|homo|hoer|mongool|debiel|aap|lijer|slet|bitch|kind|joch|wijf)|krijg\s+(toch\s+)?((de|het)\s+)?(kanker|tyfus|tering|klere|pest)|kk|flikker(s)?|rot\s+(toch\s+)?op|hou(d)?\s+(je|jouw|jullie)\s+((kanker|kk|vieze|grote)\s+)?(bek|smoel|muil|waffel|klep)|(je|jij)\s+bent\s+((echt|zo|gewoon|heel|super|zwaar|kanker|kk|zo\s+ontzettend)\s+)*(lelijk|dik|dom|waardeloos|walgelijk|vies|zielig|niks\s+waard|niets\s+waard|een\s+(loser|mislukking|sukkel))|wat\s+ben\s+(jij|je)\s+((echt|zo|lelijk|kanker|kk)\s+)*(lelijk|dik|dom|walgelijk))\y$re$, '✱✱✱', 'gi')
+  SELECT regexp_replace(coalesce(_text, ''), $re$\y(kut|kutwijf|kutjoch|klootzak|lul|eikel|hoer|hoeren|hoerenjong|slet|sletten|mongool|mongolen|debiel|tyfus|tyfuslijer|tering|teringlijer|kankerlijer|kankerhoer|kkr|fuck|fucking|fucker|motherfucker|bitch|bitches|kys|ga\s+(toch\s+)?dood|kuthoer|kutkind|tyfus(hoer|mongool|kind|joch|wijf|zooi)|tering(hoer|mongool|kind|joch|wijf|zooi)|kanker(mongool|joch|wijf|homo|aap|zooi|flikker|debiel|lelijk|slet|bitch)|kanker\s+(lelijk|dom|irritant|gay|homo|hoer|mongool|debiel|aap|lijer|slet|bitch|joch|wijf)|^kanker\s+(toch\s+)?op|(rot|ga|flikker)\s+(toch\s+)?kanker\s+op|krijg\s+(toch\s+)?((de|het)\s+)?(kanker|tyfus|tering|klere|pest)|kk|flikker(s)?|rot\s+(toch\s+)?op|hou(d)?\s+(je|jouw|jullie)\s+((kanker|kk|vieze|grote)\s+)?(bek|smoel|muil|waffel|klep)|(je|jij)\s+bent\s+((echt|zo|gewoon|heel|super|zwaar|kanker|kk|zo\s+ontzettend)\s+)*(lelijk|dik|dom|waardeloos|walgelijk|vies|zielig|niks\s+waard|niets\s+waard|een\s+(loser|mislukking|sukkel))|wat\s+ben\s+(jij|je)\s+((echt|zo|lelijk|kanker|kk)\s+)*(lelijk|dik|dom|walgelijk))\y$re$, '✱✱✱', 'gi')
 $$;
 
 CREATE TABLE IF NOT EXISTS public.mean_word_log (

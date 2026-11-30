@@ -38,8 +38,11 @@ export const MEAN_WORDS = [
   "kutkind",
   "tyfus(hoer|mongool|kind|joch|wijf|zooi)",
   "tering(hoer|mongool|kind|joch|wijf|zooi)",
-  "kanker(mongool|joch|wijf|kind|homo|aap|zooi|flikker|debiel|lelijk|slet|bitch)",
-  "kanker\\s+(op|lelijk|dom|irritant|gay|homo|hoer|mongool|debiel|aap|lijer|slet|bitch|kind|joch|wijf)",
+  "kanker(mongool|joch|wijf|homo|aap|zooi|flikker|debiel|lelijk|slet|bitch)",
+  "kanker\\s+(lelijk|dom|irritant|gay|homo|hoer|mongool|debiel|aap|lijer|slet|bitch|joch|wijf)",
+  // kanker op: only as a curse at the start, not in: ze kreeg kanker op haar 60ste.
+  "^kanker\\s+(toch\\s+)?op",
+  "(rot|ga|flikker)\\s+(toch\\s+)?kanker\\s+op",
   "krijg\\s+(toch\\s+)?((de|het)\\s+)?(kanker|tyfus|tering|klere|pest)",
   "kk",
   "flikker(s)?",

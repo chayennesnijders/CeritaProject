@@ -22,6 +22,8 @@ describe("kindness filter", () => {
       "krijg toch kanker",
       "kankerlijer",
       "kanker op",
+      "Kanker op jij",
+      "ga toch kanker op",
       "kk lelijk",
       "je bent lelijk",
       "jij bent echt zo lelijk",
@@ -38,6 +40,9 @@ describe("kindness filter", () => {
   it("leaves talk about illness and kind words alone", () => {
     for (const t of [
       "mijn moeder heeft kanker",
+      "Mijn oma kreeg kanker op haar 60ste",
+      "mijn broertje is een kankerkind en heel dapper",
+      "kanker kind zijn is zwaar",
       "kanker is echt heel erg",
       "ik loop mee voor kankeronderzoek",
       "hou je kop erbij",
