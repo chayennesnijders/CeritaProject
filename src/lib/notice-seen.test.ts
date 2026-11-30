@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  goneInboxKeys,
   inboxKey,
   testerKey,
   timeoutKey,
@@ -44,5 +45,10 @@ describe("notices on the home screen", () => {
     expect(testerKey("jongere", 12)).not.toBe(testerKey("jongere", 11));
     expect(testerKey("ouder", 5)).not.toBe(testerKey("jongere", 5));
     expect(timeoutKey("2026-12-01T10:00:00Z")).not.toBe(warningKey("2026-12-01T10:00:00Z"));
+  });
+  it("forgets a put-away line once its kind is gone, so the same number can show again", () => {
+    const seen = new Set([inboxKey({ id: "dms", count: 2 }), inboxKey({ id: "game-g1", count: 1 }), "w:x"]);
+    expect(goneInboxKeys(seen, [{ id: "dms" }])).toEqual(["inbox:game-g1:1"]);
+    expect(goneInboxKeys(seen, [])).toEqual(["inbox:dms:2", "inbox:game-g1:1"]);
   });
 });

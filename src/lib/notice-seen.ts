@@ -13,6 +13,17 @@ export const testerKey = (role: string, done: number) => `tester:${role}:${done}
 /** A line on the Meldingen page: hidden until its number changes (e.g. another new message). */
 export const inboxKey = (item: { id: string; count: number }) => `inbox:${item.id}:${item.count}`;
 
+/**
+ * Put-away Meldingen lines whose kind is gone now (everything read, game no longer your turn): forget
+ * them, so the next new message or turn shows again even when it brings back the same number.
+ */
+export const goneInboxKeys = (seen: ReadonlySet<string>, items: readonly { id: string }[]) => {
+  const ids = new Set(items.map((i) => i.id));
+  return [...seen].filter(
+    (k) => k.startsWith("inbox:") && !ids.has(k.slice(6, k.lastIndexOf(":"))),
+  );
+};
+
 export const visibleInbox = <T extends { id: string; count: number }>(
   items: readonly T[],
   seen: ReadonlySet<string>,
@@ -46,6 +57,20 @@ export function readSeen(uid: string): Set<string> {
   } catch {
     return new Set();
   }
+}
+
+/** Forget put-away notices (see goneInboxKeys). */
+export function forgetSeen(uid: string, keys: readonly string[]): Set<string> {
+  const next = readSeen(uid);
+  if (!keys.some((k) => next.has(k))) return next;
+  for (const k of keys) next.delete(k);
+  try {
+    localStorage.setItem(storeKey(uid), JSON.stringify([...next]));
+    window.dispatchEvent(new Event(SEEN_EVENT));
+  } catch {
+    /* nothing remembered on this device */
+  }
+  return next;
 }
 
 export function markSeen(uid: string, key: string): Set<string> {

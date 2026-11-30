@@ -15,6 +15,8 @@ export type UnreadCounts = {
   groups: Record<string, number>;
   groupTotal: number;
   reports: number;
+  /** False until the first counts arrived (so nothing is mistaken for "all read"). */
+  loaded?: boolean;
 };
 
 const empty: UnreadCounts = { dm: {}, dmTotal: 0, requests: 0, groups: {}, groupTotal: 0, reports: 0 };
@@ -71,5 +73,5 @@ export function useUnreadCounts(): UnreadCounts {
       return out;
     },
   });
-  return { ...(data ?? empty), reports: me?.isStaff ? reports?.length ?? 0 : 0 };
+  return { ...(data ?? empty), reports: me?.isStaff ? reports?.length ?? 0 : 0, loaded: !!data };
 }

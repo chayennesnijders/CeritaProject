@@ -4,7 +4,8 @@ import { useMe } from "@/lib/auth";
 import { chatGame } from "@/lib/chat-games";
 import { eventTime } from "@/lib/events";
 import { inboxItems, inboxTotal } from "@/lib/inbox";
-import { inboxKey, visibleInbox } from "@/lib/notice-seen";
+import { forgetSeen, goneInboxKeys, inboxKey, visibleInbox } from "@/lib/notice-seen";
+import { useEffect } from "react";
 import { useSeen } from "@/lib/use-seen";
 import { useUnreadCounts } from "@/lib/unread";
 import { useNewCompliments } from "@/lib/use-compliments";
@@ -80,6 +81,12 @@ export function useInbox() {
     replies: extra?.replies ?? 0,
     meetups: extra?.meetups ?? [],
   });
+  // Once everything has loaded, forget put-away lines that are gone, so new ones show again.
+  const ready = unread.loaded && extra !== undefined;
+  const gone = ready ? goneInboxKeys(seen, all).join("|") : "";
+  useEffect(() => {
+    if (uid && gone) forgetSeen(uid, gone.split("|"));
+  }, [uid, gone]);
   const items = visibleInbox(all, seen);
   /** Put one line away; it comes back when its number changes. */
   const hide = (item: { id: string; count: number }) => dismiss(inboxKey(item));
