@@ -7,7 +7,7 @@ import { needsCare, showCareHelp } from "@/lib/care";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, ArrowLeft, Ban, BellOff, Bell, Check, CheckCheck, Flag, Phone, Plus, Send, Video } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Flag, Phone, Plus, Send, Video } from "lucide-react";
 import { useCall } from "@/components/CallProvider";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { useServerFn } from "@tanstack/react-start";
 import { notifyNewMessage } from "@/lib/push.functions";
 import { UserAvatar } from "@/components/UserAvatar";
+import { ChatMoreMenu } from "@/components/ChatMoreMenu";
 import { ChatAudio, ChatVoiceMemo } from "@/components/ChatVoiceMemo";
 import { uploadChatAudio } from "@/lib/chat-audio";
 import { ChatAttachment, ChatAttachmentPicker } from "@/components/ChatAttachment";
@@ -230,6 +231,19 @@ function ChatPage() {
     toast[res.error ? "error" : "success"](res.error ? res.error.message : data.blocked ? "Deblokkeerd" : "Geblokkeerd — jullie kunnen elkaar geen berichten meer sturen.");
     refresh();
   }
+  /** Report the person (not one message): the admins get their latest message here as context. */
+  async function reportPerson() {
+    const why = await askReason(`${data?.name ?? "Deze persoon"} melden`);
+    if (!why) return;
+    const last = [...(data?.msgs ?? [])].reverse().find((m) => m.sender_id === data?.other);
+    const { error } = await supabase.from("reports").insert({
+      reporter_id: uid!,
+      message_id: last?.id ?? null,
+      reason: `Persoon gemeld in een privéchat: ${data?.name} · Reden: ${why.slice(0, 300)}`,
+    });
+    toast[error ? "error" : "success"](error ? error.message : "Gemeld. Een beheerder kijkt ernaar.");
+  }
+
   async function report(msgId: string, text: string) {
     // Ask first (in the app), so a mis-tap doesn't report someone right away.
     const why = await askReason("Bericht melden");
@@ -240,29 +254,26 @@ function ChatPage() {
 
   return (
     <div className="flex flex-col gap-3 pt-2">
-      <div className="flex items-center justify-between">
-        <Link to="/berichten" className="flex items-center gap-1 text-sm text-primary"><ArrowLeft className="size-4" /> Terug</Link>
-        <div className="flex gap-2">
-          <Button size="icon" variant="outline" className="rounded-full" aria-label={data?.muted ? "Dempen uit" : "Dempen"} title={data?.muted ? "Dempen uit" : "Dempen (geen meldingen)"} onClick={() => setPref({ muted: !data?.muted })}>
-            {data?.muted ? <BellOff className="size-4" /> : <Bell className="size-4" />}
-          </Button>
-          <Button size="icon" variant="outline" className="rounded-full" aria-label={data?.archived ? "Uit archief" : "Archiveren"} title={data?.archived ? "Uit archief halen" : "Archiveren"} onClick={() => setPref({ archived: !data?.archived })}>
-            {data?.archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
-          </Button>
-          <Button size="sm" variant="outline" className="rounded-full" onClick={toggleBlock}><Ban className="mr-1 size-4" />{data?.blocked ? "Deblokkeren" : "Blokkeren"}</Button>
-        </div>
-      </div>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <UserAvatar path={data?.avatar} name={data?.name ?? "Lid"} userId={data?.other} />
-          <h1 className="text-2xl">{data?.name}</h1>
-        </div>
+      {/* Stays in view while you scroll: name, calls and ⋯ (mute, archive, report, block). */}
+      <div className="sticky top-[calc(3.75rem+env(safe-area-inset-top,0px))] z-10 -mx-1 flex items-center gap-2 rounded-2xl bg-background/95 px-1 py-1.5 backdrop-blur">
+        <Link to="/berichten" aria-label="Terug" className="grid size-9 shrink-0 place-items-center rounded-full text-primary"><ArrowLeft className="size-5" /></Link>
+        <UserAvatar path={data?.avatar} name={data?.name ?? "Lid"} userId={data?.other} />
+        <h1 className="min-w-0 flex-1 truncate text-xl">{data?.name}</h1>
         {data && !data.blocked && (
-          <div className="flex gap-2">
-            <Button size="icon" variant="outline" className="rounded-full" aria-label="Bellen" onClick={() => startCall(id, data.other, false)}><Phone className="size-4" /></Button>
-            <Button size="icon" variant="outline" className="rounded-full" aria-label="Videobellen" onClick={() => startCall(id, data.other, true)}><Video className="size-4" /></Button>
-          </div>
+          <>
+            <Button size="icon" variant="outline" className="shrink-0 rounded-full" aria-label="Bellen" onClick={() => startCall(id, data.other, false)}><Phone className="size-4" /></Button>
+            <Button size="icon" variant="outline" className="shrink-0 rounded-full" aria-label="Videobellen" onClick={() => startCall(id, data.other, true)}><Video className="size-4" /></Button>
+          </>
         )}
+        <ChatMoreMenu
+          items={[
+            { emoji: data?.muted ? "🔔" : "🔕", label: data?.muted ? "Meldingen weer aan" : "Dempen", onSelect: () => setPref({ muted: !data?.muted }) },
+            { emoji: data?.archived ? "📤" : "🗄️", label: data?.archived ? "Uit het archief" : "Archiveren", onSelect: () => setPref({ archived: !data?.archived }) },
+            "divider",
+            { emoji: "🚩", label: `${data?.name ?? "Deze persoon"} melden`, onSelect: () => void reportPerson() },
+            { emoji: "🚫", label: data?.blocked ? "Deblokkeren" : "Blokkeren", onSelect: () => void toggleBlock(), danger: !data?.blocked },
+          ]}
+        />
       </div>
       <div className="space-y-2">
         {data?.hasMore && (

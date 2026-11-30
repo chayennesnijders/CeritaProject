@@ -15,6 +15,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GroupMembersAdmin } from "@/components/GroupMembersAdmin";
 import { GroupForm } from "@/components/GroupForm";
+import { ChatMoreMenu, useMemberPicker } from "@/components/ChatMoreMenu";
 import { toast } from "sonner";
 import { ArrowLeft, Check, CheckCheck, Flag, Plus, Reply, Send, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -128,6 +129,7 @@ function GroupPage() {
     placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === groupId ? prev : undefined),
     queryFn: () => loadGroup(groupId, uid!, limit),
   });
+  const { pick: pickMember, dialog: memberPicker } = useMemberPicker(data?.members ?? [], uid);
   // Put one message on screen directly (from the live channel or after sending).
   const addPost = useCallback(
     (row: PostTableRow) =>
@@ -284,6 +286,30 @@ function GroupPage() {
     const { error } = await supabase.from("reports").insert({ post_id: postId, reporter_id: uid!, reason });
     toast[error ? "error" : "success"](error ? "Melden lukte niet" : "Bedankt, een beheerder kijkt ernaar.");
   }
+  /** Report a member (not one message) from the ⋯ menu; their latest message here goes along as context. */
+  async function reportMember() {
+    const who = await pickMember("Wie wil je melden?");
+    if (!who) return;
+    const name = data?.members.find((m) => m.user_id === who)?.display_name ?? "Lid";
+    const reason = await askReason(`${name} melden`);
+    if (!reason) return;
+    const last = posts.filter((p) => p.author_id === who).at(-1);
+    const { error } = await supabase.from("reports").insert({
+      reporter_id: uid!,
+      post_id: last?.id ?? null,
+      reason: `Lid gemeld in groep ${data?.group?.name ?? ""}: ${name} · Reden: ${reason.slice(0, 300)}`,
+    });
+    toast[error ? "error" : "success"](error ? "Melden lukte niet" : "Bedankt, een beheerder kijkt ernaar.");
+  }
+  /** Block a member: they can no longer send you private messages or chat requests. */
+  async function blockMember() {
+    const who = await pickMember("Wie wil je blokkeren?");
+    if (!who || !uid) return;
+    const name = data?.members.find((m) => m.user_id === who)?.display_name ?? "Lid";
+    const { error } = await supabase.from("blocks").insert({ blocker_id: uid, blocked_id: who });
+    if (error && error.code !== "23505") toast.error("Blokkeren lukte niet");
+    else toast.success(`${name} is geblokkeerd. Jullie kunnen elkaar geen privéberichten meer sturen.`);
+  }
   async function remove(postId: string) {
     await supabase.from("posts").delete().eq("id", postId); refresh();
   }
@@ -340,16 +366,24 @@ function GroupPage() {
           <h1 className="truncate text-base leading-tight">{data?.group?.name ?? "Groep"}</h1>
           <p className="truncate text-[11px] opacity-70">{data?.group?.description}</p>
         </div>
-        {data?.group && data.group.created_by === uid && (
-          <button onClick={() => setEditing(true)} aria-label="Groep aanpassen"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground/15 active:scale-95">⚙️</button>
-        )}
-        {data?.group && (
+        {data?.group && !data.isMember && (
           <Button onClick={toggleJoin} variant="secondary" className="shrink-0 rounded-full px-3 py-1 text-xs">
-            {data.isMember ? "Verlaten" : "Lid worden"}
+            Lid worden
           </Button>
         )}
+        {data?.group && (
+          <ChatMoreMenu
+            light
+            items={[
+              ...(data.group.created_by === uid ? [{ emoji: "⚙️", label: "Groep aanpassen", onSelect: () => setEditing(true) }] : []),
+              { emoji: "🚩", label: "Iemand melden", onSelect: () => void reportMember() },
+              { emoji: "🚫", label: "Iemand blokkeren", onSelect: () => void blockMember() },
+              ...(data.isMember ? ["divider" as const, { emoji: "🚪", label: "Groep verlaten", onSelect: () => void toggleJoin(), danger: true }] : []),
+            ]}
+          />
+        )}
       </header>
+      {memberPicker}
 
       {/* Berichten: eigen scrollgebied dat vanzelf op het nieuwste bericht valt */}
       <div ref={scrollRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3">
