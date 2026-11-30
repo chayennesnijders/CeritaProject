@@ -3,19 +3,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
-import { enablePush, pushMessage } from "@/lib/push-client";
+import { enablePush, pushAllowed, pushMessage } from "@/lib/push-client";
 import { DEFAULT_REMINDER_HOUR, REMINDER_HOURS } from "@/lib/daily-reminder";
 
 const LATER_KEY = "cerita-meldingen-later";
 const LATER_DAYS = 7;
 
-function pushOn(): boolean {
-  try {
-    return typeof Notification !== "undefined" && Notification.permission === "granted";
-  } catch {
-    return false;
-  }
-}
 function snoozed(): boolean {
   try {
     const t = Number(localStorage.getItem(LATER_KEY) ?? 0);
@@ -37,7 +30,7 @@ export function StayInTouchCard() {
   const [hidden, setHidden] = useState(true);
   const [hour, setHour] = useState<number>(DEFAULT_REMINDER_HOUR);
   useEffect(() => {
-    setPush(pushOn());
+    void pushAllowed().then(setPush);
     setHidden(snoozed());
   }, []);
   if (!me || !p || hidden) return null;
@@ -57,7 +50,7 @@ export function StayInTouchCard() {
     try {
       const r = await enablePush(me!.user.id);
       (r === "registered" ? toast.success : toast)(pushMessage(r));
-      setPush(pushOn());
+      setPush(await pushAllowed());
     } catch {
       toast.error("Meldingen aanzetten lukte niet. Probeer het via Profiel → Meldingen.");
     }

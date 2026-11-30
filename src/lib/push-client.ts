@@ -15,7 +15,8 @@ type NativePush = {
 /** The iPhone app's push plugin (Capacitor), or null in a browser. */
 function nativePush(): NativePush | null {
   if (typeof window === "undefined" || !isNativeApp(navigator.userAgent)) return null;
-  const cap = (window as Window & { Capacitor?: { Plugins?: { PushNotifications?: NativePush } } }).Capacitor;
+  const cap = (window as Window & { Capacitor?: { Plugins?: { PushNotifications?: NativePush } } })
+    .Capacitor;
   return cap?.Plugins?.PushNotifications ?? null;
 }
 
@@ -42,10 +43,13 @@ async function registerNative(p: NativePush, userId: string): Promise<boolean> {
 if (typeof window !== "undefined") {
   const p = nativePush();
   if (p) {
-    void p.addListener("pushNotificationActionPerformed", (e: { notification?: { data?: { link?: string } } }) => {
-      const link = e.notification?.data?.link;
-      if (link && link.startsWith("/")) window.location.assign(link);
-    });
+    void p.addListener(
+      "pushNotificationActionPerformed",
+      (e: { notification?: { data?: { link?: string } } }) => {
+        const link = e.notification?.data?.link;
+        if (link && link.startsWith("/")) window.location.assign(link);
+      },
+    );
     void p.checkPermissions().then(async ({ receive }) => {
       if (receive !== "granted") return;
       const { data } = await supabase.auth.getUser();
@@ -97,7 +101,18 @@ export async function registerAppServiceWorker() {
 }
 
 export type PushResult =
-  "registered" | "not-configured" | "unsupported" | "open-in-new-tab" | "denied";
+  "registered" | "not-configured" | "unsupported" | "update-app" | "open-in-new-tab" | "denied";
+
+/** Whether this device already gets pushes (in the iPhone app: asked from Apple, not the browser). */
+export async function pushAllowed(): Promise<boolean> {
+  try {
+    const native = nativePush();
+    if (native) return (await native.checkPermissions()).receive === "granted";
+    return typeof Notification !== "undefined" && Notification.permission === "granted";
+  } catch {
+    return false;
+  }
+}
 
 // Call from a click handler.
 export async function enablePush(userId: string): Promise<PushResult> {
@@ -105,9 +120,12 @@ export async function enablePush(userId: string): Promise<PushResult> {
   if (native) {
     const { receive } = await native.requestPermissions();
     if (receive !== "granted") return "denied";
-    return (await registerNative(native, userId)) ? "registered" : "not-configured";
+    if (await registerNative(native, userId)) return "registered";
+    lastProblems = []; // Apple gave no token: the Vercel hint does not apply here
+    return "not-configured";
   }
-  if (isNativeApp(navigator.userAgent)) return "unsupported";
+  // An iPhone app built before push came in (no plugin): only a newer version helps.
+  if (isNativeApp(navigator.userAgent)) return "update-app";
   const fb = await loadConfig();
   if (!fb) {
     loading = undefined; // try again next time (maybe the settings were just fixed)
@@ -134,6 +152,8 @@ export const pushMessages: Record<PushResult, string> = {
   "not-configured": "Pushmeldingen zijn nog niet ingesteld.",
   unsupported:
     "Deze browser ondersteunt geen pushmeldingen. Op iPhone: zet de app eerst op je beginscherm.",
+  "update-app":
+    "Deze versie van de app kan nog geen meldingen. Installeer de nieuwste versie uit de App Store of TestFlight.",
   "open-in-new-tab": "Open de app in een eigen tabblad om meldingen aan te zetten.",
   denied: "Meldingen zijn geblokkeerd. Zet ze aan in de instellingen van je telefoon of browser.",
 };
