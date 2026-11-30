@@ -19,15 +19,32 @@ for f in "$ICONSET"/*.png; do cp icon-1024.png "$f"; done
 PLIST=ios/App/App/Info.plist
 /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName CeritaProject" "$PLIST"
 /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
-# Purpose strings: without them iOS ends the app as soon as a voice memo, call or photo asks for access.
-for kv in \
-  "NSMicrophoneUsageDescription|Voor spraakberichten en bellen in de chat. Er wordt alleen opgenomen als jij dat start." \
-  "NSCameraUsageDescription|Om een foto te maken voor je profiel of een bericht, en voor videobellen." \
-  "NSPhotoLibraryUsageDescription|Om een foto uit je foto’s te kiezen voor je profiel of een bericht." \
-  "NSPhotoLibraryAddUsageDescription|Om een afbeelding uit de app in je foto’s te bewaren."; do
-  /usr/libexec/PlistBuddy -c "Delete :${kv%%|*}" "$PLIST" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Add :${kv%%|*} string ${kv#*|}" "$PLIST"
-done
+# Purpose strings (without them iOS ends the app as soon as a voice memo, call or photo asks for access)
+# and the scene lifecycle: apps built with the iOS 27 SDK that do not use scenes are ended at launch.
+python3 - "$PLIST" <<'EOF'
+import plistlib, sys
+p = sys.argv[1]
+with open(p, "rb") as f:
+    d = plistlib.load(f)
+d.update({
+    "NSMicrophoneUsageDescription": "Voor spraakberichten en bellen in de chat. Er wordt alleen opgenomen als jij dat start.",
+    "NSCameraUsageDescription": "Om een foto te maken voor je profiel of een bericht, en voor videobellen.",
+    "NSPhotoLibraryUsageDescription": "Om een foto uit je foto\u2019s te kiezen voor je profiel of een bericht.",
+    "NSPhotoLibraryAddUsageDescription": "Om een afbeelding uit de app in je foto\u2019s te bewaren.",
+    "UIApplicationSceneManifest": {
+        "UIApplicationSupportsMultipleScenes": False,
+        "UISceneConfigurations": {
+            "UIWindowSceneSessionRoleApplication": [{
+                "UISceneConfigurationName": "Default Configuration",
+                "UISceneDelegateClassName": "$(PRODUCT_MODULE_NAME).SceneDelegate",
+                "UISceneStoryboardFile": "Main",
+            }],
+        },
+    },
+})
+with open(p, "wb") as f:
+    plistlib.dump(d, f)
+EOF
 /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" "$PLIST" || true
 /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" "$PLIST"
 /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" "$PLIST"
@@ -53,7 +70,25 @@ if "capacitorDidRegisterForRemoteNotifications" not in s:
 """
     i = s.rstrip().rfind("}")
     s = s[:i] + add + s[i:]
-    open(p, "w").write(s)
+# The window lives in a scene (Info.plist above); links that open the app still reach Capacitor.
+if "class SceneDelegate" not in s:
+    s = s.rstrip() + """
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        for context in URLContexts {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: context.url, options: [:])
+        }
+    }
+
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
+    }
+}
+"""
+open(p, "w").write(s)
 EOF
 
 if [ -z "${APPSTORE_KEY_P8:-}" ] || [ -z "${APPLE_TEAM_ID:-}" ]; then
