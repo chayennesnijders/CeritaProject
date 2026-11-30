@@ -17,8 +17,64 @@ export type ThemeDay = {
   help?: string;
 };
 
+/** What the day is about (shown when you tap its card), by title. */
+export const THEME_ABOUT: Record<string, string> = {
+  "Orange the World":
+    "Een campagne van de Verenigde Naties tegen geweld tegen vrouwen en meisjes. Hij loopt van 25 november, de Internationale Dag tegen Geweld tegen Vrouwen, tot 10 december, de Dag van de Rechten van de Mens. Overal ter wereld kleuren gebouwen dan oranje.",
+  "Internationale dag van mensen met een beperking":
+    "Sinds 1992 vragen de Verenigde Naties op 3 december aandacht voor mensen met een beperking. Het gaat erom dat iedereen mee kan doen, op school, op het werk en daarbuiten. Veel beperkingen zie je niet aan de buitenkant.",
+  "Sinterklaas":
+    "Op 5 december is het pakjesavond: een Nederlandse traditie met cadeautjes, gedichten en surprises. Niet ieder gezin viert het, en voor sommigen is het juist een lastige avond.",
+  "Kerst":
+    "Met Kerst vieren veel mensen samenzijn, met familie, lekker eten en lichtjes. Voor anderen zijn het moeilijke dagen, omdat ze iemand missen, zich alleen voelen of het thuis niet fijn is. Allebei is normaal.",
+  "Oud en nieuw":
+    "De laatste avond van het jaar: terugkijken op wat er was, en vooruitkijken naar wat komt. Rond middernacht wordt er geproost en vuurwerk afgestoken.",
+  "Wereld Kankerdag":
+    "Sinds 2000 vraagt de internationale kankerbestrijding op 4 februari aandacht voor kanker: voor voorkomen, voor onderzoek en voor de mensen die het raakt. Ook naasten, zoals kinderen van een zieke ouder.",
+  "Valentijnsdag":
+    "Op 14 februari is het de dag van de liefde, vernoemd naar Sint-Valentijn. Mensen sturen elkaar kaartjes of bloemen, soms anoniem. Liefde voor vrienden en voor jezelf telt ook.",
+  "Nationale Complimentendag":
+    "Sinds 2004 is 1 maart in Nederland de dag om elkaar complimenten te geven. Een gemeend compliment kost niets en kan iemands dag maken.",
+  "Internationale Vrouwendag":
+    "Al meer dan honderd jaar staat 8 maart voor gelijke rechten en kansen voor vrouwen en meisjes. De Verenigde Naties erkennen de dag sinds 1977.",
+  "Wereld Slaapdag":
+    "Elk jaar in maart vraagt Wereld Slaapdag aandacht voor goed slapen. Jongeren hebben zo’n 8 tot 10 uur slaap nodig, en schermen voor het slapen houden je vaak langer wakker.",
+  "Internationale dag tegen racisme":
+    "Op 21 maart 1960 werden in Sharpeville, Zuid-Afrika, demonstranten tegen apartheid doodgeschoten. Sindsdien is dit de dag van de Verenigde Naties tegen racisme en discriminatie.",
+  "Wereld Autisme Dag":
+    "Sinds 2008 is 2 april de dag van de Verenigde Naties voor autisme. Mensen met autisme nemen de wereld anders waar; begrip en duidelijkheid helpen hen enorm.",
+  "Koningsdag":
+    "Op 27 april viert Nederland de verjaardag van koning Willem-Alexander, met vrijmarkten, muziek en veel oranje. Gezellig, maar ook druk.",
+  "Dodenherdenking en Bevrijdingsdag":
+    "Op 4 mei herdenken we iedereen die sinds de Tweede Wereldoorlog in oorlogen en vredesmissies is omgekomen, om 20.00 uur met twee minuten stilte. Op 5 mei vieren we dat Nederland in 1945 werd bevrijd.",
+  "Moederdag":
+    "Moederdag is in Nederland op de tweede zondag van mei. Voor veel mensen een fijne dag, maar ook een moeilijke voor wie zijn moeder mist of een lastige band met haar heeft.",
+  "Dag tegen homofobie en transfobie":
+    "Op 17 mei 1990 haalde de Wereldgezondheidsorganisatie homoseksualiteit van de lijst met ziektes. Sinds 2005 is het op deze dag wereldwijd aandacht voor gelijke rechten voor lhbtiq+-personen.",
+  "Vaderdag":
+    "Vaderdag is in Nederland op de derde zondag van juni. Net als Moederdag kan het fijn zijn, of juist pijnlijk als je je vader mist of het ingewikkeld is.",
+  "Keti Koti":
+    "Keti Koti betekent ‘de ketenen zijn verbroken’. Op 1 juli herdenken en vieren we het einde van de slavernij in Suriname en op de Antillen, in 1863. Voor veel families is dit een persoonlijke dag.",
+  "Internationale Dag van de Jeugd":
+    "Sinds 2000 is 12 augustus de dag van de Verenigde Naties voor jongeren: hun stem, hun ideeën en hun rechten. Jouw mening telt.",
+  "Wereld Suïcidepreventiedag":
+    "Op 10 september vragen organisaties over de hele wereld aandacht voor het voorkomen van zelfdoding. De boodschap: erover praten helpt, en hulp is er altijd.",
+  "Dag van de Leraar":
+    "Op 5 oktober, Wereldlerarendag van UNESCO, bedanken we leraren voor alles wat ze doen. Een goede leraar kan een leven veranderen.",
+  "Paarse Vrijdag":
+    "Sinds 2010 dragen leerlingen en leraren op de tweede vrijdag van oktober paars, om te laten zien dat lhbtiq+-jongeren er helemaal bij horen op school.",
+  "Wereld Mentale Gezondheidsdag":
+    "Sinds 1992 is 10 oktober de dag voor mentale gezondheid. Iedereen heeft een mentale gezondheid, net als een lichamelijke, en erover praten maakt het lichter.",
+  "Coming Out Day":
+    "Sinds 1988 is 11 oktober de dag voor iedereen die vertelt dat hij, zij of die lhbtiq+ is, en voor wie dat (nog) niet wil of kan. Jij bepaalt zelf of, wanneer en aan wie je het vertelt.",
+  "Dag van de Mantelzorg":
+    "Op 10 november bedanken we mantelzorgers: mensen die zorgen voor een ziek familielid of een naaste. Ook veel jongeren zijn mantelzorger, vaak zonder dat iemand het weet.",
+  "Dag van de Rechten van het Kind":
+    "Op 20 november 1989 sloten de Verenigde Naties het Kinderrechtenverdrag. Daarin staat onder meer dat elk kind recht heeft op veiligheid, onderwijs en gehoord worden.",
+};
+
 export const THEME_DAYS: ThemeDay[] = [
-  { from: "2026-11-25", to: "2026-12-10", emoji: "🧡", title: "Orange the World", jongeren: "Gezonde liefde voelt veilig. Twijfel je? Praat erover, ook anoniem.", ouders: "Praat met je kind over wat een gezonde relatie is, en wat niet.", leraren: "Bespreek in de klas: wat is controle in een relatie, en wat is liefde?" },
+  { from: "2026-11-25", to: "2026-12-10", emoji: "🧡", title: "Orange the World", jongeren: "Gezonde liefde voelt veilig. Twijfel je? Praat erover, ook anoniem.", ouders: "Praat met je kind over wat een gezonde relatie is, en wat niet.", leraren: "Bespreek in de klas: wat is controle in een relatie, en wat is liefde?", help: "Veilig Thuis: 0800-2000 (gratis, dag en nacht) · Kindertelefoon 0800-0432" },
   { from: "2026-12-03", emoji: "♿", title: "Internationale dag van mensen met een beperking", jongeren: "Iedereen draagt iets wat je niet ziet. Wees vandaag extra mild.", ouders: "Vraag je kind hoe het met vrienden met een beperking gaat op school.", leraren: "Check of iedere leerling echt mee kan doen, ook bij uitjes en groepswerk." },
   { from: "2026-12-05", emoji: "🎁", title: "Sinterklaas", jongeren: "Schrijf een lief gedichtje voor iemand die het nodig heeft.", ouders: "Niet ieder gezin viert het: let op jongeren voor wie dit een lastige tijd is.", leraren: "Let bij surprises op gedichten die stiekem kwetsen." },
   { from: "2026-12-24", to: "2026-12-26", emoji: "🎄", title: "Kerst", popup: true, jongeren: "Voelt kerst zwaar? Je bent niet de enige. Plan iets kleins voor jezelf.", ouders: "Vraag je kind wat het nodig heeft deze dagen, niet alleen wat het wil hebben.", leraren: "Vraag voor de vakantie: ‘Heb je iemand bij wie je terecht kunt in de vakantie?’", help: "Kindertelefoon 0800-0432 · 113: 0800-0113" },
@@ -58,12 +114,18 @@ export function themeTip(t: ThemeDay, audience: ThemeAudience): string | null {
   return t[audience] ?? null;
 }
 
-/** The card's heading: "Vandaag" on a single day or the last day, otherwise until when it runs. */
-export function themeHeading(t: ThemeDay, day: string): string {
+/** When it is: "Vandaag" on a single day or the last day, otherwise "t/m 10 december". */
+export function themeWhen(t: ThemeDay, day: string): string {
   const last = t.to ?? t.from;
-  if (day >= last) return `Vandaag: ${t.title}`;
+  if (day >= last) return "Vandaag";
   const until = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", timeZone: "UTC" }).format(
     new Date(`${last}T12:00:00Z`),
   );
-  return `${t.title} · t/m ${until}`;
+  return `t/m ${until}`;
+}
+
+/** The card's heading: "Vandaag: Sinterklaas", or "Orange the World · t/m 10 december" for a period. */
+export function themeHeading(t: ThemeDay, day: string): string {
+  const when = themeWhen(t, day);
+  return when === "Vandaag" ? `Vandaag: ${t.title}` : `${t.title} · ${when}`;
 }

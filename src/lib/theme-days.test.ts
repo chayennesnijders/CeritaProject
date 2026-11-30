@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { THEME_DAYS, themeHeading } from "./theme-days";
+import { THEME_ABOUT, THEME_DAYS, themeHeading } from "./theme-days";
 
 describe("themeHeading", () => {
   const orange = THEME_DAYS.find((t) => t.title === "Orange the World")!;
@@ -10,5 +10,14 @@ describe("themeHeading", () => {
   it("says 'Vandaag' on a single day", () => {
     const sint = THEME_DAYS.find((t) => t.title === "Sinterklaas")!;
     expect(themeHeading(sint, "2026-12-05")).toBe("Vandaag: Sinterklaas");
+  });
+});
+
+describe("THEME_ABOUT", () => {
+  it("explains every theme day, and nothing else", () => {
+    for (const t of THEME_DAYS) expect(THEME_ABOUT[t.title], t.title).toBeTruthy();
+    expect(Object.keys(THEME_ABOUT).sort()).toEqual(
+      [...new Set(THEME_DAYS.map((t) => t.title))].sort(),
+    );
   });
 });
