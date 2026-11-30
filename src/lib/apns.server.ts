@@ -29,7 +29,7 @@ function providerToken(c: ApnsConfig) {
 export function sendApns(
   c: ApnsConfig,
   deviceToken: string,
-  msg: { title: string; body: string; link: string; tag: string },
+  msg: { title: string; body: string; link: string; tag: string; sound?: string },
 ): Promise<{ status: number; reason: string }> {
   return new Promise((resolve) => {
     let done = false;

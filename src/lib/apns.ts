@@ -7,10 +7,13 @@ export const IOS_BUNDLE_ID = "com.ceritaproject.mijnapp";
 export const isApnsToken = (token: string) => token.startsWith(APNS_PREFIX);
 export const apnsDeviceToken = (token: string) => token.slice(APNS_PREFIX.length);
 
+/** The sign-up chime (apple/www/aanmelding.wav, copied to Library/Sounds by the app at launch). */
+export const SIGNUP_SOUND = "aanmelding.wav";
+
 /** The notification Apple shows; `link` comes back to the app when it is tapped. */
-export function apnsPayload(msg: { title: string; body: string; link: string; tag: string }) {
+export function apnsPayload(msg: { title: string; body: string; link: string; tag: string; sound?: string }) {
   return {
-    aps: { alert: { title: msg.title, body: msg.body }, sound: "default", "thread-id": msg.tag },
+    aps: { alert: { title: msg.title, body: msg.body }, sound: msg.sound ?? "default", "thread-id": msg.tag },
     link: msg.link,
   };
 }

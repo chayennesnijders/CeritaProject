@@ -94,3 +94,33 @@ export function adminPushMessage(items: Pick<NewsItem, "kind" | "title">[], isOw
   const parts = [...counts].map(([k, n]) => `${n} ${PLURAL[k][n === 1 ? 0 : 1]}`);
   return { title: "📰 Nieuws in CeritaProject", body: parts.join(", ") };
 }
+
+/** At most this many separate sign-up pushes per run; more become one summary. */
+export const MAX_SIGNUP_PUSHES = 3;
+
+/**
+ * One cheerful push per sign-up (new account or waitlist), with its number, so every one feels like a
+ * small celebration. No e-mail address or birthdate: only the chosen name, or the kind on the waitlist.
+ */
+export function signupPushes(
+  members: { name: string }[],
+  waitlist: { kind: string }[],
+  totals: { members: number; waitlist: number },
+): { title: string; body: string }[] {
+  const out: { title: string; body: string }[] = [];
+  members.forEach((m, i) => {
+    const nr = totals.members - members.length + i + 1;
+    out.push({ title: "🎉 Nieuwe aanmelding!", body: `${m.name || "Iemand"} doet mee. Lid nummer ${nr} 💛` });
+  });
+  waitlist.forEach((w, i) => {
+    const nr = totals.waitlist - waitlist.length + i + 1;
+    const who = w.kind === "ouder" ? "Een ouder" : "Een jongere";
+    out.push({ title: "🎉 Nieuw op de wachtlijst!", body: `${who} wil erbij. Nummer ${nr} op de wachtlijst ✨` });
+  });
+  if (out.length <= MAX_SIGNUP_PUSHES) return out;
+  const parts = [
+    members.length ? `${members.length} nieuwe ${members.length === 1 ? "lid" : "leden"}` : "",
+    waitlist.length ? `${waitlist.length} op de wachtlijst` : "",
+  ].filter(Boolean);
+  return [{ title: `🎉 ${out.length} nieuwe aanmeldingen!`, body: `${parts.join(" en ")}. Nu ${totals.members} leden 💛` }];
+}

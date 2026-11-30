@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { pushToUser } from "@/lib/push.functions";
-import { adminPushMessage } from "@/lib/admin-news";
+import { adminPushMessage, signupPushes } from "@/lib/admin-news";
+import { SIGNUP_SOUND } from "@/lib/apns";
 
 // Called every 5 minutes by the database scheduler: pushes new members, orders, stories, reports, messages and care signals
 // to the admins who turned on push in Beheer → Nieuws.
@@ -40,6 +41,9 @@ export const Route = createFileRoute("/api/public/admin-news-push")({
           questions,
           mean,
           entries,
+          waitlist,
+          memberTotal,
+          waitlistTotal,
         ] = await Promise.all([
           supabaseAdmin
             .from("profiles")
@@ -102,9 +106,22 @@ export const Route = createFileRoute("/api/public/admin-news-push")({
             .select("id")
             .gt("created_at", since)
             .lte("created_at", until),
+          supabaseAdmin
+            .from("waitlist")
+            .select("kind")
+            .gt("created_at", since)
+            .lte("created_at", until)
+            .order("created_at"),
+          supabaseAdmin.from("profiles").select("id", { count: "exact", head: true }).lte("created_at", until),
+          supabaseAdmin.from("waitlist").select("id", { count: "exact", head: true }).lte("created_at", until),
         ]);
+        // Every sign-up gets its own cheerful push with the chime (see below), not a line in the news.
+        const signups = signupPushes(
+          (members.data ?? []).map((m) => ({ name: m.display_name ?? "" })),
+          (waitlist.data ?? []).map((w) => ({ kind: w.kind ?? "jongere" })),
+          { members: memberTotal.count ?? 0, waitlist: waitlistTotal.count ?? 0 },
+        );
         const items = [
-          ...(members.data ?? []).map((m) => ({ kind: "aanmelding", title: m.display_name })),
           ...(orders.data ?? []).map((o) => ({
             kind: "bestelling",
             title: `${o.ship_name} bestelde iets`,
@@ -134,7 +151,7 @@ export const Route = createFileRoute("/api/public/admin-news-push")({
             title: "Nieuwe inzending voor het thema",
           })),
         ];
-        if (items.length === 0) return Response.json({ sent: 0 });
+        if (items.length === 0 && signups.length === 0) return Response.json({ sent: 0 });
 
         const [{ data: wanted }, { data: roles }] = await Promise.all([
           supabaseAdmin.from("admin_news_seen").select("user_id").eq("push", true),
@@ -149,6 +166,13 @@ export const Route = createFileRoute("/api/public/admin-news-push")({
         let sent = 0;
         for (const { user_id } of wanted ?? []) {
           if (!admins.has(user_id)) continue;
+          for (const [i, p] of signups.entries())
+            sent += await pushToUser(user_id, {
+              ...p,
+              link: "/beheer",
+              tag: `aanmelding-${until}-${i}`,
+              sound: SIGNUP_SOUND,
+            });
           const msg = adminPushMessage(items, owners.has(user_id));
           if (msg)
             sent += await pushToUser(user_id, {

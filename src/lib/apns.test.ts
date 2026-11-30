@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { APNS_PREFIX, apnsDeviceToken, apnsPayload, apnsTokenGone, isApnsToken, normaliseP8 } from "./apns";
+import { APNS_PREFIX, apnsDeviceToken, apnsPayload, apnsTokenGone, isApnsToken, normaliseP8, SIGNUP_SOUND } from "./apns";
 import { apnsConfig } from "./apns.server";
 
 describe("apns", () => {
@@ -14,6 +14,11 @@ describe("apns", () => {
       aps: { alert: { title: "Hoi", body: "Nieuw bericht" }, sound: "default", "thread-id": "dm" },
       link: "/berichten/1",
     });
+  });
+  it("can play the sign-up chime", () => {
+    expect(
+      apnsPayload({ title: "🎉", body: "Nieuw", link: "/beheer", tag: "aanmelding", sound: SIGNUP_SOUND }).aps.sound,
+    ).toBe("aanmelding.wav");
   });
   it("accepts a pasted .p8 key with or without line breaks", () => {
     const pem = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();

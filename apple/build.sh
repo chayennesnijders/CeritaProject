@@ -70,6 +70,23 @@ if "capacitorDidRegisterForRemoteNotifications" not in s:
 """
     i = s.rstrip().rfind("}")
     s = s[:i] + add + s[i:]
+# The sign-up chime for pushes: iOS only plays custom sounds from Library/Sounds or the bundle root,
+# and www/ lands in the bundle as public/, so copy it over at launch.
+if "aanmelding" not in s:
+    s = s.replace(
+        "        // Override point for customization after application launch.\n",
+        """        // Override point for customization after application launch.
+        if let src = Bundle.main.url(forResource: "aanmelding", withExtension: "wav", subdirectory: "public"),
+           let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first {
+            let dir = lib.appendingPathComponent("Sounds", isDirectory: true)
+            let dst = dir.appendingPathComponent("aanmelding.wav")
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try? FileManager.default.removeItem(at: dst)
+            try? FileManager.default.copyItem(at: src, to: dst)
+        }
+""",
+        1,
+    )
 # The window lives in a scene (Info.plist above); links that open the app still reach Capacitor.
 if "class SceneDelegate" not in s:
     s = s.rstrip() + """
