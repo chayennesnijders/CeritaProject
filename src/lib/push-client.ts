@@ -9,7 +9,8 @@ type NativePush = {
   checkPermissions: () => Promise<{ receive: string }>;
   requestPermissions: () => Promise<{ receive: string }>;
   register: () => Promise<void>;
-  addListener: (event: string, cb: (e: never) => void) => Promise<Listener>;
+  // The plugin object the iPhone app injects returns the listener itself; @capacitor/core a promise.
+  addListener: (event: string, cb: (e: never) => void) => Listener | Promise<Listener>;
 };
 
 /** The iPhone app's push plugin (Capacitor), or null in a browser. */
@@ -23,10 +24,13 @@ function nativePush(): NativePush | null {
 /** Asks Apple for this iPhone's token and stores it (as apns:<token>) for this member. */
 async function registerNative(p: NativePush, userId: string): Promise<boolean> {
   const token = await new Promise<string | null>((resolve) => {
-    const subs: Promise<Listener>[] = [];
+    const subs: (Listener | Promise<Listener>)[] = [];
+    let settled = false;
     const done = (t: string | null) => {
-      subs.forEach((s) => void s.then((l) => l.remove()));
+      if (settled) return;
+      settled = true;
       resolve(t);
+      for (const s of subs) void Promise.resolve(s).then((l) => l.remove()).catch(() => {});
     };
     subs.push(p.addListener("registration", (e: { value: string }) => done(e.value)));
     subs.push(p.addListener("registrationError", () => done(null)));
@@ -34,8 +38,10 @@ async function registerNative(p: NativePush, userId: string): Promise<boolean> {
     void p.register();
   });
   if (!token) return false;
-  await supabase.from("push_tokens").upsert({ token: APNS_PREFIX + token, user_id: userId });
-  return true;
+  const { error } = await supabase
+    .from("push_tokens")
+    .upsert({ token: APNS_PREFIX + token, user_id: userId });
+  return !error;
 }
 
 // In the iPhone app: open the right page when a notification is tapped, and refresh the token on
