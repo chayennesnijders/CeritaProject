@@ -464,6 +464,12 @@ export type Database = {
         Update: { id?: string; lead_id?: string; partner_id?: string; amount?: number; label?: string; paid_at?: string | null; created_at?: string }
         Relationships: []
       }
+      school_intakes: {
+        Row: { id: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role: string | null; email: string; phone: string | null; preferred: string; answers: Json | null; advice: string | null; notes: string | null; via_partner: string | null; lead_id: string | null; status: string; admin_note: string | null; license_code: string | null; created_at: string }
+        Insert: { id?: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role?: string | null; email: string; phone?: string | null; preferred: string; answers?: Json | null; advice?: string | null; notes?: string | null; via_partner?: string | null; lead_id?: string | null; status?: string; admin_note?: string | null; license_code?: string | null; created_at?: string }
+        Update: { id?: string; organisation?: string; org_type?: string; city?: string; contact_name?: string; contact_role?: string | null; email?: string; phone?: string | null; preferred?: string; answers?: Json | null; advice?: string | null; notes?: string | null; via_partner?: string | null; lead_id?: string | null; status?: string; admin_note?: string | null; license_code?: string | null; created_at?: string }
+        Relationships: []
+      }
       partner_settings: {
         Row: { id: boolean; per_appointment: number | null; per_licence: number | null; licence_percent: number | null; payout_note: string | null; updated_at: string; project_monthly: string | null; project_yearly: string | null; studio_deal: string | null; studio_monthly: string | null; whatsapp_group: string | null; owner_whatsapp: string | null }
         Insert: { id?: boolean; per_appointment?: number | null; per_licence?: number | null; licence_percent?: number | null; payout_note?: string | null; updated_at?: string; project_monthly?: string | null; project_yearly?: string | null; studio_deal?: string | null; studio_monthly?: string | null; whatsapp_group?: string | null; owner_whatsapp?: string | null }
@@ -2765,6 +2771,10 @@ export type Database = {
       become_parent: { Args: never; Returns: undefined }
       become_teacher: { Args: { _code: string }; Returns: string }
       become_partner: { Args: { _code: string }; Returns: string }
+      submit_school_intake: {
+        Args: { _organisation: string; _org_type: string; _city: string; _contact_name: string; _contact_role: string; _email: string; _phone: string; _preferred: string; _answers: Json; _advice: string; _notes: string; _via: string | null; _privacy: boolean }
+        Returns: undefined
+      }
       is_active_partner: { Args: { _user: string }; Returns: boolean }
       apply_partner: {
         Args: { _name: string; _email: string; _phone: string; _city: string; _hours: string; _motivation: string; _brands: string[]; _quiz: Json; _adult: boolean; _privacy: boolean }

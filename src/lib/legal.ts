@@ -169,6 +169,12 @@ export const PRIVACY: LegalPage = {
       ],
     },
     {
+      title: "Intake voor scholen en organisaties",
+      text: [
+        "Doet u de intake op onze website? Dan bewaren we de naam van uw school of organisatie, de plaats, uw naam, functie, e-mailadres, eventueel uw telefoonnummer, hoe u bericht wilt krijgen, en uw antwoorden. Alleen de beheerders van CeritaProject zien dit. We gebruiken het alleen om contact met u op te nemen over de intake. Kwam u via de link van een klantenzoeker, dan ziet die klantenzoeker ook de naam van de organisatie en uw contactgegevens, om de samenwerking te volgen.",
+      ],
+    },
+    {
       title: "Klantenzoekers (18+)",
       text: [
         "Meld je je aan als klantenzoeker? Dan bewaren we je naam, e-mailadres, wat je in het formulier invult (telefoonnummer, woonplaats, voor welk merk je wilt werken en wat je nog kwijt wilt) en je antwoorden en uitslag van de test. Alleen de beheerders van CeritaProject lezen je aanmelding. We gebruiken die alleen om te kijken of het past en om contact met je op te nemen. Wijzen we je aanmelding af, dan kun je ons altijd vragen je gegevens te verwijderen.",

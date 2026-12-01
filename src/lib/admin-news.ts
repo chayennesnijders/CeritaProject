@@ -11,6 +11,7 @@ export type NewsItem = {
 export const NEWS_KINDS = {
   aanmelding: { emoji: "🎉", label: "Nieuw lid", tab: "groepen" },
   klantenzoeker: { emoji: "💼", label: "Aanmelding klantenzoeker", tab: "klantenzoekers" },
+  intake: { emoji: "🏫", label: "Intake van een school", tab: "intakes" },
   groep: { emoji: "👥", label: "Nieuwe groep van een lid", tab: "groepen" },
   vraag: { emoji: "🧑‍🏫", label: "Vraag voor een coach", tab: "vragen" },
   gemeen: { emoji: "🤬", label: "Vaak gemene woorden", tab: "inbox" },
@@ -59,6 +60,7 @@ export function dayLabel(iso: string, now: Date = new Date()) {
 const PLURAL: Record<NewsKind, [string, string]> = {
   aanmelding: ["nieuw lid", "nieuwe leden"],
   klantenzoeker: ["aanmelding als klantenzoeker", "aanmeldingen als klantenzoeker"],
+  intake: ["intake van een school", "intakes van scholen"],
   groep: ["nieuwe groep", "nieuwe groepen"],
   vraag: ["vraag voor een coach", "vragen voor een coach"],
   gemeen: ["lid met veel gemene woorden", "leden met veel gemene woorden"],

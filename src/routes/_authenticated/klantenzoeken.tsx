@@ -191,7 +191,10 @@ function PartnerPortal() {
 
       {tab === "doorgeven" &&
         (data.partner.active ? (
-          <LeadForm uid={uid!} onDone={() => setTab("resultaten")} />
+          <>
+            <IntakeLink uid={uid!} />
+            <LeadForm uid={uid!} onDone={() => setTab("resultaten")} />
+          </>
         ) : (
           <p className="rounded-3xl bg-card p-4 text-sm shadow-soft">
             Je account staat op pauze, dus doorgeven kan nu niet.
@@ -283,6 +286,35 @@ function PartnerPortal() {
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * The klantenzoeker's own intake link for schools: a school that does the intake through it lands
+ * among their customers by itself (submit_school_intake, update-83).
+ */
+function IntakeLink({ uid }: { uid: string }) {
+  const link = `https://ceritaproject.nl/intake?via=${uid}`;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Link gekopieerd 📋");
+    } catch {
+      toast.error("Kopiëren lukte niet. Houd de link ingedrukt om hem te kopiëren.");
+    }
+  }
+  return (
+    <section className="space-y-2 rounded-3xl bg-secondary p-4 text-secondary-foreground">
+      <h2 className="text-lg">🔗 Jouw intakelink voor scholen</h2>
+      <p className="text-sm">
+        Stuur deze link naar een school of organisatie. Doen ze de intake, dan staan ze vanzelf bij
+        jouw klanten. Zo hoef je niets over te typen.
+      </p>
+      <p className="break-all rounded-2xl bg-background/70 p-2 font-mono text-xs">{link}</p>
+      <Button size="sm" className="rounded-full" onClick={() => void copy()}>
+        Kopieer link
+      </Button>
+    </section>
   );
 }
 

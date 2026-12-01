@@ -246,6 +246,10 @@ export const PARTNER_TIPS = [
     text: "Niet nu? Bedank ze en noteer het als geen interesse. Probeer het over een half jaar gerust nog eens.",
   },
   {
+    title: "Stuur je intakelink",
+    text: "Wil een school meer weten? Stuur je eigen intakelink (bij Doorgeven). Ze beantwoorden vijf korte vragen en staan dan vanzelf bij jouw klanten.",
+  },
+  {
     title: "Geef het meteen door",
     text: "Heeft iemand ja gezegd? Geef het direct door in je portaal, met een moment dat de contactpersoon kan. Wie het eerst doorgeeft, krijgt de commissie.",
   },

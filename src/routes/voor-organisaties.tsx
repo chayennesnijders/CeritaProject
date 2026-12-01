@@ -23,7 +23,7 @@ function ForOrganisations() {
         emoji="🏫"
         title="Voor scholen en organisaties"
         text="Werkt u met jongeren, op school, bij een gemeente, in het jongerenwerk of de hulpverlening? Met een licentie geeft u uw jongeren lessen over mentaal welzijn en een veilige plek om op terug te vallen."
-        primary={{ label: "Vraag een kennismaking aan", href: "/contact-ons?soort=organisatie" }}
+        primary={{ label: "Doe de intake (2 minuten)", href: "/intake" }}
         secondary={{ label: "Bekijk de lessen", href: "/lessen" }}
       />
 
@@ -52,13 +52,13 @@ function ForOrganisations() {
           {[
             [
               "1",
-              "Kennismaking",
-              "Een gesprek van ongeveer twintig minuten, online of op locatie. We laten de lessen en de app zien.",
+              "Intake",
+              "Vijf korte vragen online, met een advies op maat. U kiest zelf of we mailen, appen of bellen.",
             ],
             [
               "2",
               "Een licentie op maat",
-              "Afhankelijk van het aantal leerlingen of jongeren. De prijs bespreken we in het gesprek.",
+              "Afhankelijk van het aantal leerlingen of jongeren. U krijgt een voorstel, zonder verplichtingen.",
             ],
             [
               "3",

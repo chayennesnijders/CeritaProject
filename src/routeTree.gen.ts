@@ -18,10 +18,12 @@ import { Route as ContactOnsRouteImport } from './routes/contact-ons'
 import { Route as FlyerRouteImport } from './routes/flyer'
 import { Route as HuisregelsRouteImport } from './routes/huisregels'
 import { Route as HulpRouteImport } from './routes/hulp'
+import { Route as IntakeRouteImport } from './routes/intake'
 import { Route as KlantenzoekerRouteImport } from './routes/klantenzoeker'
 import { Route as LessenRouteImport } from './routes/lessen'
 import { Route as OrganisatiesRouteImport } from './routes/organisaties'
 import { Route as OudersRouteImport } from './routes/ouders'
+import { Route as OverOnsRouteImport } from './routes/over-ons'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SchoolpakketRouteImport } from './routes/schoolpakket'
@@ -124,6 +126,11 @@ const HulpRoute = HulpRouteImport.update({
   path: '/hulp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IntakeRoute = IntakeRouteImport.update({
+  id: '/intake',
+  path: '/intake',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KlantenzoekerRoute = KlantenzoekerRouteImport.update({
   id: '/klantenzoeker',
   path: '/klantenzoeker',
@@ -142,6 +149,11 @@ const OrganisatiesRoute = OrganisatiesRouteImport.update({
 const OudersRoute = OudersRouteImport.update({
   id: '/ouders',
   path: '/ouders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OverOnsRoute = OverOnsRouteImport.update({
+  id: '/over-ons',
+  path: '/over-ons',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -459,10 +471,12 @@ export interface FileRoutesByFullPath {
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
+  '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
+  '/over-ons': typeof OverOnsRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schoolpakket': typeof SchoolpakketRoute
@@ -530,10 +544,12 @@ export interface FileRoutesByTo {
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
+  '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
+  '/over-ons': typeof OverOnsRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schoolpakket': typeof SchoolpakketRoute
@@ -603,10 +619,12 @@ export interface FileRoutesById {
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
+  '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
+  '/over-ons': typeof OverOnsRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schoolpakket': typeof SchoolpakketRoute
@@ -676,10 +694,12 @@ export interface FileRouteTypes {
     | '/flyer'
     | '/huisregels'
     | '/hulp'
+    | '/intake'
     | '/klantenzoeker'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
+    | '/over-ons'
     | '/privacy'
     | '/reset-password'
     | '/schoolpakket'
@@ -747,10 +767,12 @@ export interface FileRouteTypes {
     | '/flyer'
     | '/huisregels'
     | '/hulp'
+    | '/intake'
     | '/klantenzoeker'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
+    | '/over-ons'
     | '/privacy'
     | '/reset-password'
     | '/schoolpakket'
@@ -819,10 +841,12 @@ export interface FileRouteTypes {
     | '/flyer'
     | '/huisregels'
     | '/hulp'
+    | '/intake'
     | '/klantenzoeker'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
+    | '/over-ons'
     | '/privacy'
     | '/reset-password'
     | '/schoolpakket'
@@ -892,10 +916,12 @@ export interface RootRouteChildren {
   FlyerRoute: typeof FlyerRoute
   HuisregelsRoute: typeof HuisregelsRoute
   HulpRoute: typeof HulpRoute
+  IntakeRoute: typeof IntakeRoute
   KlantenzoekerRoute: typeof KlantenzoekerRoute
   LessenRoute: typeof LessenRoute
   OrganisatiesRoute: typeof OrganisatiesRoute
   OudersRoute: typeof OudersRoute
+  OverOnsRoute: typeof OverOnsRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SchoolpakketRoute: typeof SchoolpakketRoute
@@ -978,6 +1004,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HulpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/intake': {
+      id: '/intake'
+      path: '/intake'
+      fullPath: '/intake'
+      preLoaderRoute: typeof IntakeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/klantenzoeker': {
       id: '/klantenzoeker'
       path: '/klantenzoeker'
@@ -1004,6 +1037,13 @@ declare module '@tanstack/react-router' {
       path: '/ouders'
       fullPath: '/ouders'
       preLoaderRoute: typeof OudersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/over-ons': {
+      id: '/over-ons'
+      path: '/over-ons'
+      fullPath: '/over-ons'
+      preLoaderRoute: typeof OverOnsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -1511,10 +1551,12 @@ const rootRouteChildren: RootRouteChildren = {
   FlyerRoute: FlyerRoute,
   HuisregelsRoute: HuisregelsRoute,
   HulpRoute: HulpRoute,
+  IntakeRoute: IntakeRoute,
   KlantenzoekerRoute: KlantenzoekerRoute,
   LessenRoute: LessenRoute,
   OrganisatiesRoute: OrganisatiesRoute,
   OudersRoute: OudersRoute,
+  OverOnsRoute: OverOnsRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SchoolpakketRoute: SchoolpakketRoute,
