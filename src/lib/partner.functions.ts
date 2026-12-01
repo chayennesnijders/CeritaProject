@@ -49,6 +49,10 @@ export const approvePartner = createServerFn({ method: "POST" })
     const loginUrl = loginFor("klantenzoeker", code);
     const apiKey = process.env["RESEND_API_KEY"]?.trim();
     if (!apiKey) return { mailed: false, code, loginUrl };
+    const { data: settings } = await supabaseAdmin
+      .from("partner_settings")
+      .select("whatsapp_group")
+      .maybeSingle();
     const React = await import("react");
     const { PartnerWelcomeEmail } = await import("@/lib/email-templates/partner-welcome");
     const { sendWithResend } = await import("@/lib/auth-email.server");
@@ -62,6 +66,7 @@ export const approvePartner = createServerFn({ method: "POST" })
           code,
           loginUrl,
           infoUrl: "https://ceritaproject.nl/klantenzoeker",
+          groupUrl: settings?.whatsapp_group ?? null,
         }),
       });
       return { mailed: true, code, loginUrl };

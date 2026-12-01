@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { SiteHero, SiteLayout, SiteSection } from "@/components/SiteLayout";
 import { supabase } from "@/integrations/supabase/client";
-import { applicationProblem, PARTNER_RULES, PARTNER_TIPS } from "@/lib/partner";
+import { applicationProblem, BRANDS, PARTNER_RULES, type Brand } from "@/lib/partner";
+import { QUIZ, QUIZ_TYPES, quizResult, type QuizResult } from "@/lib/partner-quiz";
 
 export const Route = createFileRoute("/klantenzoeker")({
   head: () => ({
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/klantenzoeker")({
       {
         name: "description",
         content:
-          "Zoek scholen en organisaties voor CeritaProject en verdien commissie per kennismaking en per licentie. Vanuit huis, in je eigen tijd, vanaf 18 jaar.",
+          "Zoek klanten voor CeritaProject en CeritaStudio en verdien commissie op abonnementen en deals. Vanuit huis, in je eigen tijd, vanaf 18 jaar. Doe de test!",
       },
     ],
   }),
@@ -30,80 +31,56 @@ function PartnerPage() {
     <SiteLayout>
       <SiteHero
         emoji="💼"
-        title="Verdien vanuit huis met werk dat ertoe doet"
-        text="Help scholen en organisaties kennismaken met CeritaProject: een veilige app en lessen over mentaal welzijn voor jongeren. Jij regelt de afspraak, wij doen het gesprek. Je verdient commissie, in je eigen tijd."
-        primary={{ label: "Meld je aan", href: "#aanmelden" }}
+        title="Verdien vanuit huis, in je eigen tijd"
+        text="Zoek klanten voor CeritaProject en CeritaStudio. Jij regelt de kennismaking, wij doen het gesprek, en jij verdient commissie. Benieuwd wat voor klantenzoeker jij bent?"
+        primary={{ label: "Doe de test 🎲", href: "#aanmelden" }}
         secondary={{ label: "Hoe werkt het?", href: "#hoe" }}
       />
 
-      <SiteSection title="Wat ga je doen?">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[
-            [
-              "🔎",
-              "Organisaties zoeken",
-              "Middelbare scholen, mbo's, gemeenten, jongerenwerk en hulpverlening. Vaak begin je in je eigen netwerk.",
-            ],
-            [
-              "📞",
-              "Een kennismaking regelen",
-              "Je legt kort uit wat CeritaProject doet en vraagt of ze open staan voor een gesprek van twintig minuten.",
-            ],
-            [
-              "📲",
-              "Doorgeven in je portaal",
-              "Je geeft de organisatie en contactpersoon door. CeritaProject neemt het gesprek over.",
-            ],
-          ].map(([emoji, title, text]) => (
-            <div key={title} className="rounded-3xl border border-border bg-card p-5 shadow-soft">
+      <SiteSection title="Twee manieren om te verdienen">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(Object.keys(BRANDS) as Brand[]).map((b) => (
+            <div key={b} className="rounded-3xl border border-border bg-card p-5 shadow-soft">
               <p className="text-3xl" aria-hidden>
-                {emoji}
+                {BRANDS[b].emoji}
               </p>
-              <h3 className="mt-2 text-lg font-bold">{title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+              <h3 className="mt-2 text-xl font-bold">{BRANDS[b].name}</h3>
+              <p className="mt-1 text-sm">{BRANDS[b].what}</p>
+              <p className="mt-2 text-sm text-muted-foreground">Voor: {BRANDS[b].who}.</p>
+              <p className="mt-3 rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
+                {b === "project"
+                  ? "💶 Commissie op maandabonnementen en jaarabonnementen."
+                  : "💶 Commissie op deals, en op maandelijkse diensten zolang de klant blijft."}
+              </p>
             </div>
           ))}
         </div>
-      </SiteSection>
-
-      <SiteSection title="Wat verdien je?">
-        <div className="max-w-2xl space-y-3">
-          <p>
-            Je verdient <b>commissie van CeritaProject</b>: een bedrag voor elk kennismakingsgesprek
-            dat doorgaat, en een extra bedrag als de organisatie een licentie neemt. In je portaal
-            zie je precies wat je hebt verdiend en wat al is uitbetaald.
-          </p>
-          <p>
-            De bedragen hoor je als je aanmelding is goedgekeurd, en ze staan altijd in je portaal.
-          </p>
-          <p className="rounded-2xl bg-muted p-4 text-sm">
-            <b>Eerlijk vooraf:</b> dit is geen baan met een vast salaris. Je werkt als zelfstandige
-            en verdient alleen als er een gesprek of licentie uit komt. Je geeft je inkomsten zelf
-            op bij de Belastingdienst, met een inschrijving bij de KvK of als bijverdienste. Twijfel
-            je wat voor jou past? Vraag het dan even na bij een boekhouder.
-          </p>
-        </div>
+        <p className="mt-4 max-w-2xl rounded-2xl bg-muted p-4 text-sm">
+          <b>Eerlijk vooraf:</b> geen vast salaris. Je werkt als zelfstandige en verdient als er een
+          klant uit komt. Je geeft je inkomsten zelf op bij de Belastingdienst. De bedragen zie je
+          in je portaal.
+        </p>
       </SiteSection>
 
       <section id="hoe" className="scroll-mt-24">
         <SiteSection title="Zo werkt het">
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ["1", "Meld je aan", "Met het formulier hieronder. Dat duurt twee minuten."],
+              ["1", "Doe de test", "Acht vragen, twee minuten. Wat voor klantenzoeker ben jij?"],
               [
                 "2",
-                "We bekijken je aanmelding",
-                "Vaak nemen we even contact met je op voor een kort gesprek.",
+                "Wij kijken mee",
+                "Past het? Dan krijg je een mail met je code en de link naar je portaal.",
               ],
               [
                 "3",
-                "Je krijgt een mail",
-                "Met uitleg, je eigen code en de link om in te loggen als klantenzoeker.",
+                "Samen sparren",
+                "In onze WhatsApp-groep wissel je tips uit met de andere klantenzoekers.",
               ],
               [
                 "4",
-                "Aan de slag",
-                "In je portaal vind je tips, geef je organisaties door en zie je je resultaten en vergoedingen.",
+                "Klanten doorgeven",
+                "In je portaal geef je klanten door en zie je wat je verdient.",
               ],
             ].map(([n, title, text]) => (
               <li key={n} className="rounded-3xl bg-secondary p-5 text-secondary-foreground">
@@ -118,28 +95,7 @@ function PartnerPage() {
         </SiteSection>
       </section>
 
-      <SiteSection title="Wie zoeken we?">
-        <ul className="max-w-2xl list-inside list-disc space-y-2">
-          <li>Je bent 18 jaar of ouder en woont in Nederland.</li>
-          <li>
-            Je spreekt en schrijft goed Nederlands en vindt het leuk om mensen te bellen of te
-            mailen.
-          </li>
-          <li>
-            Je hebt een telefoon of laptop en een paar uur per week. Wanneer je werkt, bepaal je
-            zelf.
-          </li>
-          <li>
-            Je vindt het belangrijk dat jongeren een veilige plek hebben. Ervaring met verkoop of
-            onderwijs is fijn, maar niet nodig.
-          </li>
-        </ul>
-      </SiteSection>
-
-      <SiteSection
-        title="De afspraken"
-        intro="Iedere klantenzoeker houdt zich hieraan. Zo blijft CeritaProject betrouwbaar voor scholen en veilig voor jongeren."
-      >
+      <SiteSection title="De afspraken">
         <ul className="max-w-2xl space-y-2">
           {PARTNER_RULES.map((r) => (
             <li key={r} className="flex gap-2">
@@ -150,56 +106,185 @@ function PartnerPage() {
         </ul>
       </SiteSection>
 
-      <SiteSection title="Een voorproefje van de tips">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {PARTNER_TIPS.slice(0, 3).map((t) => (
-            <div key={t.title} className="rounded-3xl border border-border bg-card p-5">
-              <h3 className="font-bold">{t.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{t.text}</p>
-            </div>
-          ))}
-        </div>
-      </SiteSection>
-
       <section id="aanmelden" className="scroll-mt-24">
-        <SiteSection title="Meld je aan">
-          <ApplicationForm />
+        <SiteSection title="Wat voor klantenzoeker ben jij?">
+          <SignUpFlow />
         </SiteSection>
       </section>
     </SiteLayout>
   );
 }
 
-function ApplicationForm() {
-  const [f, setF] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    city: "",
-    hours: "",
-    experience: "",
-    motivation: "",
-  });
+type Stage = "start" | "quiz" | "result" | "details" | "done";
+
+/** The playful test, its result, then the few details we need, all in one card. */
+function SignUpFlow() {
+  const [stage, setStage] = useState<Stage>("start");
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [result, setResult] = useState<QuizResult | null>(null);
+
+  function pick(optionId: string) {
+    const q = QUIZ[step]!;
+    const next = { ...answers, [q.id]: optionId };
+    setAnswers(next);
+    if (step + 1 < QUIZ.length) setStep(step + 1);
+    else {
+      setResult(quizResult(next));
+      setStage("result");
+    }
+  }
+
+  const card = "max-w-2xl rounded-3xl border border-border bg-card p-5 sm:p-8";
+  if (stage === "start")
+    return (
+      <div className={card}>
+        <p className="text-4xl" aria-hidden>
+          🎲
+        </p>
+        <p className="mt-2 text-lg">
+          Acht snelle vragen, geen goede of foute antwoorden. Daarna zie je welk type klantenzoeker
+          je bent, en meld je je meteen aan.
+        </p>
+        <button
+          onClick={() => setStage("quiz")}
+          className="mt-4 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
+        >
+          Start de test
+        </button>
+      </div>
+    );
+
+  if (stage === "quiz") {
+    const q = QUIZ[step]!;
+    return (
+      <div className={card}>
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={QUIZ.length}
+          aria-valuenow={step + 1}
+          aria-label={`Vraag ${step + 1} van ${QUIZ.length}`}
+          className="h-2 overflow-hidden rounded-full bg-muted"
+        >
+          <div
+            className="h-full rounded-full bg-primary transition-all"
+            style={{ width: `${((step + 1) / QUIZ.length) * 100}%` }}
+          />
+        </div>
+        <p className="mt-3 text-xs font-semibold text-muted-foreground">
+          Vraag {step + 1} van {QUIZ.length}
+        </p>
+        <h3
+          key={q.id}
+          className="mt-1 animate-in fade-in text-xl font-bold motion-reduce:animate-none"
+        >
+          {q.question}
+        </h3>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          {q.options.map((o) => (
+            <button
+              key={o.id}
+              onClick={() => pick(o.id)}
+              aria-pressed={answers[q.id] === o.id}
+              className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition active:scale-[0.98] ${
+                answers[q.id] === o.id
+                  ? "border-primary bg-primary/10"
+                  : "border-input hover:border-primary/50"
+              }`}
+            >
+              <span className="text-3xl" aria-hidden>
+                {o.emoji}
+              </span>
+              <span className="font-semibold">{o.text}</span>
+            </button>
+          ))}
+        </div>
+        {step > 0 && (
+          <button onClick={() => setStep(step - 1)} className="mt-4 text-sm underline">
+            ← Vorige vraag
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (stage === "result" && result) {
+    const t = QUIZ_TYPES[result.type];
+    return (
+      <div
+        role="status"
+        className={`${card} animate-in zoom-in-95 text-center motion-reduce:animate-none`}
+      >
+        <p className="text-6xl" aria-hidden>
+          {t.emoji}
+        </p>
+        <p className="mt-2 text-sm font-semibold text-muted-foreground">Jij bent…</p>
+        <h3 className="text-3xl font-bold">{t.name}!</h3>
+        <p className="mx-auto mt-3 max-w-md">{t.text}</p>
+        <p className="mx-auto mt-3 max-w-md rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
+          💡 {t.tip}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <button
+            onClick={() => setStage("details")}
+            className="rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
+          >
+            Meld je aan
+          </button>
+          <button
+            onClick={() => {
+              setStep(0);
+              setAnswers({});
+              setStage("quiz");
+            }}
+            className="rounded-full border-2 border-input px-6 py-3 font-semibold"
+          >
+            Opnieuw
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (stage === "details" && result)
+    return <Details result={result} onDone={() => setStage("done")} />;
+
+  return (
+    <div role="status" className="max-w-2xl rounded-3xl bg-secondary p-6 text-secondary-foreground">
+      <p className="text-2xl font-bold">Dank je wel! 🎉</p>
+      <p className="mt-2">
+        Je aanmelding en je testuitslag zijn binnen. We kijken ernaar en laten zo snel mogelijk van
+        ons horen. Past het? Dan krijg je een mail met je code, de link naar je portaal en de
+        WhatsApp-groep.
+      </p>
+    </div>
+  );
+}
+
+function Details({ result, onDone }: { result: QuizResult; onDone: () => void }) {
+  const [f, setF] = useState({ name: "", email: "", phone: "", city: "", note: "" });
+  const [brands, setBrands] = useState<Brand[]>(["project", "studio"]);
   const [adult, setAdult] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [trap, setTrap] = useState(""); // hidden field: only bots fill it in
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set =
-    (k: keyof typeof f) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setF({ ...f, [k]: e.target.value });
+  const toggle = (b: Brand) =>
+    setBrands(brands.includes(b) ? brands.filter((x) => x !== b) : [...brands, b]);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    const problem = applicationProblem({ ...f, adult, privacy });
+    const problem = applicationProblem({ ...f, brands, adult, privacy });
     if (problem) {
       setError(problem);
       return;
     }
     if (trap) {
-      setDone(true);
+      onDone();
       return;
     }
     setBusy(true);
@@ -209,9 +294,10 @@ function ApplicationForm() {
       _email: f.email,
       _phone: f.phone,
       _city: f.city,
-      _hours: f.hours,
-      _experience: f.experience,
-      _motivation: f.motivation,
+      _hours: result.hours,
+      _motivation: f.note,
+      _brands: brands,
+      _quiz: { type: result.type, scores: result.scores, answers: result.answers },
       _adult: adult,
       _privacy: privacy,
     });
@@ -224,23 +310,8 @@ function ApplicationForm() {
       );
       return;
     }
-    setDone(true);
+    onDone();
   }
-
-  if (done)
-    return (
-      <div
-        role="status"
-        className="max-w-2xl rounded-3xl bg-secondary p-6 text-secondary-foreground"
-      >
-        <p className="text-2xl font-bold">Dank je wel! 🎉</p>
-        <p className="mt-2">
-          Je aanmelding is binnen. We bekijken hem zo snel mogelijk en nemen contact met je op via{" "}
-          {f.email.trim() || "je e-mailadres"}. Is je aanmelding goedgekeurd? Dan krijg je een mail
-          met je code en de link naar je portaal.
-        </p>
-      </div>
-    );
 
   const field = "mt-1 w-full rounded-2xl border border-input bg-background px-4 py-3 text-base";
   return (
@@ -249,6 +320,9 @@ function ApplicationForm() {
       className="max-w-2xl space-y-4 rounded-3xl border border-border bg-card p-5 sm:p-8"
       noValidate
     >
+      <p className="font-semibold">
+        {QUIZ_TYPES[result.type].emoji} Leuk, {QUIZ_TYPES[result.type].name}! Nog even dit:
+      </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold">
           Je naam *
@@ -274,7 +348,8 @@ function ApplicationForm() {
           />
         </label>
         <label className="block text-sm font-semibold">
-          Telefoonnummer <span className="font-normal text-muted-foreground">(mag leeg)</span>
+          Telefoonnummer{" "}
+          <span className="font-normal text-muted-foreground">(voor de WhatsApp-groep)</span>
           <input
             className={field}
             type="tel"
@@ -295,35 +370,38 @@ function ApplicationForm() {
           />
         </label>
       </div>
-      <label className="block text-sm font-semibold">
-        Hoeveel tijd heb je ongeveer?
-        <select className={field} value={f.hours} onChange={set("hours")}>
-          <option value="">Kies…</option>
-          {HOURS.map((h) => (
-            <option key={h}>{h}</option>
+      <fieldset>
+        <legend className="text-sm font-semibold">Waarmee wil je verdienen? *</legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {(Object.keys(BRANDS) as Brand[]).map((b) => (
+            <label
+              key={b}
+              className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-3 text-sm ${brands.includes(b) ? "border-primary bg-primary/10" : "border-input"}`}
+            >
+              <input
+                type="checkbox"
+                checked={brands.includes(b)}
+                onChange={() => toggle(b)}
+                className="mt-1 size-5 shrink-0"
+              />
+              <span>
+                <span className="block font-semibold">
+                  {BRANDS[b].emoji} {BRANDS[b].name}
+                </span>
+                <span className="block text-muted-foreground">{BRANDS[b].who}</span>
+              </span>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+      </fieldset>
       <label className="block text-sm font-semibold">
-        Ervaring <span className="font-normal text-muted-foreground">(mag leeg)</span>
+        Wil je nog iets kwijt? <span className="font-normal text-muted-foreground">(mag leeg)</span>
         <textarea
           className={field}
           rows={3}
-          value={f.experience}
-          onChange={set("experience")}
+          value={f.note}
+          onChange={set("note")}
           maxLength={1000}
-          placeholder="Bijvoorbeeld verkoop, klantenservice, onderwijs of jongerenwerk"
-        />
-      </label>
-      <label className="block text-sm font-semibold">
-        Waarom wil je dit doen? *
-        <textarea
-          className={field}
-          rows={4}
-          value={f.motivation}
-          onChange={set("motivation")}
-          maxLength={1000}
-          required
         />
       </label>
       <input
@@ -356,8 +434,8 @@ function ApplicationForm() {
           <Link to="/privacy" className="underline">
             privacyverklaring
           </Link>{" "}
-          gelezen. CeritaProject gebruikt mijn gegevens alleen om mijn aanmelding te bekijken en
-          contact met mij op te nemen. *
+          gelezen. CeritaProject gebruikt mijn gegevens en testuitslag alleen om mijn aanmelding te
+          bekijken en contact met mij op te nemen. *
         </span>
       </label>
       {error && (

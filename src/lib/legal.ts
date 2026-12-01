@@ -171,8 +171,8 @@ export const PRIVACY: LegalPage = {
     {
       title: "Klantenzoekers (18+)",
       text: [
-        "Meld je je aan als klantenzoeker? Dan bewaren we je naam, e-mailadres en wat je in het formulier invult (telefoonnummer, woonplaats, tijd, ervaring en motivatie). Alleen de beheerders van CeritaProject lezen je aanmelding. We gebruiken die alleen om te kijken of het past en om contact met je op te nemen. Wijzen we je aanmelding af, dan kun je ons altijd vragen je gegevens te verwijderen.",
-        "Ben je klantenzoeker? Dan bewaren we ook de organisaties die je doorgeeft, met de naam en zakelijke contactgegevens van je contactpersoon, en wat je ermee verdient. Jij en de beheerders zien die gegevens, verder niemand. We nemen alleen contact op met contactpersonen die ervan weten. Een contactpersoon kan ons altijd vragen zijn of haar gegevens te verwijderen.",
+        "Meld je je aan als klantenzoeker? Dan bewaren we je naam, e-mailadres, wat je in het formulier invult (telefoonnummer, woonplaats, voor welk merk je wilt werken en wat je nog kwijt wilt) en je antwoorden en uitslag van de test. Alleen de beheerders van CeritaProject lezen je aanmelding. We gebruiken die alleen om te kijken of het past en om contact met je op te nemen. Wijzen we je aanmelding af, dan kun je ons altijd vragen je gegevens te verwijderen.",
+        "Ben je klantenzoeker? Dan bewaren we ook de klanten die je doorgeeft voor CeritaProject of CeritaStudio, met de naam en zakelijke contactgegevens van je contactpersoon, en wat je ermee verdient. Doe je mee in de WhatsApp-groep, dan zien de andere leden daar je telefoonnummer; die groep loopt via WhatsApp, niet via de app. Jij en de beheerders zien die gegevens, verder niemand. We nemen alleen contact op met contactpersonen die ervan weten. Een contactpersoon kan ons altijd vragen zijn of haar gegevens te verwijderen.",
         "Een klantenzoeker-account heeft geen geboortedatum en ziet niets van de jongeren in de app.",
       ],
     },

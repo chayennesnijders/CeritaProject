@@ -1,6 +1,7 @@
 /**
- * Klantenzoekers: people of 18+ who, from home, find schools and organisations for CeritaProject's
- * licences and earn a commission from CeritaProject. They have their own account type
+ * Klantenzoekers: people of 18+ who, from home, find customers and earn a commission: schools and
+ * organisations for CeritaProject's licences (monthly or yearly), and businesses for CeritaStudio's
+ * deals (a website or app) and monthly services. They have their own account type
  * (profiles.is_partner, set only through become_partner(code) with the code from the approval mail).
  * Like teachers they have no birthdate, so they never reach groups, chats, profiles or CeritaBuddy.
  */
@@ -13,29 +14,68 @@ export const PARTNER_PAGES = ["/home", "/klantenzoeken", "/profiel"] as const;
 export const partnerMayOpen = (path: string) =>
   PARTNER_PAGES.some((p) => path === p || path.startsWith(`${p}/`));
 
-/** Who a klantenzoeker may pass on: organisations, never young people or private persons. */
+/** The two brands a klantenzoeker can earn with. */
+export const BRANDS = {
+  project: {
+    emoji: "💛",
+    name: "CeritaProject",
+    what: "Licenties voor scholen en organisaties: een maand- of jaarabonnement op de lessen en de app.",
+    who: "Scholen, gemeenten, jongerenwerk en hulpverlening",
+  },
+  studio: {
+    emoji: "🎨",
+    name: "CeritaStudio",
+    what: "Deals voor ondernemers en organisaties, zoals een website of app, en maandelijkse diensten.",
+    who: "Ondernemers, bedrijven, stichtingen en verenigingen",
+  },
+} as const;
+export type Brand = keyof typeof BRANDS;
+export const isBrand = (b: string): b is Brand => b in BRANDS;
+export const brandName = (b: string) => (isBrand(b) ? BRANDS[b].name : "CeritaProject");
+
+/**
+ * Who a klantenzoeker may pass on, per brand: organisations and businesses, never young people,
+ * parents or other private persons.
+ */
 export const ORG_TYPES = [
-  { id: "vo", label: "Middelbare school" },
-  { id: "mbo", label: "Mbo" },
-  { id: "hbo", label: "Hbo of universiteit" },
-  { id: "po", label: "Basisschool (groep 7/8)" },
-  { id: "gemeente", label: "Gemeente" },
-  { id: "jongerenwerk", label: "Jongerenwerk of buurthuis" },
-  { id: "zorg", label: "Jeugdzorg of hulpverlening" },
-  { id: "anders", label: "Andere organisatie" },
+  { id: "vo", label: "Middelbare school", brand: "project" },
+  { id: "mbo", label: "Mbo", brand: "project" },
+  { id: "hbo", label: "Hbo of universiteit", brand: "project" },
+  { id: "po", label: "Basisschool (groep 7/8)", brand: "project" },
+  { id: "gemeente", label: "Gemeente", brand: "project" },
+  { id: "jongerenwerk", label: "Jongerenwerk of buurthuis", brand: "project" },
+  { id: "zorg", label: "Jeugdzorg of hulpverlening", brand: "project" },
+  { id: "anders", label: "Andere organisatie", brand: "project" },
+  { id: "ondernemer", label: "Ondernemer of zzp'er", brand: "studio" },
+  { id: "mkb", label: "Mkb-bedrijf", brand: "studio" },
+  { id: "stichting", label: "Stichting of vereniging", brand: "studio" },
+  { id: "bedrijf", label: "Ander bedrijf of organisatie", brand: "studio" },
 ] as const;
 export type OrgType = (typeof ORG_TYPES)[number]["id"];
+export const orgTypesFor = (brand: Brand) => ORG_TYPES.filter((t) => t.brand === brand);
 export const orgTypeLabel = (id: string) =>
   ORG_TYPES.find((t) => t.id === id)?.label ?? "Organisatie";
 
-/** Where a passed-on organisation stands. Only admins change it. */
+/** What was agreed with a customer (set by admins). */
+export const DEALS = {
+  maand: { label: "Licentie per maand", brand: "project" },
+  jaar: { label: "Licentie per jaar", brand: "project" },
+  project: { label: "Project (bijv. website of app)", brand: "studio" },
+  maandelijks: { label: "Maandelijkse dienst", brand: "studio" },
+  project_maandelijks: { label: "Project + maandelijkse dienst", brand: "studio" },
+} as const;
+export type Deal = keyof typeof DEALS;
+export const dealLabel = (d: string | null | undefined) =>
+  d && d in DEALS ? DEALS[d as Deal].label : null;
+
+/** Where a passed-on customer stands. Only admins change it. */
 export const LEAD_STATUS = {
   nieuw: { emoji: "📥", label: "Doorgegeven", hint: "We kijken ernaar en nemen contact op." },
   afspraak: { emoji: "📅", label: "Afspraak gepland", hint: "Er staat een kennismaking gepland." },
   gesprek_gehad: { emoji: "🤝", label: "Gesprek gehad", hint: "Het gesprek is geweest." },
-  licentie: { emoji: "🎉", label: "Licentie afgesloten", hint: "Ze werken met CeritaProject!" },
+  licentie: { emoji: "🎉", label: "Klant geworden", hint: "Ze zijn klant geworden!" },
   geen_interesse: { emoji: "🙅", label: "Geen interesse", hint: "Nu niet. Dat hoort erbij." },
-  dubbel: { emoji: "🔁", label: "Al bekend", hint: "Deze organisatie kenden we al." },
+  dubbel: { emoji: "🔁", label: "Al bekend", hint: "Deze klant kenden we al." },
 } as const;
 export type LeadStatus = keyof typeof LEAD_STATUS;
 export const leadStatus = (s: string) => LEAD_STATUS[s as LeadStatus] ?? LEAD_STATUS.nieuw;
@@ -46,38 +86,53 @@ export function amountLabel(n: number | null | undefined) {
   return new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(n);
 }
 
-/** What the commission is, in one line per kind, from partner_settings. Empty amounts say so. */
-export function commissionLines(s: {
+export type PartnerSettings = {
   per_appointment: number | null;
-  per_licence: number | null;
-  licence_percent: number | null;
-}) {
-  const licence =
-    s.per_licence != null
-      ? amountLabel(s.per_licence)
-      : s.licence_percent != null
-        ? `${s.licence_percent.toLocaleString("nl-NL")}% van het eerste licentiejaar`
-        : "volgt binnenkort";
-  return [
-    {
-      emoji: "📅",
-      label: "Per kennismakingsgesprek dat doorgaat",
-      value: amountLabel(s.per_appointment),
-    },
-    { emoji: "🎉", label: "Per afgesloten licentie", value: licence },
-  ];
+  project_monthly: string | null;
+  project_yearly: string | null;
+  studio_deal: string | null;
+  studio_monthly: string | null;
+};
+
+const text = (t: string | null | undefined) => (t && t.trim() ? t.trim() : "volgt binnenkort");
+
+/** What the commission is, per brand, from partner_settings. Empty ones say "volgt binnenkort". */
+export function commissionLines(s: PartnerSettings | null | undefined) {
+  return {
+    project: [
+      {
+        emoji: "📅",
+        label: "Per kennismakingsgesprek dat doorgaat",
+        value: amountLabel(s?.per_appointment),
+      },
+      {
+        emoji: "🗓️",
+        label: "Per licentie met een maandabonnement",
+        value: text(s?.project_monthly),
+      },
+      { emoji: "📆", label: "Per licentie met een jaarabonnement", value: text(s?.project_yearly) },
+    ],
+    studio: [
+      {
+        emoji: "🤝",
+        label: "Per deal (bijvoorbeeld een website of app)",
+        value: text(s?.studio_deal),
+      },
+      { emoji: "🔁", label: "Per maandelijkse dienst", value: text(s?.studio_monthly) },
+    ],
+  };
 }
 
-/** Totals for the portal: everything earned, paid out and still to come. */
+/** Totals for the portal from the payout lines: earned, paid out and still to come, plus lead counts. */
 export function earnings(
-  leads: readonly { earned: number | null; paid_at: string | null; status: string }[],
+  payouts: readonly { amount: number; paid_at: string | null }[],
+  leads: readonly { status: string }[] = [],
 ) {
   let earned = 0;
   let paid = 0;
-  for (const l of leads) {
-    if (l.earned == null) continue;
-    earned += l.earned;
-    if (l.paid_at) paid += l.earned;
+  for (const p of payouts) {
+    earned += p.amount;
+    if (p.paid_at) paid += p.amount;
   }
   const counts: Record<string, number> = {};
   for (const l of leads) counts[l.status] = (counts[l.status] ?? 0) + 1;
@@ -85,7 +140,28 @@ export function earnings(
   return { earned: round(earned), paid: round(paid), open: round(earned - paid), counts };
 }
 
+/** The WhatsApp group link and a chat link to the owner, only when they look right. */
+export function whatsappLinks(
+  s: { whatsapp_group?: string | null; owner_whatsapp?: string | null } | null | undefined,
+) {
+  const group =
+    s?.whatsapp_group && /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(s.whatsapp_group)
+      ? s.whatsapp_group
+      : null;
+  const digits = (s?.owner_whatsapp ?? "").replace(/\D/g, "");
+  return { group, owner: /^[0-9]{9,15}$/.test(digits) ? `https://wa.me/${digits}` : null };
+}
+
+/** A Dutch mobile number like 06 12345678 as WhatsApp wants it (31612345678); other input as digits. */
+export function waNumber(input: string) {
+  const d = input.replace(/\D/g, "");
+  if (/^06\d{8}$/.test(d)) return `31${d.slice(1)}`;
+  if (/^00\d+$/.test(d)) return d.slice(2);
+  return d;
+}
+
 export type LeadInput = {
+  brand: string;
   organisation: string;
   org_type: string;
   city: string;
@@ -100,22 +176,25 @@ export type LeadInput = {
 
 /** Why a lead cannot be passed on yet, or null when it can. */
 export function leadProblem(l: LeadInput): string | null {
-  if (l.organisation.trim().length < 2) return "Vul de naam van de organisatie in.";
-  if (!ORG_TYPES.some((t) => t.id === l.org_type)) return "Kies wat voor organisatie het is.";
+  if (!isBrand(l.brand)) return "Kies voor welk merk deze klant is.";
+  if (l.organisation.trim().length < 2) return "Vul de naam van de organisatie of het bedrijf in.";
+  if (!orgTypesFor(l.brand).some((t) => t.id === l.org_type))
+    return "Kies wat voor organisatie het is.";
   if (l.city.trim().length < 2) return "Vul de plaats in.";
   if (l.contact_name.trim().length < 2) return "Vul de naam van je contactpersoon in.";
   const email = l.contact_email.trim();
   if (!email && !l.contact_phone.trim())
     return "Vul een e-mailadres of telefoonnummer van de contactpersoon in.";
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return "Dit e-mailadres klopt niet.";
-  if (!l.consent) return "Vink aan dat je contactpersoon weet dat CeritaProject contact opneemt.";
+  if (!l.consent)
+    return `Vink aan dat je contactpersoon weet dat ${BRANDS[l.brand].name} contact opneemt.`;
   return null;
 }
 
 export type ApplicationInput = {
   name: string;
   email: string;
-  motivation: string;
+  brands: string[];
   adult: boolean;
   privacy: boolean;
 };
@@ -124,7 +203,7 @@ export type ApplicationInput = {
 export function applicationProblem(a: ApplicationInput): string | null {
   if (a.name.trim().length < 2) return "Vul je naam in.";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email.trim())) return "Vul een geldig e-mailadres in.";
-  if (a.motivation.trim().length < 10) return "Vertel in een paar zinnen waarom je dit wilt doen.";
+  if (!a.brands.length || !a.brands.every(isBrand)) return "Kies waarmee je wilt verdienen.";
   if (!a.adult) return "Klantenzoeker worden kan vanaf 18 jaar.";
   if (!a.privacy) return "Vink aan dat je de privacyverklaring hebt gelezen.";
   return null;
@@ -132,10 +211,10 @@ export function applicationProblem(a: ApplicationInput): string | null {
 
 /** The rules every klantenzoeker agrees to. Shown on the website and in the portal. */
 export const PARTNER_RULES = [
-  "Je benadert alleen organisaties: scholen, gemeenten, jongerenwerk en hulpverlening. Nooit jongeren of ouders zelf.",
-  "Je geeft alleen iemand door die weet dat CeritaProject contact opneemt.",
-  "Je belooft geen prijzen, kortingen of afspraken. Dat doet CeritaProject zelf in het gesprek.",
-  "Je bent eerlijk over wie je bent: iemand die voor CeritaProject kennismakingen regelt, op commissiebasis.",
+  "Je benadert alleen organisaties en bedrijven. Nooit jongeren of ouders zelf.",
+  "Je geeft alleen iemand door die weet dat CeritaProject of CeritaStudio contact opneemt.",
+  "Je belooft geen prijzen, kortingen of afspraken. Dat doen wij zelf in het gesprek.",
+  "Je bent eerlijk over wie je bent: iemand die op commissiebasis kennismakingen regelt.",
   "Je gaat zorgvuldig om met de gegevens van je contactpersonen en deelt ze met niemand anders.",
   "Je stuurt geen spam: geen massamails en geen berichten aan mensen die nee hebben gezegd.",
 ] as const;
@@ -147,12 +226,16 @@ export const PARTNER_TIPS = [
     text: "Ken je iemand die op een school, bij een gemeente of in het jongerenwerk werkt? Daar is de drempel het laagst. Vraag of ze open staan voor een korte kennismaking.",
   },
   {
+    title: "Ondernemers voor CeritaStudio",
+    text: "Ken je een ondernemer met een verouderde website, of iemand die al lang een app wil? Vraag of ze open staan voor een vrijblijvend gesprek met CeritaStudio.",
+  },
+  {
     title: "Zoek de juiste persoon",
     text: "Op scholen zijn dat vaak de zorgcoördinator, de mentorcoördinator of de teamleider. Bij een gemeente: de beleidsmedewerker jeugd. Kijk op hun website of LinkedIn.",
   },
   {
     title: "Zo begin je het gesprek",
-    text: "‘Ik werk samen met CeritaProject, een veilige app en lessen over mentaal welzijn voor jongeren. Zou u open staan voor een kennismaking van twintig minuten?’ Kort en eerlijk werkt het best.",
+    text: "Voor een school: ‘Ik werk samen met CeritaProject, een veilige app en lessen over mentaal welzijn voor jongeren. Zou u open staan voor een kennismaking van twintig minuten?’ Kort en eerlijk werkt het best.",
   },
   {
     title: "Vertel wat het oplevert",

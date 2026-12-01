@@ -61,7 +61,7 @@ function Home() {
           <SiteCard
             emoji="💼"
             title="Ik wil vanuit huis verdienen"
-            text="Zoek scholen en organisaties voor CeritaProject en verdien commissie, in je eigen tijd."
+            text="Zoek klanten voor CeritaProject en CeritaStudio en verdien commissie, in je eigen tijd. Doe de test!"
             to="/klantenzoeker"
           />
         </div>

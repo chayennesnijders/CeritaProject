@@ -653,6 +653,7 @@ export const getLaunchChecks = createServerFn({ method: "POST" })
           .rpc("teacher_testers_ready")
           .then((r) => !r.error || r.error.code !== "PGRST202"),
         // Read-only probes: never call an RPC that changes something (like closing Riti) to check an update.
+        "82": await exists("partner_payouts"),
         "81": await exists("partner_leads"),
         "80": await exists("reports", "reported_user"),
         "79": await exists("impact_settings"),

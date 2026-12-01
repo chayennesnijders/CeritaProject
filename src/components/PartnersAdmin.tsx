@@ -7,25 +7,38 @@ import { Button } from "@/components/ui/button";
 import { approvePartner } from "@/lib/partner.functions";
 import {
   amountLabel,
+  BRANDS,
+  brandName,
+  DEALS,
   earnings,
+  isBrand,
   LEAD_STATUS,
   leadStatus,
   orgTypeLabel,
+  waNumber,
+  type Brand,
   type LeadStatus,
 } from "@/lib/partner";
+import { QUIZ_TYPES, quizSummary, quizType, type Trait } from "@/lib/partner-quiz";
+import type { Database } from "@/integrations/supabase/types";
 
-type View = "aanmeldingen" | "organisaties" | "klantenzoekers" | "bedragen";
+type View = "aanmeldingen" | "klanten" | "klantenzoekers" | "instellingen";
+type App = Database["public"]["Tables"]["partner_applications"]["Row"];
+type Lead = Database["public"]["Tables"]["partner_leads"]["Row"];
+type Payout = Database["public"]["Tables"]["partner_payouts"]["Row"];
+type Settings = Database["public"]["Tables"]["partner_settings"]["Row"] | null;
 
 /**
- * Beheer → Klantenzoekers: approve sign-ups (which mails the code and login link), follow every
- * organisation they pass on, fill in what they earned and mark it paid, and set the amounts.
+ * Beheer → Klantenzoekers: look at each sign-up with its test result and approve it (which mails the
+ * code, the login link and the WhatsApp group), follow every customer for CeritaProject and
+ * CeritaStudio, add what someone earned (a line per payment, also every month), and set the amounts.
  */
 export function PartnersAdmin() {
   const [view, setView] = useState<View>("aanmeldingen");
   const { data, error } = useQuery({
     queryKey: ["partners-admin"],
     queryFn: async () => {
-      const [a, p, l, s] = await Promise.all([
+      const [a, p, l, pay, s] = await Promise.all([
         supabase
           .from("partner_applications")
           .select("*")
@@ -37,16 +50,28 @@ export function PartnersAdmin() {
           .select("*")
           .order("created_at", { ascending: false })
           .limit(500),
+        supabase
+          .from("partner_payouts")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(2000),
         supabase.from("partner_settings").select("*").maybeSingle(),
       ]);
       if (a.error) throw a.error;
-      return { apps: a.data ?? [], partners: p.data ?? [], leads: l.data ?? [], settings: s.data };
+      if (pay.error) throw pay.error;
+      return {
+        apps: a.data ?? [],
+        partners: p.data ?? [],
+        leads: l.data ?? [],
+        payouts: pay.data ?? [],
+        settings: s.data,
+      };
     },
   });
   if (error)
     return (
       <p className="text-sm text-muted-foreground">
-        Plak eerst update-81 in Supabase, dan verschijnen de klantenzoekers hier.
+        Plak eerst update-81 en update-82 in Supabase, dan verschijnen de klantenzoekers hier.
       </p>
     );
   if (!data) return <p className="text-sm text-muted-foreground">Laden…</p>;
@@ -55,16 +80,16 @@ export function PartnersAdmin() {
   const open = data.apps.filter((a) => a.status === "nieuw").length;
   const views: [View, string][] = [
     ["aanmeldingen", `Aanmeldingen${open ? ` (${open})` : ""}`],
-    ["organisaties", "Organisaties"],
+    ["klanten", "Klanten"],
     ["klantenzoekers", "Klantenzoekers"],
-    ["bedragen", "Bedragen"],
+    ["instellingen", "Bedragen & WhatsApp"],
   ];
   return (
     <section className="space-y-3">
       <h2 className="text-lg">💼 Klantenzoekers</h2>
       <p className="text-xs text-muted-foreground">
-        Mensen die vanuit huis scholen en organisaties voor CeritaProject zoeken, op commissiebasis.
-        Ze melden zich aan op ceritaproject.nl/klantenzoeker.
+        Mensen die vanuit huis klanten zoeken voor CeritaProject en CeritaStudio, op commissiebasis.
+        Ze melden zich aan op ceritaproject.nl/klantenzoeker en doen daar eerst de test.
       </p>
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 text-xs font-semibold sm:grid-cols-4">
         {views.map(([id, label]) => (
@@ -78,28 +103,67 @@ export function PartnersAdmin() {
         ))}
       </div>
       {view === "aanmeldingen" && <Applications apps={data.apps} />}
-      {view === "organisaties" && (
-        <Leads leads={data.leads} nameOf={nameOf} settings={data.settings} />
+      {view === "klanten" && <Leads leads={data.leads} payouts={data.payouts} nameOf={nameOf} />}
+      {view === "klantenzoekers" && (
+        <Partners partners={data.partners} leads={data.leads} payouts={data.payouts} />
       )}
-      {view === "klantenzoekers" && <Partners partners={data.partners} leads={data.leads} />}
-      {view === "bedragen" && <Amounts settings={data.settings} />}
+      {view === "instellingen" && <SettingsForm settings={data.settings} />}
     </section>
   );
 }
 
-type App = {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  city: string | null;
-  hours: string | null;
-  experience: string | null;
-  motivation: string;
-  status: string;
-  code: string | null;
-  created_at: string;
-};
+/** The test result of one application: the type, a small bar per strength and the answers. */
+function QuizResultView({ quiz }: { quiz: App["quiz"] }) {
+  const [open, setOpen] = useState(false);
+  const q = (quiz ?? {}) as {
+    type?: string;
+    scores?: Partial<Record<Trait, number>>;
+    answers?: Record<string, string>;
+  };
+  const t = quizType(q.type);
+  if (!t)
+    return (
+      <p className="text-xs text-muted-foreground">Geen testuitslag (aangemeld vóór de test).</p>
+    );
+  const max = Math.max(1, ...Object.values(q.scores ?? {}).map((n) => n ?? 0));
+  return (
+    <div className="rounded-2xl bg-secondary p-3 text-secondary-foreground">
+      <p className="font-semibold">
+        {t.emoji} {t.name}
+      </p>
+      <div className="mt-2 space-y-1">
+        {(Object.keys(QUIZ_TYPES) as Trait[]).map((k) => (
+          <div key={k} className="flex items-center gap-2 text-[11px]">
+            <span className="w-24 shrink-0">
+              {QUIZ_TYPES[k].emoji} {QUIZ_TYPES[k].name.replace("De ", "")}
+            </span>
+            <span className="h-2 flex-1 overflow-hidden rounded-full bg-background/60">
+              <span
+                className="block h-full rounded-full bg-primary"
+                style={{ width: `${((q.scores?.[k] ?? 0) / max) * 100}%` }}
+              />
+            </span>
+            <span className="w-5 text-right tabular-nums">{q.scores?.[k] ?? 0}</span>
+          </div>
+        ))}
+      </div>
+      <button onClick={() => setOpen(!open)} className="mt-2 text-xs underline">
+        {open ? "Antwoorden verbergen" : "Alle antwoorden bekijken"}
+      </button>
+      {open && (
+        <ul className="mt-2 space-y-1 text-xs">
+          {quizSummary(q.answers).map((s) => (
+            <li key={s.question}>
+              <span className="opacity-75">{s.question}</span>
+              <br />
+              <b>{s.answer}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 function Applications({ apps }: { apps: App[] }) {
   const qc = useQueryClient();
@@ -154,7 +218,14 @@ function Applications({ apps }: { apps: App[] }) {
             {a.city ? ` · ${a.city}` : ""}
             {a.hours ? ` · ${a.hours}` : ""} · {new Date(a.created_at).toLocaleDateString("nl-NL")}
           </p>
-          <p className="whitespace-pre-wrap">{a.motivation}</p>
+          <p className="text-xs">
+            Wil verdienen met:{" "}
+            {(a.brands ?? ["project"])
+              .map((b) => (isBrand(b) ? `${BRANDS[b].emoji} ${BRANDS[b].name}` : b))
+              .join(" en ")}
+          </p>
+          <QuizResultView quiz={a.quiz} />
+          {a.motivation && <p className="whitespace-pre-wrap">{a.motivation}</p>}
           {a.experience && (
             <p className="whitespace-pre-wrap text-xs text-muted-foreground">
               Ervaring: {a.experience}
@@ -219,64 +290,61 @@ function Applications({ apps }: { apps: App[] }) {
   );
 }
 
-type Lead = {
-  id: string;
-  partner_id: string;
-  organisation: string;
-  org_type: string;
-  city: string;
-  contact_name: string;
-  contact_role: string | null;
-  contact_email: string | null;
-  contact_phone: string | null;
-  appointment_at: string | null;
-  notes: string | null;
-  status: string;
-  earned: number | null;
-  paid_at: string | null;
-  admin_note: string | null;
-  created_at: string;
-};
-type Settings = {
-  per_appointment: number | null;
-  per_licence: number | null;
-  licence_percent: number | null;
-  payout_note: string | null;
-} | null;
-
 function Leads({
   leads,
+  payouts,
   nameOf,
-  settings,
 }: {
   leads: Lead[];
+  payouts: Payout[];
   nameOf: (id: string) => string;
-  settings: Settings;
 }) {
   const [filter, setFilter] = useState<string>("open");
-  const shown = leads.filter((l) =>
-    filter === "open"
-      ? !["licentie", "geen_interesse", "dubbel"].includes(l.status)
-      : filter === "alle" || l.status === filter,
+  const [brand, setBrand] = useState<"alle" | Brand>("alle");
+  const shown = leads.filter(
+    (l) =>
+      (brand === "alle" || l.brand === brand) &&
+      (filter === "open"
+        ? !["licentie", "geen_interesse", "dubbel"].includes(l.status)
+        : filter === "alle" || l.status === filter),
   );
   return (
     <div className="space-y-2">
-      <select
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-        className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
-      >
-        <option value="open">Nog bezig</option>
-        <option value="alle">Alle</option>
-        {Object.entries(LEAD_STATUS).map(([k, v]) => (
-          <option key={k} value={k}>
-            {v.emoji} {v.label}
-          </option>
-        ))}
-      </select>
+      <div className="grid grid-cols-2 gap-2">
+        <select
+          value={brand}
+          onChange={(e) => setBrand(e.target.value as "alle" | Brand)}
+          className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
+        >
+          <option value="alle">Beide merken</option>
+          {(Object.keys(BRANDS) as Brand[]).map((b) => (
+            <option key={b} value={b}>
+              {BRANDS[b].emoji} {BRANDS[b].name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
+        >
+          <option value="open">Nog bezig</option>
+          <option value="alle">Alle</option>
+          {Object.entries(LEAD_STATUS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v.emoji} {v.label}
+            </option>
+          ))}
+        </select>
+      </div>
       {shown.length === 0 && <p className="text-sm text-muted-foreground">Niets in deze lijst.</p>}
       {shown.map((l) => (
-        <LeadCard key={l.id} lead={l} partner={nameOf(l.partner_id)} settings={settings} />
+        <LeadCard
+          key={l.id}
+          lead={l}
+          payouts={payouts.filter((p) => p.lead_id === l.id)}
+          partner={nameOf(l.partner_id)}
+        />
       ))}
     </div>
   );
@@ -284,49 +352,69 @@ function Leads({
 
 function LeadCard({
   lead: l,
+  payouts,
   partner,
-  settings,
 }: {
   lead: Lead;
+  payouts: Payout[];
   partner: string;
-  settings: Settings;
 }) {
   const qc = useQueryClient();
   const [status, setStatus] = useState(l.status);
-  const [earned, setEarned] = useState(l.earned == null ? "" : String(l.earned));
+  const [deal, setDeal] = useState(l.deal ?? "");
   const [note, setNote] = useState(l.admin_note ?? "");
-  // Suggest the amount from Bedragen when the status changes and nothing is filled in yet.
-  function pick(s: string) {
-    setStatus(s);
-    if (earned) return;
-    const appt = settings?.per_appointment ?? null;
-    const lic = settings?.per_licence ?? null;
-    if (s === "gesprek_gehad" && appt != null) setEarned(String(appt));
-    if (s === "licentie" && (appt != null || lic != null))
-      setEarned(String((appt ?? 0) + (lic ?? 0)));
+  const [amount, setAmount] = useState("");
+  const [label, setLabel] = useState("");
+  const refresh = () => qc.invalidateQueries({ queryKey: ["partners-admin"] });
+  async function save() {
+    const { error } = await supabase
+      .from("partner_leads")
+      .update({ status, deal: deal || null, admin_note: note.trim() || null })
+      .eq("id", l.id);
+    toast[error ? "error" : "success"](error ? "Opslaan lukte niet." : "Opgeslagen.");
+    void refresh();
   }
-  async function save(extra: { paid_at?: string | null } = {}) {
-    const value = earned.trim() === "" ? null : Number(earned.replace(",", "."));
-    if (value != null && (!Number.isFinite(value) || value < 0)) {
+  async function addPayout() {
+    const value = Number(amount.replace(",", "."));
+    if (!Number.isFinite(value) || value < 0 || amount.trim() === "") {
       toast.error("Vul een geldig bedrag in.");
       return;
     }
+    if (label.trim().length < 2) {
+      toast.error("Schrijf erbij waarvoor het is, bijvoorbeeld ‘Maand 1’ of ‘Deal website’.");
+      return;
+    }
     const { error } = await supabase
-      .from("partner_leads")
-      .update({ status, earned: value, admin_note: note.trim() || null, ...extra })
-      .eq("id", l.id);
-    toast[error ? "error" : "success"](error ? "Opslaan lukte niet." : "Opgeslagen.");
-    void qc.invalidateQueries({ queryKey: ["partners-admin"] });
+      .from("partner_payouts")
+      .insert({ lead_id: l.id, amount: value, label: label.trim() });
+    toast[error ? "error" : "success"](
+      error ? "Toevoegen lukte niet." : "Toegevoegd. De klantenzoeker ziet het meteen.",
+    );
+    if (!error) {
+      setAmount("");
+      setLabel("");
+    }
+    void refresh();
+  }
+  async function markPaid(p: Payout) {
+    const { error } = await supabase
+      .from("partner_payouts")
+      .update({ paid_at: p.paid_at ? null : new Date().toISOString() })
+      .eq("id", p.id);
+    if (error) toast.error("Dat lukte niet.");
+    void refresh();
   }
   const st = leadStatus(l.status);
+  const b: Brand = isBrand(l.brand) ? l.brand : "project";
+  const field = "h-10 rounded-xl border border-input bg-background px-2 text-xs";
   return (
     <article className="space-y-2 rounded-3xl bg-card p-4 text-sm shadow-soft">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-semibold">{l.organisation}</p>
           <p className="text-xs text-muted-foreground">
-            {orgTypeLabel(l.org_type)} · {l.city} · via {partner} ·{" "}
-            {new Date(l.created_at).toLocaleDateString("nl-NL")}
+            {BRANDS[b].emoji} {brandName(l.brand)} · {orgTypeLabel(l.org_type)} · {l.city} · via{" "}
+            {partner} · {new Date(l.created_at).toLocaleDateString("nl-NL")}
           </p>
         </div>
         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold">
@@ -360,8 +448,9 @@ function LeadCard({
       <div className="grid grid-cols-2 gap-2">
         <select
           value={status}
-          onChange={(e) => pick(e.target.value)}
-          className="h-10 rounded-xl border border-input bg-background px-2 text-xs"
+          onChange={(e) => setStatus(e.target.value)}
+          className={field}
+          aria-label="Status"
         >
           {(Object.keys(LEAD_STATUS) as LeadStatus[]).map((k) => (
             <option key={k} value={k}>
@@ -369,41 +458,78 @@ function LeadCard({
             </option>
           ))}
         </select>
-        <input
-          inputMode="decimal"
-          value={earned}
-          onChange={(e) => setEarned(e.target.value)}
-          placeholder="Verdiend (€)"
-          aria-label="Verdiend in euro"
-          className="h-10 rounded-xl border border-input bg-background px-2 text-xs"
-        />
+        <select
+          value={deal}
+          onChange={(e) => setDeal(e.target.value)}
+          className={field}
+          aria-label="Wat is er afgesproken"
+        >
+          <option value="">Afspraak: nog niets</option>
+          {Object.entries(DEALS)
+            .filter(([, d]) => d.brand === b)
+            .map(([k, d]) => (
+              <option key={k} value={k}>
+                {d.label}
+              </option>
+            ))}
+        </select>
       </div>
       <input
         value={note}
         onChange={(e) => setNote(e.target.value)}
         maxLength={500}
         placeholder="Korte notitie voor de klantenzoeker (mag leeg)"
-        className="h-10 w-full rounded-xl border border-input bg-background px-2 text-xs"
+        className={`${field} w-full`}
       />
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" className="rounded-full" onClick={() => void save()}>
-          Opslaan
-        </Button>
-        {l.earned != null && !l.paid_at && (
+      <Button size="sm" className="rounded-full" onClick={() => void save()}>
+        Opslaan
+      </Button>
+
+      <div className="space-y-2 border-t border-border pt-2">
+        <p className="text-xs font-semibold">💶 Commissie voor {partner}</p>
+        {payouts.length === 0 && (
+          <p className="text-xs text-muted-foreground">Nog niets toegevoegd.</p>
+        )}
+        {payouts.map((p) => (
+          <div key={p.id} className="flex items-center justify-between gap-2 text-xs">
+            <span>
+              {p.label} · <b>{amountLabel(p.amount)}</b>
+            </span>
+            <button
+              onClick={() => void markPaid(p)}
+              className="rounded-full border border-input px-2 py-1"
+            >
+              {p.paid_at
+                ? `✓ Betaald ${new Date(p.paid_at).toLocaleDateString("nl-NL")}`
+                : "Markeer als betaald"}
+            </button>
+          </div>
+        ))}
+        <div className="grid grid-cols-[1fr_6rem_auto] gap-2">
+          <input
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            maxLength={120}
+            placeholder="Bijv. Maand 1, Jaarlicentie"
+            className={field}
+          />
+          <input
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="€"
+            aria-label="Bedrag in euro"
+            className={field}
+          />
           <Button
             size="sm"
             variant="outline"
             className="rounded-full"
-            onClick={() => void save({ paid_at: new Date().toISOString() })}
+            onClick={() => void addPayout()}
           >
-            Uitbetaald ✓
+            +
           </Button>
-        )}
-        {l.paid_at && (
-          <span className="self-center text-xs text-muted-foreground">
-            Uitbetaald op {new Date(l.paid_at).toLocaleDateString("nl-NL")}
-          </span>
-        )}
+        </div>
       </div>
     </article>
   );
@@ -412,9 +538,11 @@ function LeadCard({
 function Partners({
   partners,
   leads,
+  payouts,
 }: {
   partners: { user_id: string; name: string; active: boolean; created_at: string }[];
   leads: Lead[];
+  payouts: Payout[];
 }) {
   const qc = useQueryClient();
   async function toggle(uid: string, active: boolean) {
@@ -437,7 +565,10 @@ function Partners({
     <div className="space-y-2">
       {partners.map((p) => {
         const mine = leads.filter((l) => l.partner_id === p.user_id);
-        const e = earnings(mine);
+        const e = earnings(
+          payouts.filter((x) => x.partner_id === p.user_id),
+          mine,
+        );
         return (
           <article
             key={p.user_id}
@@ -449,7 +580,7 @@ function Partners({
                 {!p.active && <span className="text-xs text-muted-foreground">(op pauze)</span>}
               </p>
               <p className="text-xs text-muted-foreground">
-                {mine.length} doorgegeven · {e.counts["licentie"] ?? 0} licenties · verdiend{" "}
+                {mine.length} doorgegeven · {e.counts["licentie"] ?? 0} klanten · verdiend{" "}
                 {amountLabel(e.earned)} · nog te betalen {amountLabel(e.open)}
               </p>
             </div>
@@ -468,29 +599,53 @@ function Partners({
   );
 }
 
-function Amounts({ settings }: { settings: Settings }) {
+function SettingsForm({ settings }: { settings: Settings }) {
   const qc = useQueryClient();
-  const str = (n: number | null | undefined) => (n == null ? "" : String(n));
-  const [appt, setAppt] = useState(str(settings?.per_appointment));
-  const [lic, setLic] = useState(str(settings?.per_licence));
-  const [pct, setPct] = useState(str(settings?.licence_percent));
-  const [note, setNote] = useState(settings?.payout_note ?? "");
-  const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
+  const [appt, setAppt] = useState(
+    settings?.per_appointment == null ? "" : String(settings.per_appointment),
+  );
+  const [f, setF] = useState({
+    project_monthly: settings?.project_monthly ?? "",
+    project_yearly: settings?.project_yearly ?? "",
+    studio_deal: settings?.studio_deal ?? "",
+    studio_monthly: settings?.studio_monthly ?? "",
+    payout_note: settings?.payout_note ?? "",
+    whatsapp_group: settings?.whatsapp_group ?? "",
+    owner_whatsapp: settings?.owner_whatsapp ?? "",
+  });
+  const set =
+    (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setF({ ...f, [k]: e.target.value });
   async function save() {
-    const a = num(appt);
-    const b = num(lic);
-    const c = num(pct);
-    if ([a, b, c].some((v) => v != null && (!Number.isFinite(v) || v < 0))) {
-      toast.error("Vul geldige bedragen in, of laat een vak leeg.");
+    const a = appt.trim() === "" ? null : Number(appt.replace(",", "."));
+    if (a != null && (!Number.isFinite(a) || a < 0)) {
+      toast.error("Vul een geldig bedrag in voor een gesprek, of laat het leeg.");
       return;
     }
+    const group = f.whatsapp_group.trim();
+    if (group && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(group)) {
+      toast.error(
+        "De groepslink begint met https://chat.whatsapp.com/ (kopieer hem uit WhatsApp → Groepsinfo → Uitnodigen via link).",
+      );
+      return;
+    }
+    const owner = f.owner_whatsapp.trim() ? waNumber(f.owner_whatsapp) : "";
+    if (owner && !/^[0-9]{9,15}$/.test(owner)) {
+      toast.error("Vul je WhatsApp-nummer in, bijvoorbeeld 06 12345678.");
+      return;
+    }
+    const t = (v: string) => v.trim() || null;
     const { error } = await supabase
       .from("partner_settings")
       .update({
         per_appointment: a,
-        per_licence: b,
-        licence_percent: c,
-        payout_note: note.trim() || null,
+        project_monthly: t(f.project_monthly),
+        project_yearly: t(f.project_yearly),
+        studio_deal: t(f.studio_deal),
+        studio_monthly: t(f.studio_monthly),
+        payout_note: t(f.payout_note),
+        whatsapp_group: group || null,
+        owner_whatsapp: owner || null,
         updated_at: new Date().toISOString(),
       })
       .eq("id", true);
@@ -501,50 +656,100 @@ function Amounts({ settings }: { settings: Settings }) {
   }
   const field = "mt-1 h-10 w-full rounded-xl border border-input bg-background px-3 text-sm";
   return (
-    <div className="space-y-3 rounded-3xl bg-card p-4 text-sm shadow-soft">
+    <div className="space-y-4 rounded-3xl bg-card p-4 text-sm shadow-soft">
       <p className="text-xs text-muted-foreground">
-        Laat een vak leeg zolang je het nog niet weet: klantenzoekers zien dan ‘volgt binnenkort’.
-        Je vult per organisatie zelf in wat iemand heeft verdiend; deze bedragen worden daar alvast
-        als voorstel ingevuld.
+        Schrijf de commissie zoals klantenzoekers hem lezen, bijvoorbeeld ‘10% van de eerste 12
+        maanden’ of ‘€ 50 per jaarlicentie’. Leeg = ‘volgt binnenkort’. Wat iemand echt verdient,
+        voeg je per klant toe bij Klanten.
       </p>
-      <label className="block font-semibold">
-        Per kennismakingsgesprek dat doorgaat (€)
-        <input
-          inputMode="decimal"
-          className={field}
-          value={appt}
-          onChange={(e) => setAppt(e.target.value)}
-        />
-      </label>
-      <label className="block font-semibold">
-        Per afgesloten licentie (€)
-        <input
-          inputMode="decimal"
-          className={field}
-          value={lic}
-          onChange={(e) => setLic(e.target.value)}
-        />
-      </label>
-      <label className="block font-semibold">
-        Of: percentage van het eerste licentiejaar (%)
-        <input
-          inputMode="decimal"
-          className={field}
-          value={pct}
-          onChange={(e) => setPct(e.target.value)}
-        />
-      </label>
-      <label className="block font-semibold">
-        Hoe en wanneer je uitbetaalt
+      <div className="space-y-2">
+        <p className="font-semibold">💛 CeritaProject</p>
+        <label className="block">
+          Per kennismakingsgesprek dat doorgaat (€)
+          <input
+            inputMode="decimal"
+            className={field}
+            value={appt}
+            onChange={(e) => setAppt(e.target.value)}
+          />
+        </label>
+        <label className="block">
+          Per licentie met een maandabonnement
+          <input
+            className={field}
+            value={f.project_monthly}
+            onChange={set("project_monthly")}
+            maxLength={200}
+          />
+        </label>
+        <label className="block">
+          Per licentie met een jaarabonnement
+          <input
+            className={field}
+            value={f.project_yearly}
+            onChange={set("project_yearly")}
+            maxLength={200}
+          />
+        </label>
+      </div>
+      <div className="space-y-2">
+        <p className="font-semibold">🎨 CeritaStudio</p>
+        <label className="block">
+          Per deal (bijvoorbeeld een website of app)
+          <input
+            className={field}
+            value={f.studio_deal}
+            onChange={set("studio_deal")}
+            maxLength={200}
+          />
+        </label>
+        <label className="block">
+          Per maandelijkse dienst
+          <input
+            className={field}
+            value={f.studio_monthly}
+            onChange={set("studio_monthly")}
+            maxLength={200}
+          />
+        </label>
+      </div>
+      <label className="block">
+        <span className="font-semibold">Hoe en wanneer je uitbetaalt</span>
         <textarea
           rows={3}
           className="mt-1 w-full rounded-xl border border-input bg-background p-3 text-sm"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
+          value={f.payout_note}
+          onChange={set("payout_note")}
           maxLength={1000}
-          placeholder="Bijvoorbeeld: elke maand, na een factuur of een betaalverzoek"
+          placeholder="Bijvoorbeeld: elke maand, na een factuur"
         />
       </label>
+      <div className="space-y-2">
+        <p className="font-semibold">💬 WhatsApp</p>
+        <p className="text-xs text-muted-foreground">
+          Maak in WhatsApp een groep, kies Groepsinfo → Uitnodigen via link en plak die link hier.
+          Klantenzoekers zien hem in hun portaal en in de welkomstmail.
+        </p>
+        <label className="block">
+          Link van de groep
+          <input
+            className={field}
+            value={f.whatsapp_group}
+            onChange={set("whatsapp_group")}
+            placeholder="https://chat.whatsapp.com/…"
+          />
+        </label>
+        <label className="block">
+          Jouw WhatsApp-nummer (voor de knop ‘App ons direct’, mag leeg)
+          <input
+            className={field}
+            type="tel"
+            value={f.owner_whatsapp}
+            onChange={set("owner_whatsapp")}
+            placeholder="06 12345678"
+          />
+        </label>
+      </div>
       <Button className="w-full rounded-full" onClick={() => void save()}>
         Opslaan
       </Button>

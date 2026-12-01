@@ -14,9 +14,12 @@ describe("partner welcome mail", () => {
         code: "KZ7P-2M9Q",
         loginUrl: url,
         infoUrl: "https://ceritaproject.nl/klantenzoeker",
+        groupUrl: "https://chat.whatsapp.com/AbC123",
       }),
     );
     expect(html).toContain("KZ7P-2M9Q");
+    expect(html).toContain("https://chat.whatsapp.com/AbC123");
+    expect(html).toContain("CeritaStudio");
     expect(html).toContain("rol=klantenzoeker&amp;code=KZ7P-2M9Q");
     expect(html).toMatch(/Welkom als klantenzoeker, (<!-- -->)?Sanne/);
   });

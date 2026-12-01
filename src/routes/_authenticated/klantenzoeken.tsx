@@ -7,14 +7,20 @@ import { useMe } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import {
   amountLabel,
+  BRANDS,
+  brandName,
   commissionLines,
+  dealLabel,
   earnings,
+  isBrand,
   leadProblem,
   leadStatus,
-  ORG_TYPES,
   orgTypeLabel,
+  orgTypesFor,
   PARTNER_RULES,
   PARTNER_TIPS,
+  whatsappLinks,
+  type Brand,
   type LeadInput,
 } from "@/lib/partner";
 
@@ -23,9 +29,9 @@ export const Route = createFileRoute("/_authenticated/klantenzoeken")({
   component: PartnerPortal,
 });
 
-type Tab = "resultaten" | "doorgeven" | "vergoedingen" | "tips";
+type Tab = "resultaten" | "doorgeven" | "vergoeding" | "samen";
 
-/** The klantenzoeker's own portal: results, passing on an organisation, commission and tips. */
+/** The klantenzoeker's own portal: results, passing on a customer, commission, and tips and WhatsApp. */
 function PartnerPortal() {
   const { data: me } = useMe();
   const uid = me?.user.id;
@@ -34,7 +40,7 @@ function PartnerPortal() {
     queryKey: ["partner-portal", uid],
     enabled: !!uid,
     queryFn: async () => {
-      const [p, l, s] = await Promise.all([
+      const [p, l, pay, s] = await Promise.all([
         supabase
           .from("partners")
           .select("name, active, created_at")
@@ -45,9 +51,14 @@ function PartnerPortal() {
           .select("*")
           .eq("partner_id", uid!)
           .order("created_at", { ascending: false }),
+        supabase
+          .from("partner_payouts")
+          .select("*")
+          .eq("partner_id", uid!)
+          .order("created_at", { ascending: false }),
         supabase.from("partner_settings").select("*").maybeSingle(),
       ]);
-      return { partner: p.data, leads: l.data ?? [], settings: s.data, missing: !!p.error };
+      return { partner: p.data, leads: l.data ?? [], payouts: pay.data ?? [], settings: s.data };
     },
   });
   if (!data) return <p className="pt-6 text-sm text-muted-foreground">Je portaal laden…</p>;
@@ -60,17 +71,19 @@ function PartnerPortal() {
         </h1>
         <p className="text-sm text-muted-foreground">
           {me?.isAdmin
-            ? "Je bent zelf geen klantenzoeker, dus hier staan geen organisaties. Klantenzoekers beheer je in Beheer → Klantenzoekers."
+            ? "Je bent zelf geen klantenzoeker, dus hier staan geen klanten. Klantenzoekers beheer je in Beheer → Klantenzoekers."
             : "Meld je aan op ceritaproject.nl/klantenzoeker. Na goedkeuring krijg je een mail met je code."}
         </p>
       </div>
     );
-  const e = earnings(data.leads);
+  const e = earnings(data.payouts, data.leads);
+  const wa = whatsappLinks(data.settings);
+  const lines = commissionLines(data.settings);
   const tabs: [Tab, string][] = [
     ["resultaten", "📊 Resultaten"],
     ["doorgeven", "➕ Doorgeven"],
-    ["vergoedingen", "💶 Vergoeding"],
-    ["tips", "💡 Tips"],
+    ["vergoeding", "💶 Vergoeding"],
+    ["samen", "💬 Samen"],
   ];
   return (
     <div className="space-y-4 pt-2">
@@ -79,7 +92,7 @@ function PartnerPortal() {
         <h1 className="mt-1 text-2xl">Hoi {data.partner.name} 👋</h1>
         <p className="mt-1 text-sm opacity-90">
           {data.partner.active
-            ? "Fijn dat je CeritaProject helpt groeien. Hier zie je wat je hebt doorgegeven en verdiend."
+            ? "Hier zie je wie je hebt doorgegeven en wat je hebt verdiend."
             : "Je account staat op pauze. Neem contact met ons op als je weer aan de slag wilt."}
         </p>
       </section>
@@ -108,7 +121,7 @@ function PartnerPortal() {
             {[
               ["Doorgegeven", data.leads.length],
               ["Gesprekken", (e.counts["gesprek_gehad"] ?? 0) + (e.counts["licentie"] ?? 0)],
-              ["Licenties", e.counts["licentie"] ?? 0],
+              ["Klanten", e.counts["licentie"] ?? 0],
             ].map(([label, n]) => (
               <div key={label} className="rounded-3xl bg-card p-3 shadow-soft">
                 <p className="font-display text-2xl">{n}</p>
@@ -129,34 +142,45 @@ function PartnerPortal() {
             ))}
           </div>
           <section className="space-y-2">
-            <h2 className="text-lg">Mijn organisaties</h2>
+            <h2 className="text-lg">Mijn klanten</h2>
             {data.leads.length === 0 && (
               <p className="rounded-3xl bg-card p-4 text-sm text-muted-foreground shadow-soft">
-                Nog niets doorgegeven. Kijk bij Tips hoe je begint, en geef je eerste organisatie
-                door bij Doorgeven.
+                Nog niemand doorgegeven. Kijk bij Samen voor tips, en geef je eerste klant door bij
+                Doorgeven.
               </p>
             )}
             {data.leads.map((l) => {
               const st = leadStatus(l.status);
+              const pays = data.payouts.filter((p) => p.lead_id === l.id);
               return (
                 <article key={l.id} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{l.organisation}</p>
                       <p className="text-xs text-muted-foreground">
-                        {orgTypeLabel(l.org_type)} · {l.city} ·{" "}
-                        {new Date(l.created_at).toLocaleDateString("nl-NL")}
+                        {isBrand(l.brand) ? BRANDS[l.brand].emoji : "💛"} {brandName(l.brand)} ·{" "}
+                        {orgTypeLabel(l.org_type)} · {l.city}
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-semibold">
                       {st.emoji} {st.label}
                     </span>
                   </div>
-                  <p className="mt-2 text-xs text-muted-foreground">{l.admin_note || st.hint}</p>
-                  {l.earned != null && (
-                    <p className="mt-2 text-xs font-semibold">
-                      💶 {amountLabel(l.earned)} {l.paid_at ? "· uitbetaald" : "· wordt uitbetaald"}
-                    </p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {dealLabel(l.deal) ? `${dealLabel(l.deal)} · ` : ""}
+                    {l.admin_note || st.hint}
+                  </p>
+                  {pays.length > 0 && (
+                    <ul className="mt-2 space-y-1 text-xs">
+                      {pays.map((p) => (
+                        <li key={p.id} className="flex justify-between gap-2">
+                          <span>💶 {p.label}</span>
+                          <span className="font-semibold">
+                            {amountLabel(p.amount)} {p.paid_at ? "✓" : "· volgt"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </article>
               );
@@ -174,47 +198,74 @@ function PartnerPortal() {
           </p>
         ))}
 
-      {tab === "vergoedingen" && (
+      {tab === "vergoeding" && (
         <section className="space-y-3">
-          <div className="rounded-3xl bg-card p-4 shadow-soft">
-            <h2 className="text-lg">Wat je verdient</h2>
-            <ul className="mt-2 space-y-2 text-sm">
-              {commissionLines(
-                data.settings ?? {
-                  per_appointment: null,
-                  per_licence: null,
-                  licence_percent: null,
-                },
-              ).map((c) => (
-                <li key={c.label} className="flex items-start justify-between gap-3">
-                  <span>
-                    {c.emoji} {c.label}
-                  </span>
-                  <span className="shrink-0 font-semibold">{c.value}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Een gesprek telt als het echt is doorgegaan. Wie een organisatie het eerst doorgeeft,
-              krijgt de commissie.
-            </p>
-          </div>
+          {(Object.keys(BRANDS) as Brand[]).map((b) => (
+            <div key={b} className="rounded-3xl bg-card p-4 shadow-soft">
+              <h2 className="text-lg">
+                {BRANDS[b].emoji} {BRANDS[b].name}
+              </h2>
+              <ul className="mt-2 space-y-2 text-sm">
+                {lines[b].map((c) => (
+                  <li key={c.label} className="flex items-start justify-between gap-3">
+                    <span>
+                      {c.emoji} {c.label}
+                    </span>
+                    <span className="shrink-0 text-right font-semibold">{c.value}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
           <div className="rounded-3xl bg-card p-4 text-sm shadow-soft">
             <h2 className="text-lg">Uitbetaling</h2>
             <p className="mt-2 whitespace-pre-wrap">
               {data.settings?.payout_note ||
-                "Hoe en wanneer we uitbetalen, staat hier zodra het bekend is. Bij elke organisatie zie je wat je ermee hebt verdiend en of het al is uitbetaald."}
+                "Hoe en wanneer we uitbetalen, staat hier zodra het bekend is. Bij elke klant zie je wat je ermee hebt verdiend en of het al is uitbetaald. Bij een maandabonnement of maandelijkse dienst komt er elke maand een regel bij."}
             </p>
             <p className="mt-3 rounded-2xl bg-muted p-3 text-xs">
-              Je werkt als zelfstandige voor CeritaProject, op commissiebasis. Je geeft je inkomsten
-              zelf op bij de Belastingdienst. Twijfel je hoe? Vraag het na bij een boekhouder.
+              Je werkt als zelfstandige, op commissiebasis. Je geeft je inkomsten zelf op bij de
+              Belastingdienst. Twijfel je hoe? Vraag het na bij een boekhouder.
             </p>
           </div>
         </section>
       )}
 
-      {tab === "tips" && (
+      {tab === "samen" && (
         <section className="space-y-3">
+          <div className="rounded-3xl bg-[#e7f8ee] p-4 text-[#123d24] shadow-soft">
+            <h2 className="text-lg">💬 Samen sparren</h2>
+            <p className="mt-1 text-sm">
+              In de WhatsApp-groep wissel je tips en successen uit met de andere klantenzoekers. Let
+              op: in een groep ziet iedereen je telefoonnummer.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {wa.group ? (
+                <a
+                  href={wa.group}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-full bg-[#1f8f4e] px-4 py-2 text-sm font-semibold text-white"
+                >
+                  Naar de WhatsApp-groep
+                </a>
+              ) : (
+                <span className="rounded-full bg-white/60 px-4 py-2 text-sm">
+                  De groep komt eraan
+                </span>
+              )}
+              {wa.owner && (
+                <a
+                  href={wa.owner}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-full border-2 border-[#1f8f4e] px-4 py-2 text-sm font-semibold"
+                >
+                  App ons direct
+                </a>
+              )}
+            </div>
+          </div>
           {PARTNER_TIPS.map((t) => (
             <div key={t.title} className="rounded-3xl bg-card p-4 shadow-soft">
               <h2 className="font-semibold">💡 {t.title}</h2>
@@ -236,6 +287,7 @@ function PartnerPortal() {
 }
 
 const EMPTY: LeadInput = {
+  brand: "project",
   organisation: "",
   org_type: "",
   city: "",
@@ -248,7 +300,7 @@ const EMPTY: LeadInput = {
   consent: false,
 };
 
-/** Pass on an organisation that wants a kennismaking. */
+/** Pass on a customer who wants to get to know CeritaProject or CeritaStudio. */
 function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState<LeadInput>(EMPTY);
@@ -258,6 +310,7 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
     (k: keyof LeadInput) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       setF({ ...f, [k]: e.target.value });
+  const brand: Brand = isBrand(f.brand) ? f.brand : "project";
   async function send() {
     const problem = leadProblem(f);
     if (problem) {
@@ -268,6 +321,7 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
     setError(null);
     const { error } = await supabase.from("partner_leads").insert({
       partner_id: uid,
+      brand,
       organisation: f.organisation.trim(),
       org_type: f.org_type,
       city: f.city.trim(),
@@ -287,7 +341,7 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
       );
       return;
     }
-    toast.success("Doorgegeven! We nemen contact op met je contactpersoon 🎉");
+    toast.success(`Doorgegeven! ${BRANDS[brand].name} neemt contact op 🎉`);
     setF(EMPTY);
     void qc.invalidateQueries({ queryKey: ["partner-portal"] });
     onDone();
@@ -295,13 +349,30 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
   const field = "mt-1 w-full rounded-2xl border border-input bg-background px-3 py-2.5 text-sm";
   return (
     <section className="space-y-3 rounded-3xl bg-card p-4 shadow-soft">
-      <h2 className="text-lg">Organisatie doorgeven</h2>
-      <p className="text-xs text-muted-foreground">
-        Wil een school of organisatie kennismaken? Vul het hier in. CeritaProject neemt contact op
-        en voert het gesprek.
-      </p>
+      <h2 className="text-lg">Klant doorgeven</h2>
+      <fieldset>
+        <legend className="text-sm font-semibold">Voor wie is deze klant? *</legend>
+        <div className="mt-1 grid grid-cols-2 gap-2">
+          {(Object.keys(BRANDS) as Brand[]).map((b) => (
+            <button
+              key={b}
+              type="button"
+              aria-pressed={brand === b}
+              onClick={() => setF({ ...f, brand: b, org_type: "" })}
+              className={`rounded-2xl border-2 p-3 text-left text-sm ${brand === b ? "border-primary bg-primary/10" : "border-input"}`}
+            >
+              <span className="block font-semibold">
+                {BRANDS[b].emoji} {BRANDS[b].name}
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {b === "project" ? "School of organisatie" : "Website, app of dienst"}
+              </span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <label className="block text-sm font-semibold">
-        Naam van de organisatie *
+        Naam van de organisatie of het bedrijf *
         <input
           className={field}
           value={f.organisation}
@@ -314,7 +385,7 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
           Soort *
           <select className={field} value={f.org_type} onChange={set("org_type")}>
             <option value="">Kies…</option>
-            {ORG_TYPES.map((t) => (
+            {orgTypesFor(brand).map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label}
               </option>
@@ -343,7 +414,7 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
             value={f.contact_role}
             onChange={set("contact_role")}
             maxLength={80}
-            placeholder="Bijv. zorgcoördinator"
+            placeholder={brand === "project" ? "Bijv. zorgcoördinator" : "Bijv. eigenaar"}
           />
         </label>
         <label className="block text-sm font-semibold">
@@ -385,7 +456,11 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
           value={f.notes}
           onChange={set("notes")}
           maxLength={1000}
-          placeholder="Waar hebben jullie het over gehad?"
+          placeholder={
+            brand === "project"
+              ? "Waar hebben jullie het over gehad?"
+              : "Wat zoeken ze? Bijv. een nieuwe website of een app"
+          }
         />
       </label>
       <label className="flex items-start gap-2 text-sm">
@@ -396,7 +471,7 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
           className="mt-1 size-5 shrink-0"
         />
         <span>
-          Mijn contactpersoon weet dat CeritaProject contact opneemt, en vindt dat goed. *
+          Mijn contactpersoon weet dat {BRANDS[brand].name} contact opneemt, en vindt dat goed. *
         </span>
       </label>
       {error && (

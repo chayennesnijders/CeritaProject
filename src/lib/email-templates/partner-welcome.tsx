@@ -9,10 +9,11 @@ interface PartnerWelcomeEmailProps {
   code: string
   loginUrl: string
   infoUrl: string
+  groupUrl?: string | null
 }
 
 /** Sent when an admin approves someone as klantenzoeker: what happens next, their code and the login link. */
-export const PartnerWelcomeEmail = ({ name, code, loginUrl, infoUrl }: PartnerWelcomeEmailProps) => (
+export const PartnerWelcomeEmail = ({ name, code, loginUrl, infoUrl, groupUrl }: PartnerWelcomeEmailProps) => (
   <Html lang="nl" dir="ltr">
     <Head>
       <style>{darkModeCss}</style>
@@ -23,8 +24,9 @@ export const PartnerWelcomeEmail = ({ name, code, loginUrl, infoUrl }: PartnerWe
         <Text style={{ ...text, fontWeight: 'bold' }}>CeritaProject</Text>
         <Heading style={h1}>Welkom als klantenzoeker, {name}!</Heading>
         <Text style={text}>
-          Wat leuk dat je CeritaProject wilt helpen. Je aanmelding is goedgekeurd. Vanaf nu kun je scholen en
-          organisaties aan ons koppelen en daarmee commissie verdienen.
+          Wat leuk dat je erbij komt! Je aanmelding is goedgekeurd. Vanaf nu kun je klanten doorgeven voor
+          CeritaProject (licenties voor scholen en organisaties) en CeritaStudio (websites, apps en maandelijkse
+          diensten), en daarmee commissie verdienen.
         </Text>
         <Text style={text}>
           <b>Zo begin je:</b>
@@ -43,6 +45,11 @@ export const PartnerWelcomeEmail = ({ name, code, loginUrl, infoUrl }: PartnerWe
           In je portaal vind je tips om organisaties te vinden, geef je organisaties door en zie je je resultaten en
           vergoedingen. De afspraken voor klantenzoekers lees je hier: {infoUrl}
         </Text>
+        {groupUrl ? (
+          <Text style={text}>
+            <b>Doe mee in onze WhatsApp-groep</b> om te sparren met de andere klantenzoekers: {groupUrl}
+          </Text>
+        ) : null}
         <Text style={footer}>
           Gebruik voor je klantenzoeker-account een e-mailadres waarmee je nog geen account als jongere, ouder of
           leraar hebt. Deel je code met niemand: hij is alleen voor jou. Vragen? Stuur ons een bericht via

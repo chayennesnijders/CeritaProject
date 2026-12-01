@@ -441,9 +441,9 @@ export type Database = {
         Relationships: []
       }
       partner_applications: {
-        Row: { id: string; name: string; email: string; phone: string | null; city: string | null; hours: string | null; experience: string | null; motivation: string; status: string; code: string | null; decided_at: string | null; created_at: string }
-        Insert: { id?: string; name: string; email: string; phone?: string | null; city?: string | null; hours?: string | null; experience?: string | null; motivation: string; status?: string; code?: string | null; decided_at?: string | null; created_at?: string }
-        Update: { id?: string; name?: string; email?: string; phone?: string | null; city?: string | null; hours?: string | null; experience?: string | null; motivation?: string; status?: string; code?: string | null; decided_at?: string | null; created_at?: string }
+        Row: { id: string; name: string; email: string; phone: string | null; city: string | null; hours: string | null; experience: string | null; motivation: string | null; status: string; code: string | null; decided_at: string | null; created_at: string; brands: string[]; quiz: Json | null }
+        Insert: { id?: string; name: string; email: string; phone?: string | null; city?: string | null; hours?: string | null; experience?: string | null; motivation?: string | null; brands?: string[]; quiz?: Json | null; status?: string; code?: string | null; decided_at?: string | null; created_at?: string }
+        Update: { id?: string; name?: string; email?: string; phone?: string | null; city?: string | null; hours?: string | null; experience?: string | null; motivation?: string | null; brands?: string[]; quiz?: Json | null; status?: string; code?: string | null; decided_at?: string | null; created_at?: string }
         Relationships: []
       }
       partners: {
@@ -453,15 +453,21 @@ export type Database = {
         Relationships: []
       }
       partner_leads: {
-        Row: { id: string; partner_id: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role: string | null; contact_email: string | null; contact_phone: string | null; appointment_at: string | null; notes: string | null; status: string; earned: number | null; paid_at: string | null; admin_note: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; partner_id: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role?: string | null; contact_email?: string | null; contact_phone?: string | null; appointment_at?: string | null; notes?: string | null; status?: string; earned?: number | null; paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string }
-        Update: { id?: string; partner_id?: string; organisation?: string; org_type?: string; city?: string; contact_name?: string; contact_role?: string | null; contact_email?: string | null; contact_phone?: string | null; appointment_at?: string | null; notes?: string | null; status?: string; earned?: number | null; paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string }
+        Row: { id: string; partner_id: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role: string | null; contact_email: string | null; contact_phone: string | null; appointment_at: string | null; notes: string | null; status: string; earned: number | null; paid_at: string | null; admin_note: string | null; created_at: string; updated_at: string; brand: string; deal: string | null }
+        Insert: { id?: string; partner_id: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role?: string | null; contact_email?: string | null; contact_phone?: string | null; appointment_at?: string | null; notes?: string | null; status?: string; earned?: number | null; paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string; brand?: string; deal?: string | null }
+        Update: { id?: string; partner_id?: string; organisation?: string; org_type?: string; city?: string; contact_name?: string; contact_role?: string | null; contact_email?: string | null; contact_phone?: string | null; appointment_at?: string | null; notes?: string | null; status?: string; earned?: number | null; paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string; brand?: string; deal?: string | null }
+        Relationships: []
+      }
+      partner_payouts: {
+        Row: { id: string; lead_id: string; partner_id: string; amount: number; label: string; paid_at: string | null; created_at: string }
+        Insert: { id?: string; lead_id: string; partner_id?: string; amount: number; label: string; paid_at?: string | null; created_at?: string }
+        Update: { id?: string; lead_id?: string; partner_id?: string; amount?: number; label?: string; paid_at?: string | null; created_at?: string }
         Relationships: []
       }
       partner_settings: {
-        Row: { id: boolean; per_appointment: number | null; per_licence: number | null; licence_percent: number | null; payout_note: string | null; updated_at: string }
-        Insert: { id?: boolean; per_appointment?: number | null; per_licence?: number | null; licence_percent?: number | null; payout_note?: string | null; updated_at?: string }
-        Update: { id?: boolean; per_appointment?: number | null; per_licence?: number | null; licence_percent?: number | null; payout_note?: string | null; updated_at?: string }
+        Row: { id: boolean; per_appointment: number | null; per_licence: number | null; licence_percent: number | null; payout_note: string | null; updated_at: string; project_monthly: string | null; project_yearly: string | null; studio_deal: string | null; studio_monthly: string | null; whatsapp_group: string | null; owner_whatsapp: string | null }
+        Insert: { id?: boolean; per_appointment?: number | null; per_licence?: number | null; licence_percent?: number | null; payout_note?: string | null; updated_at?: string; project_monthly?: string | null; project_yearly?: string | null; studio_deal?: string | null; studio_monthly?: string | null; whatsapp_group?: string | null; owner_whatsapp?: string | null }
+        Update: { id?: boolean; per_appointment?: number | null; per_licence?: number | null; licence_percent?: number | null; payout_note?: string | null; updated_at?: string; project_monthly?: string | null; project_yearly?: string | null; studio_deal?: string | null; studio_monthly?: string | null; whatsapp_group?: string | null; owner_whatsapp?: string | null }
         Relationships: []
       }
       teachers: {
@@ -2761,7 +2767,7 @@ export type Database = {
       become_partner: { Args: { _code: string }; Returns: string }
       is_active_partner: { Args: { _user: string }; Returns: boolean }
       apply_partner: {
-        Args: { _name: string; _email: string; _phone: string; _city: string; _hours: string; _experience: string; _motivation: string; _adult: boolean; _privacy: boolean }
+        Args: { _name: string; _email: string; _phone: string; _city: string; _hours: string; _motivation: string; _brands: string[]; _quiz: Json; _adult: boolean; _privacy: boolean }
         Returns: undefined
       }
       set_teacher_levels: { Args: { _levels: string[] }; Returns: string[] }
