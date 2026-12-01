@@ -8,6 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConsentGate } from "@/components/ConsentGate";
 import { UsernameGate } from "@/components/UsernameGate";
+import { PARTNER_CODE_KEY } from "@/lib/partner";
+
+/** The code from the approval mail: from sign-up, or remembered by the login page. */
+function rememberedPartnerCode(meta: Record<string, unknown> | undefined) {
+  const fromMeta = typeof meta?.["partner_code"] === "string" ? (meta["partner_code"] as string) : "";
+  if (fromMeta) return fromMeta;
+  try {
+    return localStorage.getItem(PARTNER_CODE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
 
 /**
  * Everyone needs a birthdate (it decides your age group and which stories you see).
@@ -27,6 +39,17 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
   const [teacherStep, setTeacherStep] = useState(() => !!me?.user.user_metadata?.["wants_teacher"]);
   const [wantsTeacherSeen, setWantsTeacherSeen] = useState(false);
   const [code, setCode] = useState("");
+  // A klantenzoeker (approval mail → /auth?rol=klantenzoeker&code=…) fills in their code next.
+  const [partnerStep, setPartnerStep] = useState(
+    () => !!me?.user.user_metadata?.["wants_partner"] || !!rememberedPartnerCode(me?.user.user_metadata),
+  );
+  const [partnerCode, setPartnerCode] = useState(() => rememberedPartnerCode(me?.user.user_metadata));
+  const [wantsPartnerSeen, setWantsPartnerSeen] = useState(false);
+  if (!wantsPartnerSeen && !partnerStep && me?.user && (me.user.user_metadata?.["wants_partner"] || rememberedPartnerCode(me.user.user_metadata))) {
+    setWantsPartnerSeen(true);
+    setPartnerStep(true);
+    setPartnerCode(rememberedPartnerCode(me.user.user_metadata));
+  }
   if (!wantsTeacherSeen && !teacherStep && me?.user.user_metadata?.["wants_teacher"]) {
     setWantsTeacherSeen(true);
     setTeacherStep(true);
@@ -37,7 +60,7 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
   }
 
   // Parents have no birthdate on purpose: they never join the young people's groups or chats.
-  if (!me?.profile || me.profile.birthdate || me.profile.is_parent || me.profile.is_teacher)
+  if (!me?.profile || me.profile.birthdate || me.profile.is_parent || me.profile.is_teacher || me.profile.is_partner)
     return (
       <ConsentGate>
         <UsernameGate>{children}</UsernameGate>
@@ -85,6 +108,23 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
     toast.success(`Welkom bij ${school}! 🎉`);
     qc.invalidateQueries({ queryKey: ["me"] });
   }
+  async function becomePartner() {
+    setBusy(true);
+    const { data: name, error } = await supabase.rpc("become_partner", { _code: partnerCode });
+    setBusy(false);
+    if (error) {
+      toast.error(error.message || "Dat lukte niet. Probeer het opnieuw.");
+      return;
+    }
+    try {
+      localStorage.removeItem(PARTNER_CODE_KEY);
+    } catch {
+      /* nothing remembered */
+    }
+    toast.success(`Welkom, ${name}! 🎉`);
+    await qc.invalidateQueries({ queryKey: ["me"] });
+    nav({ to: "/klantenzoeken", replace: true });
+  }
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
@@ -95,7 +135,35 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 bg-background px-6 text-center">
       <img src="/cerita-logo.webp" alt="CeritaProject" className="size-28 rounded-3xl" />
-      {teacherStep ? (
+      {partnerStep ? (
+        <>
+          <h1 className="text-2xl">Welkom, klantenzoeker 💼</h1>
+          <div className="space-y-2 text-left text-sm text-muted-foreground">
+            <p>
+              Met dit account zie je je eigen portaal: tips om organisaties te vinden, de organisaties die je hebt
+              doorgegeven, je resultaten en je vergoedingen.
+            </p>
+            <p>Je ziet niets van de jongeren in de app: geen groepen, chats of profielen.</p>
+            <p className="rounded-2xl bg-muted p-3">
+              Vul de <b>code uit je mail</b> in. Hij staat er misschien al.
+            </p>
+          </div>
+          <Input
+            value={partnerCode}
+            onChange={(e) => setPartnerCode(e.target.value)}
+            placeholder="Bijv. KZ7P-2M9Q"
+            aria-label="Code uit je mail"
+            autoComplete="off"
+            className="h-12 w-64 rounded-2xl text-center uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal"
+          />
+          <Button disabled={busy || !partnerCode.trim()} onClick={becomePartner} className="h-12 w-64 rounded-full">
+            {busy ? "Bezig…" : "Naar mijn portaal"}
+          </Button>
+          <button onClick={() => setPartnerStep(false)} className="text-sm text-muted-foreground underline">
+            Terug
+          </button>
+        </>
+      ) : teacherStep ? (
         <>
           <h1 className="text-2xl">Welkom, juf of meester 🎓</h1>
           <div className="space-y-2 text-left text-sm text-muted-foreground">

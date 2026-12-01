@@ -12,6 +12,7 @@ import { ageGroupFor } from "@/lib/auth";
 import { readOAuthReturn } from "@/lib/oauth-return";
 import { friendlyAuthError, passwordProgress } from "@/lib/auth-messages";
 import type { RitiExpression } from "@/lib/riti";
+import { PARTNER_CODE_KEY } from "@/lib/partner";
 import { ArrowLeft, Calendar, ChevronDown, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 
 // The address as it was when the page opened (before anything can tidy it up), so tokens or an
@@ -46,13 +47,32 @@ function AuthPage() {
   const [ageTrue, setAgeTrue] = useState(false);
   // Young people (13–27) or a parent/carer: parents get their own environment and no birthdate.
   // Teachers coming from /lessen (?rol=leraar) start on "Ik ben leraar" and on signing up.
-  const [teacherInvite] = useState(
-    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("rol") === "leraar",
+  // Links from the website and mails open the right option: ?rol=leraar, ouder, jongere or klantenzoeker.
+  const [rol] = useState(() =>
+    typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("rol") : null,
   );
+  const teacherInvite = rol === "leraar";
+  // A klantenzoeker comes from the approval mail with their code (?rol=klantenzoeker&code=…); the code is
+  // remembered so the next step (BirthdateGate) can fill it in, also after logging in instead of signing up.
+  const partnerInvite = rol === "klantenzoeker";
+  const [partnerCode] = useState(() => {
+    if (typeof window === "undefined" || !partnerInvite) return "";
+    const c = new URLSearchParams(window.location.search).get("code") ?? "";
+    try {
+      localStorage.setItem(PARTNER_CODE_KEY, c);
+    } catch {
+      /* then it is asked for again */
+    }
+    return c;
+  });
   // A coach signs up like a young person (with a birthdate); an admin then makes the account a coach.
-  const [who, setWho] = useState<"jongere" | "ouder" | "leraar" | "coach">(teacherInvite ? "leraar" : "jongere");
-  // A teacher coming from /lessen usually has no account yet, so start on "aanmelden".
-  const [mode, setMode] = useState<"in" | "up" | "forgot" | "resend">(teacherInvite ? "up" : "in");
+  const [who, setWho] = useState<"jongere" | "ouder" | "leraar" | "coach" | "klantenzoeker">(
+    teacherInvite ? "leraar" : partnerInvite ? "klantenzoeker" : rol === "ouder" ? "ouder" : "jongere",
+  );
+  // Someone coming from an invite link usually has no account yet, so start on "aanmelden".
+  const [mode, setMode] = useState<"in" | "up" | "forgot" | "resend">(
+    teacherInvite || partnerInvite || rol === "ouder" || rol === "jongere" ? "up" : "in",
+  );
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +139,7 @@ function AuthPage() {
       }
       if (mode === "up") {
         const parent = who === "ouder";
-        const teacher = who === "leraar";
+        const teacher = who === "leraar" || who === "klantenzoeker";
         if (!parent && !teacher && !ageTrue) { setError("Vink aan dat je geboortedatum klopt."); return; }
         if (!parent && !teacher && ageGroupFor(new Date(birthdate)) === "too_young") { setError("CeritaProject is voor jongeren vanaf 13 jaar. Ben je jonger? Praat met de Kindertelefoon: 0800-0432."); return; }
         const { data, error } = await supabase.auth.signUp({
@@ -131,9 +151,11 @@ function AuthPage() {
             // A teacher too; they enter their school code next (become_teacher).
             data: parent
               ? { display_name: name, wants_parent: true }
-              : teacher
-                ? { display_name: name, wants_teacher: true }
-                : { display_name: name, birthdate },
+              : who === "klantenzoeker"
+                ? { display_name: name, wants_partner: true, partner_code: partnerCode }
+                : teacher
+                  ? { display_name: name, wants_teacher: true }
+                  : { display_name: name, birthdate },
           },
         });
         if (error) throw error;
@@ -270,6 +292,7 @@ function AuthPage() {
                     {([
                       ["leraar", "🏫 leraar, trainer of jongerenwerker"],
                       ["coach", "🎓 coach in de app"],
+                      ...(partnerInvite ? ([["klantenzoeker", "💼 klantenzoeker"]] as const) : []),
                     ] as const).map(([id, label]) => (
                       <button
                         key={id}
@@ -285,6 +308,13 @@ function AuthPage() {
                     <span>?</span>
                   </div>
                 </div>
+                {who === "klantenzoeker" && (
+                  <p className="animate-in fade-in rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
+                    Je maakt een account als klantenzoeker. Na het aanmelden vul je de code uit je mail in (als die nog
+                    niet is ingevuld). Je ziet dan je eigen portaal met tips, je resultaten en je vergoedingen, en niets
+                    van de jongeren in de app.
+                  </p>
+                )}
                 {who === "leraar" && (
                   <p className="animate-in fade-in rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
                     Voor iedereen die met de lessen werkt: leraren, mentoren, trainers, coaches en jongerenwerkers. Je

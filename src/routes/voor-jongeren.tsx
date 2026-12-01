@@ -1,0 +1,122 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { SiteCard, SiteHero, SiteLayout, SiteSection } from "@/components/SiteLayout";
+import { HELP_LINES } from "@/lib/legal";
+import { loginFor, PLAY_URL } from "@/lib/site";
+
+export const Route = createFileRoute("/voor-jongeren")({
+  head: () => ({
+    meta: [
+      { title: "Voor jongeren — CeritaProject" },
+      {
+        name: "description",
+        content:
+          "Wat je in CeritaProject kunt doen, hoe we het veilig houden en hoe je begint. Voor jongeren van 13 tot 27, gratis.",
+      },
+    ],
+  }),
+  component: ForYoungPeople,
+});
+
+function ForYoungPeople() {
+  return (
+    <SiteLayout>
+      <SiteHero
+        emoji="🙋"
+        title="Een plek waar je jezelf mag zijn"
+        text="Voor jongeren van 13 tot 27 jaar. Lees verhalen die je herkent, praat met leeftijdsgenoten of houd gewoon je eigen dagboek bij. Gratis en zonder advertenties."
+        primary={{ label: "Maak een account", href: loginFor("jongere") }}
+        secondary={{ label: "Download voor Android", href: PLAY_URL }}
+      />
+
+      <SiteSection title="Wat kun je doen?">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <SiteCard
+            emoji="📖"
+            title="Verhalen lezen"
+            text="Van jongeren zoals jij, over vriendschap, school, thuis, verlies en twijfel. Elke dag een verhaal van de dag."
+          />
+          <SiteCard
+            emoji="✍️"
+            title="Je eigen verhaal delen"
+            text="Als je wilt, en anoniem als je dat fijner vindt."
+          />
+          <SiteCard
+            emoji="💬"
+            title="Kletsen in je groep"
+            text="Met leeftijdsgenoten, met peilingen, stickers en spelletjes zoals vier op een rij."
+          />
+          <SiteCard
+            emoji="🎓"
+            title="Een coach spreken"
+            text="Chat met een coach of stel anoniem een vraag. Niemand ziet van wie de vraag komt."
+          />
+          <SiteCard
+            emoji="🌱"
+            title="Goed voor jezelf zorgen"
+            text="Dagboek, stemmingskalender, veiligheidsplan, rustmomenten en een brief aan jezelf voor later."
+          />
+          <SiteCard
+            emoji="🐾"
+            title="Je eigen diertje"
+            text="Verzorg het elke dag en vink samen je taakjes af."
+          />
+        </div>
+      </SiteSection>
+
+      <SiteSection title="Zo houden we het veilig">
+        <ul className="max-w-2xl list-inside list-disc space-y-2">
+          <li>Je komt in een groep met leeftijdsgenoten: 13–15, 16–25 of 26–27 jaar.</li>
+          <li>
+            Een privéchat begint pas als jij een verzoek accepteert. Je kunt iemand altijd blokkeren
+            of melden.
+          </li>
+          <li>Gemene woorden worden automatisch verborgen, en beheerders lezen elke melding.</li>
+          <li>
+            Vraagt iemand om je nummer, foto's of een afspraak? Dan krijg je een waarschuwing.
+          </li>
+          <li>Je dagboek, stemmingen en veiligheidsplan zijn alleen van jou.</li>
+        </ul>
+      </SiteSection>
+
+      <SiteSection title="Hoe begin je?">
+        <ol className="max-w-2xl list-inside list-decimal space-y-2">
+          <li>
+            Op Android: download de app uit{" "}
+            <a href={PLAY_URL} className="font-semibold underline">
+              Google Play
+            </a>
+            . Op iPhone: de app komt binnenkort in de App Store. Tot die tijd gebruik je hem gewoon
+            in Safari.
+          </li>
+          <li>Maak een account met je e-mailadres en je echte geboortedatum.</li>
+          <li>
+            Bevestig je e-mailadres met de link in de mail. Ben je jonger dan 16? Dan vragen we of
+            je ouders ervan weten.
+          </li>
+        </ol>
+        <a
+          href={loginFor("jongere")}
+          className="mt-5 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
+        >
+          Maak een account
+        </a>
+      </SiteSection>
+
+      <SiteSection
+        title="Heb je nu meteen hulp nodig?"
+        intro="CeritaProject is geen vervanging voor professionele hulp. Bel of chat met:"
+      >
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {HELP_LINES.map((h) => (
+            <li key={h.name}>
+              <a href={h.href} className="block rounded-2xl border border-border bg-card p-4">
+                <span className="font-bold">{h.name}</span>
+                <span className="block text-sm text-muted-foreground">{h.what}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </SiteSection>
+    </SiteLayout>
+  );
+}

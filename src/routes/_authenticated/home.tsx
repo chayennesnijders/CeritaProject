@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useActsAsParent } from "@/lib/parent-view";
 import { TesterCard } from "@/components/TesterCard";
 import { StayInTouchCard } from "@/components/StayInTouchCard";
@@ -71,6 +71,8 @@ function HomePage() {
     month: "long",
   }).format(new Date());
 
+  // Klantenzoekers have their portal as their home.
+  if (p?.is_partner) return <Navigate to="/klantenzoeken" replace />;
   // Teachers only see their school's lessons.
   if (asTeacher && uid) return <TeacherHome uid={uid} name={p?.display_name ?? ""} />;
   // Parents and carers have their own home (no groups, chats or young people's content).

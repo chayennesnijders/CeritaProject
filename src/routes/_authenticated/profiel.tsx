@@ -99,8 +99,11 @@ function ProfilePage() {
   const p = me?.profile;
   const asParent = useActsAsParent();
   // Teachers only keep their name, photo and settings: no youth shortcuts, badges or birthdate.
-  const isTeacher = useActsAsTeacher();
-  const grownUp = isTeacher || asParent;
+  // Klantenzoekers keep the same short profile as teachers.
+  const isPartner = !!p?.is_partner;
+  const isTeacher = useActsAsTeacher() && !isPartner;
+  const shortProfile = isTeacher || isPartner;
+  const grownUp = shortProfile || asParent;
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
   const [birthdate, setBirthdate] = useState("");
@@ -221,11 +224,11 @@ function ProfilePage() {
           <h1 className="truncate text-2xl">{p.display_name}</h1>
           {p.username && <p className="text-sm text-muted-foreground">@{p.username}</p>}
           <p className="text-xs text-muted-foreground">
-            {isTeacher ? "Leraar" : asParent ? "Ouder of verzorger" : p.birthdate ? `Omgeving ${bandLabel(p.age_group)}` : "Leeftijd nog niet ingevuld"}
+            {isPartner ? "Klantenzoeker" : isTeacher ? "Leraar" : asParent ? "Ouder of verzorger" : p.birthdate ? `Omgeving ${bandLabel(p.age_group)}` : "Leeftijd nog niet ingevuld"}
             {me?.isAdmin ? " · Beheerder" : me?.isModerator ? " · Moderator" : ""}
           </p>
         </div>
-        {!isTeacher && <button
+        {!shortProfile && <button
           onClick={() => {
             setOpen("badges");
             setTimeout(
@@ -259,7 +262,7 @@ function ProfilePage() {
         </Link>
       )}
 
-      {!isTeacher && <section className="space-y-3">
+      {!shortProfile && <section className="space-y-3">
         <h2 className="text-lg">Voor jou</h2>
         {SHORTCUT_GROUPS.map((g) => ({ ...g, items: g.items.filter((s) => !asParent || parentMayOpen(s.to)) }))
           .filter((g) => g.items.length > 0)
@@ -333,7 +336,7 @@ function ProfilePage() {
               className="mt-1 rounded-2xl"
             />
           </div>
-          {!isTeacher && <div>
+          {!shortProfile && <div>
             <Label>Geboortedatum</Label>
             <Input
               type="date"
@@ -351,7 +354,7 @@ function ProfilePage() {
           <Button onClick={saveProfile} className="w-full rounded-full">
             Opslaan
           </Button>
-          {!asParent && !isTeacher && (
+          {!asParent && !shortProfile && (
             <div className="flex items-start justify-between gap-3 rounded-2xl bg-muted p-3">
               <div>
                 <p className="text-sm font-semibold">👶 Ik ben zelf ook ouder</p>
@@ -365,7 +368,7 @@ function ProfilePage() {
           )}
         </SettingsSection>
 
-        {!isTeacher && (
+        {!shortProfile && (
         <SettingsSection
           id="badges"
           emoji="🏅"

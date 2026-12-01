@@ -169,6 +169,14 @@ export const PRIVACY: LegalPage = {
       ],
     },
     {
+      title: "Klantenzoekers (18+)",
+      text: [
+        "Meld je je aan als klantenzoeker? Dan bewaren we je naam, e-mailadres en wat je in het formulier invult (telefoonnummer, woonplaats, tijd, ervaring en motivatie). Alleen de beheerders van CeritaProject lezen je aanmelding. We gebruiken die alleen om te kijken of het past en om contact met je op te nemen. Wijzen we je aanmelding af, dan kun je ons altijd vragen je gegevens te verwijderen.",
+        "Ben je klantenzoeker? Dan bewaren we ook de organisaties die je doorgeeft, met de naam en zakelijke contactgegevens van je contactpersoon, en wat je ermee verdient. Jij en de beheerders zien die gegevens, verder niemand. We nemen alleen contact op met contactpersonen die ervan weten. Een contactpersoon kan ons altijd vragen zijn of haar gegevens te verwijderen.",
+        "Een klantenzoeker-account heeft geen geboortedatum en ziet niets van de jongeren in de app.",
+      ],
+    },
+    {
       title: "Ben je jonger dan 16?",
       text: [
         "Dan moet je ouder of verzorger het goed vinden dat je CeritaProject gebruikt. Daarom vragen we je dat bij het aanmelden. Op de pagina 'Voor ouders' lezen je ouders wat CeritaProject is.",

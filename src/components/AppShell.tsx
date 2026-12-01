@@ -15,9 +15,10 @@ import { CareHelpDialog } from "@/components/CareHelpDialog";
 import { toast } from "sonner";
 import { listenForeground } from "@/lib/push-client";
 import { TeacherLevelDialog } from "@/components/TeacherLevels";
-import { Home, Users, Compass, MessageCircle, User, CalendarHeart, Wind, BookOpen } from "lucide-react";
+import { Home, Users, Compass, MessageCircle, User, CalendarHeart, Wind, BookOpen, Briefcase } from "lucide-react";
 import { parentMayOpen } from "@/lib/parent";
 import { teacherMayOpen } from "@/lib/teacher";
+import { partnerMayOpen } from "@/lib/partner";
 import { useMe, ageGroupFor } from "@/lib/auth";
 import { useUnreadCounts, badgeLabel } from "@/lib/unread";
 import { useAdminNews } from "@/lib/use-admin-news";
@@ -38,6 +39,12 @@ const parentTabs = [
   { to: "/home", label: "Home", icon: Home },
   { to: "/stemming", label: "Stemming", icon: CalendarHeart },
   { to: "/rust", label: "Rust", icon: Wind },
+  { to: "/profiel", label: "Profiel", icon: User },
+] as const;
+
+/** Klantenzoekers only have their portal and their profile. */
+const partnerTabs = [
+  { to: "/klantenzoeken", label: "Portaal", icon: Briefcase },
   { to: "/profiel", label: "Profiel", icon: User },
 ] as const;
 
@@ -90,13 +97,15 @@ export function AppShell() {
   // Leden vanaf 28 zien de community niet meer; de rest van de app blijft beschikbaar.
   const band = me?.profile?.birthdate ? ageGroupFor(new Date(me.profile.birthdate)) : null;
   // 28+ has no community; coaches of any age keep Berichten for their chats with members.
-  const isTeacher = useActsAsTeacher();
+  // Klantenzoekers (profiles.is_partner) only see their own portal, never the young people's app.
+  const isPartner = !!me?.profile?.is_partner;
+  const isTeacher = useActsAsTeacher() && !isPartner;
   const teacherView = useTeacherView();
-  const isParent = useActsAsParent() && !isTeacher;
-  // Teachers and parents share the quiet header: no inbox, shop or welcome tour.
-  const isGrownUp = isParent || isTeacher;
+  const isParent = useActsAsParent() && !isTeacher && !isPartner;
+  // Teachers, parents and klantenzoekers share the quiet header: no inbox, shop or welcome tour.
+  const isGrownUp = isParent || isTeacher || isPartner;
   const parentView = useParentView();
-  const visibleTabs = isTeacher ? teacherTabs : isParent ? parentTabs : tabs.filter((t) => {
+  const visibleTabs = isPartner ? partnerTabs : isTeacher ? teacherTabs : isParent ? parentTabs : tabs.filter((t) => {
     if (band !== "no_community") return true;
     if (t.to === "/community") return false;
     if (t.to === "/berichten") return !!me?.isCoach;
@@ -122,9 +131,9 @@ export function AppShell() {
         </Link>
         <div className="flex shrink-0 items-center gap-1.5">
           {/* Parents also have a diary and a pet (their own, private), so they keep the streak and the paw. */}
-          {!isTeacher && <StreakChip uid={me?.user.id} />}
+          {!isTeacher && !isPartner && <StreakChip uid={me?.user.id} />}
           {!isGrownUp && <InboxBell />}
-          {!isTeacher && <PetLink uid={me?.user.id} />}
+          {!isTeacher && !isPartner && <PetLink uid={me?.user.id} />}
           {!isGrownUp && <ShopLink />}
           <WorkMenu uid={me?.user.id} isAdmin={!!me?.isStaff} adminCount={unread.reports + (me?.isAdmin ? news.unread : 0)} />
         </div>
@@ -167,7 +176,11 @@ export function AppShell() {
         className={`flex-1 px-5 ${playing ? "pb-[calc(18rem+env(safe-area-inset-bottom,0px))]" : "pb-[calc(9rem+env(safe-area-inset-bottom,0px))]"}`}
       >
         <div key={page} className="animate-in fade-in duration-300 motion-reduce:animate-none">
-          {(isTeacher && !teacherMayOpen(page)) || (isParent && !parentMayOpen(page)) ? <ForYoungPeople /> : <Outlet />}
+          {(isPartner && !partnerMayOpen(page)) || (isTeacher && !teacherMayOpen(page)) || (isParent && !parentMayOpen(page)) ? (
+            <ForYoungPeople />
+          ) : (
+            <Outlet />
+          )}
         </div>
         {isTeacher && me?.user.id && <TeacherLevelDialog uid={me.user.id} />}
       </main>

@@ -18,12 +18,16 @@ import { Route as ContactOnsRouteImport } from './routes/contact-ons'
 import { Route as FlyerRouteImport } from './routes/flyer'
 import { Route as HuisregelsRouteImport } from './routes/huisregels'
 import { Route as HulpRouteImport } from './routes/hulp'
+import { Route as KlantenzoekerRouteImport } from './routes/klantenzoeker'
 import { Route as LessenRouteImport } from './routes/lessen'
 import { Route as OrganisatiesRouteImport } from './routes/organisaties'
 import { Route as OudersRouteImport } from './routes/ouders'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SchoolpakketRouteImport } from './routes/schoolpakket'
+import { Route as VoorJongerenRouteImport } from './routes/voor-jongeren'
+import { Route as VoorOrganisatiesRouteImport } from './routes/voor-organisaties'
+import { Route as VoorOudersRouteImport } from './routes/voor-ouders'
 import { Route as VoorwaardenRouteImport } from './routes/voorwaarden'
 import { Route as WachtlijstRouteImport } from './routes/wachtlijst'
 import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]well-known/assetlinks[.]json'
@@ -41,6 +45,7 @@ import { Route as AuthenticatedDankbaarRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedDiertjeRouteImport } from './routes/_authenticated/diertje'
 import { Route as AuthenticatedHallOfFameRouteImport } from './routes/_authenticated/hall-of-fame'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
+import { Route as AuthenticatedKlantenzoekenRouteImport } from './routes/_authenticated/klantenzoeken'
 import { Route as AuthenticatedMeldingenRouteImport } from './routes/_authenticated/meldingen'
 import { Route as AuthenticatedMijnLessenRouteImport } from './routes/_authenticated/mijn-lessen'
 import { Route as AuthenticatedMuziekRouteImport } from './routes/_authenticated/muziek'
@@ -119,6 +124,11 @@ const HulpRoute = HulpRouteImport.update({
   path: '/hulp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KlantenzoekerRoute = KlantenzoekerRouteImport.update({
+  id: '/klantenzoeker',
+  path: '/klantenzoeker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LessenRoute = LessenRouteImport.update({
   id: '/lessen',
   path: '/lessen',
@@ -147,6 +157,21 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SchoolpakketRoute = SchoolpakketRouteImport.update({
   id: '/schoolpakket',
   path: '/schoolpakket',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VoorJongerenRoute = VoorJongerenRouteImport.update({
+  id: '/voor-jongeren',
+  path: '/voor-jongeren',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VoorOrganisatiesRoute = VoorOrganisatiesRouteImport.update({
+  id: '/voor-organisaties',
+  path: '/voor-organisaties',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VoorOudersRoute = VoorOudersRouteImport.update({
+  id: '/voor-ouders',
+  path: '/voor-ouders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VoorwaardenRoute = VoorwaardenRouteImport.update({
@@ -238,6 +263,12 @@ const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedKlantenzoekenRoute =
+  AuthenticatedKlantenzoekenRouteImport.update({
+    id: '/klantenzoeken',
+    path: '/klantenzoeken',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMeldingenRoute = AuthenticatedMeldingenRouteImport.update({
   id: '/meldingen',
   path: '/meldingen',
@@ -428,12 +459,16 @@ export interface FileRoutesByFullPath {
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
+  '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schoolpakket': typeof SchoolpakketRoute
+  '/voor-jongeren': typeof VoorJongerenRoute
+  '/voor-organisaties': typeof VoorOrganisatiesRoute
+  '/voor-ouders': typeof VoorOudersRoute
   '/voorwaarden': typeof VoorwaardenRoute
   '/wachtlijst': typeof WachtlijstRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
@@ -451,6 +486,7 @@ export interface FileRoutesByFullPath {
   '/diertje': typeof AuthenticatedDiertjeRoute
   '/hall-of-fame': typeof AuthenticatedHallOfFameRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/klantenzoeken': typeof AuthenticatedKlantenzoekenRoute
   '/meldingen': typeof AuthenticatedMeldingenRoute
   '/mijn-lessen': typeof AuthenticatedMijnLessenRoute
   '/muziek': typeof AuthenticatedMuziekRoute
@@ -494,12 +530,16 @@ export interface FileRoutesByTo {
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
+  '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schoolpakket': typeof SchoolpakketRoute
+  '/voor-jongeren': typeof VoorJongerenRoute
+  '/voor-organisaties': typeof VoorOrganisatiesRoute
+  '/voor-ouders': typeof VoorOudersRoute
   '/voorwaarden': typeof VoorwaardenRoute
   '/wachtlijst': typeof WachtlijstRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
@@ -517,6 +557,7 @@ export interface FileRoutesByTo {
   '/diertje': typeof AuthenticatedDiertjeRoute
   '/hall-of-fame': typeof AuthenticatedHallOfFameRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/klantenzoeken': typeof AuthenticatedKlantenzoekenRoute
   '/meldingen': typeof AuthenticatedMeldingenRoute
   '/mijn-lessen': typeof AuthenticatedMijnLessenRoute
   '/muziek': typeof AuthenticatedMuziekRoute
@@ -562,12 +603,16 @@ export interface FileRoutesById {
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
+  '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schoolpakket': typeof SchoolpakketRoute
+  '/voor-jongeren': typeof VoorJongerenRoute
+  '/voor-organisaties': typeof VoorOrganisatiesRoute
+  '/voor-ouders': typeof VoorOudersRoute
   '/voorwaarden': typeof VoorwaardenRoute
   '/wachtlijst': typeof WachtlijstRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
@@ -585,6 +630,7 @@ export interface FileRoutesById {
   '/_authenticated/diertje': typeof AuthenticatedDiertjeRoute
   '/_authenticated/hall-of-fame': typeof AuthenticatedHallOfFameRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
+  '/_authenticated/klantenzoeken': typeof AuthenticatedKlantenzoekenRoute
   '/_authenticated/meldingen': typeof AuthenticatedMeldingenRoute
   '/_authenticated/mijn-lessen': typeof AuthenticatedMijnLessenRoute
   '/_authenticated/muziek': typeof AuthenticatedMuziekRoute
@@ -630,12 +676,16 @@ export interface FileRouteTypes {
     | '/flyer'
     | '/huisregels'
     | '/hulp'
+    | '/klantenzoeker'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
     | '/privacy'
     | '/reset-password'
     | '/schoolpakket'
+    | '/voor-jongeren'
+    | '/voor-organisaties'
+    | '/voor-ouders'
     | '/voorwaarden'
     | '/wachtlijst'
     | '/.well-known/assetlinks.json'
@@ -653,6 +703,7 @@ export interface FileRouteTypes {
     | '/diertje'
     | '/hall-of-fame'
     | '/home'
+    | '/klantenzoeken'
     | '/meldingen'
     | '/mijn-lessen'
     | '/muziek'
@@ -696,12 +747,16 @@ export interface FileRouteTypes {
     | '/flyer'
     | '/huisregels'
     | '/hulp'
+    | '/klantenzoeker'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
     | '/privacy'
     | '/reset-password'
     | '/schoolpakket'
+    | '/voor-jongeren'
+    | '/voor-organisaties'
+    | '/voor-ouders'
     | '/voorwaarden'
     | '/wachtlijst'
     | '/.well-known/assetlinks.json'
@@ -719,6 +774,7 @@ export interface FileRouteTypes {
     | '/diertje'
     | '/hall-of-fame'
     | '/home'
+    | '/klantenzoeken'
     | '/meldingen'
     | '/mijn-lessen'
     | '/muziek'
@@ -763,12 +819,16 @@ export interface FileRouteTypes {
     | '/flyer'
     | '/huisregels'
     | '/hulp'
+    | '/klantenzoeker'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
     | '/privacy'
     | '/reset-password'
     | '/schoolpakket'
+    | '/voor-jongeren'
+    | '/voor-organisaties'
+    | '/voor-ouders'
     | '/voorwaarden'
     | '/wachtlijst'
     | '/.well-known/assetlinks.json'
@@ -786,6 +846,7 @@ export interface FileRouteTypes {
     | '/_authenticated/diertje'
     | '/_authenticated/hall-of-fame'
     | '/_authenticated/home'
+    | '/_authenticated/klantenzoeken'
     | '/_authenticated/meldingen'
     | '/_authenticated/mijn-lessen'
     | '/_authenticated/muziek'
@@ -831,12 +892,16 @@ export interface RootRouteChildren {
   FlyerRoute: typeof FlyerRoute
   HuisregelsRoute: typeof HuisregelsRoute
   HulpRoute: typeof HulpRoute
+  KlantenzoekerRoute: typeof KlantenzoekerRoute
   LessenRoute: typeof LessenRoute
   OrganisatiesRoute: typeof OrganisatiesRoute
   OudersRoute: typeof OudersRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SchoolpakketRoute: typeof SchoolpakketRoute
+  VoorJongerenRoute: typeof VoorJongerenRoute
+  VoorOrganisatiesRoute: typeof VoorOrganisatiesRoute
+  VoorOudersRoute: typeof VoorOudersRoute
   VoorwaardenRoute: typeof VoorwaardenRoute
   WachtlijstRoute: typeof WachtlijstRoute
   DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
@@ -913,6 +978,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HulpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/klantenzoeker': {
+      id: '/klantenzoeker'
+      path: '/klantenzoeker'
+      fullPath: '/klantenzoeker'
+      preLoaderRoute: typeof KlantenzoekerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lessen': {
       id: '/lessen'
       path: '/lessen'
@@ -953,6 +1025,27 @@ declare module '@tanstack/react-router' {
       path: '/schoolpakket'
       fullPath: '/schoolpakket'
       preLoaderRoute: typeof SchoolpakketRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/voor-jongeren': {
+      id: '/voor-jongeren'
+      path: '/voor-jongeren'
+      fullPath: '/voor-jongeren'
+      preLoaderRoute: typeof VoorJongerenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/voor-organisaties': {
+      id: '/voor-organisaties'
+      path: '/voor-organisaties'
+      fullPath: '/voor-organisaties'
+      preLoaderRoute: typeof VoorOrganisatiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/voor-ouders': {
+      id: '/voor-ouders'
+      path: '/voor-ouders'
+      fullPath: '/voor-ouders'
+      preLoaderRoute: typeof VoorOudersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/voorwaarden': {
@@ -1072,6 +1165,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof AuthenticatedHomeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/klantenzoeken': {
+      id: '/_authenticated/klantenzoeken'
+      path: '/klantenzoeken'
+      fullPath: '/klantenzoeken'
+      preLoaderRoute: typeof AuthenticatedKlantenzoekenRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/meldingen': {
@@ -1323,6 +1423,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDiertjeRoute: typeof AuthenticatedDiertjeRoute
   AuthenticatedHallOfFameRoute: typeof AuthenticatedHallOfFameRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
+  AuthenticatedKlantenzoekenRoute: typeof AuthenticatedKlantenzoekenRoute
   AuthenticatedMeldingenRoute: typeof AuthenticatedMeldingenRoute
   AuthenticatedMijnLessenRoute: typeof AuthenticatedMijnLessenRoute
   AuthenticatedMuziekRoute: typeof AuthenticatedMuziekRoute
@@ -1367,6 +1468,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDiertjeRoute: AuthenticatedDiertjeRoute,
   AuthenticatedHallOfFameRoute: AuthenticatedHallOfFameRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
+  AuthenticatedKlantenzoekenRoute: AuthenticatedKlantenzoekenRoute,
   AuthenticatedMeldingenRoute: AuthenticatedMeldingenRoute,
   AuthenticatedMijnLessenRoute: AuthenticatedMijnLessenRoute,
   AuthenticatedMuziekRoute: AuthenticatedMuziekRoute,
@@ -1409,12 +1511,16 @@ const rootRouteChildren: RootRouteChildren = {
   FlyerRoute: FlyerRoute,
   HuisregelsRoute: HuisregelsRoute,
   HulpRoute: HulpRoute,
+  KlantenzoekerRoute: KlantenzoekerRoute,
   LessenRoute: LessenRoute,
   OrganisatiesRoute: OrganisatiesRoute,
   OudersRoute: OudersRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SchoolpakketRoute: SchoolpakketRoute,
+  VoorJongerenRoute: VoorJongerenRoute,
+  VoorOrganisatiesRoute: VoorOrganisatiesRoute,
+  VoorOudersRoute: VoorOudersRoute,
   VoorwaardenRoute: VoorwaardenRoute,
   WachtlijstRoute: WachtlijstRoute,
   DotwellKnownAssetlinksDotjsonRoute: DotwellKnownAssetlinksDotjsonRoute,

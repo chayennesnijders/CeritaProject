@@ -78,6 +78,7 @@ export function LegalLinks({ className = "" }: { className?: string }) {
     ["/ouders", "Voor ouders"],
     ["/organisaties", "Voor organisaties"],
     ["/lessen", "Voor leraren"],
+    ["/klantenzoeker", "Werken vanuit huis"],
     ["/account-verwijderen", "Account verwijderen"],
   ] as const;
   return (

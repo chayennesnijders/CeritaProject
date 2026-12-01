@@ -44,6 +44,7 @@ export const Route = createFileRoute("/api/public/admin-news-push")({
           waitlist,
           memberTotal,
           waitlistTotal,
+          partnerApps,
         ] = await Promise.all([
           supabaseAdmin
             .from("profiles")
@@ -115,6 +116,11 @@ export const Route = createFileRoute("/api/public/admin-news-push")({
             .order("created_at"),
           supabaseAdmin.from("profiles").select("id", { count: "exact", head: true }).lte("created_at", until),
           supabaseAdmin.from("waitlist").select("id", { count: "exact", head: true }).lte("created_at", until),
+          supabaseAdmin
+            .from("partner_applications")
+            .select("name")
+            .gt("created_at", since)
+            .lte("created_at", until),
         ]);
         // Every sign-up gets its own cheerful push with the chime (see below), not a line in the news.
         const signups = signupPushes(
@@ -147,6 +153,7 @@ export const Route = createFileRoute("/api/public/admin-news-push")({
             kind: "gemeen",
             title: "Iemand gebruikt vaak gemene woorden",
           })),
+          ...(partnerApps.data ?? []).map((a) => ({ kind: "klantenzoeker", title: `${a.name} wil klantenzoeker worden` })),
           ...(entries.data ?? []).map(() => ({
             kind: "inzending",
             title: "Nieuwe inzending voor het thema",

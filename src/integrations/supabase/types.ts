@@ -440,6 +440,30 @@ export type Database = {
         Update: { user_id?: string; child_ages?: string[]; updated_at?: string }
         Relationships: []
       }
+      partner_applications: {
+        Row: { id: string; name: string; email: string; phone: string | null; city: string | null; hours: string | null; experience: string | null; motivation: string; status: string; code: string | null; decided_at: string | null; created_at: string }
+        Insert: { id?: string; name: string; email: string; phone?: string | null; city?: string | null; hours?: string | null; experience?: string | null; motivation: string; status?: string; code?: string | null; decided_at?: string | null; created_at?: string }
+        Update: { id?: string; name?: string; email?: string; phone?: string | null; city?: string | null; hours?: string | null; experience?: string | null; motivation?: string; status?: string; code?: string | null; decided_at?: string | null; created_at?: string }
+        Relationships: []
+      }
+      partners: {
+        Row: { user_id: string; application_id: string | null; name: string; active: boolean; created_at: string }
+        Insert: { user_id: string; application_id?: string | null; name: string; active?: boolean; created_at?: string }
+        Update: { user_id?: string; application_id?: string | null; name?: string; active?: boolean; created_at?: string }
+        Relationships: []
+      }
+      partner_leads: {
+        Row: { id: string; partner_id: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role: string | null; contact_email: string | null; contact_phone: string | null; appointment_at: string | null; notes: string | null; status: string; earned: number | null; paid_at: string | null; admin_note: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; partner_id: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role?: string | null; contact_email?: string | null; contact_phone?: string | null; appointment_at?: string | null; notes?: string | null; status?: string; earned?: number | null; paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; partner_id?: string; organisation?: string; org_type?: string; city?: string; contact_name?: string; contact_role?: string | null; contact_email?: string | null; contact_phone?: string | null; appointment_at?: string | null; notes?: string | null; status?: string; earned?: number | null; paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      partner_settings: {
+        Row: { id: boolean; per_appointment: number | null; per_licence: number | null; licence_percent: number | null; payout_note: string | null; updated_at: string }
+        Insert: { id?: boolean; per_appointment?: number | null; per_licence?: number | null; licence_percent?: number | null; payout_note?: string | null; updated_at?: string }
+        Update: { id?: boolean; per_appointment?: number | null; per_licence?: number | null; licence_percent?: number | null; payout_note?: string | null; updated_at?: string }
+        Relationships: []
+      }
       teachers: {
         Row: { user_id: string; license_id: string | null; created_at: string; levels: string[] }
         Insert: { user_id: string; license_id?: string | null; created_at?: string; levels?: string[] }
@@ -2118,6 +2142,7 @@ export type Database = {
           reminded_on: string | null
           is_parent: boolean
           is_teacher: boolean
+          is_partner: boolean
           also_parent: boolean
           quiet_end: number | null
           quiet_start: number | null
@@ -2139,6 +2164,7 @@ export type Database = {
           reminded_on?: string | null
           is_parent?: boolean
           is_teacher?: boolean
+          is_partner?: boolean
           also_parent?: boolean
           quiet_end?: number | null
           quiet_start?: number | null
@@ -2160,6 +2186,7 @@ export type Database = {
           reminded_on?: string | null
           is_parent?: boolean
           is_teacher?: boolean
+          is_partner?: boolean
           also_parent?: boolean
           quiet_end?: number | null
           quiet_start?: number | null
@@ -2731,6 +2758,12 @@ export type Database = {
       event_counts: { Args: never; Returns: { event_id: string; going: number }[] }
       become_parent: { Args: never; Returns: undefined }
       become_teacher: { Args: { _code: string }; Returns: string }
+      become_partner: { Args: { _code: string }; Returns: string }
+      is_active_partner: { Args: { _user: string }; Returns: boolean }
+      apply_partner: {
+        Args: { _name: string; _email: string; _phone: string; _city: string; _hours: string; _experience: string; _motivation: string; _adult: boolean; _privacy: boolean }
+        Returns: undefined
+      }
       set_teacher_levels: { Args: { _levels: string[] }; Returns: string[] }
       new_account_wait_days: { Args: never; Returns: number }
       teacher_testers_ready: { Args: never; Returns: boolean }
