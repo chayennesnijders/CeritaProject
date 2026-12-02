@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { isNativeApp } from "@/lib/install";
 import { SiteCard, SiteHero, SiteLayout, SiteSection } from "@/components/SiteLayout";
 import { HELP_LINES } from "@/lib/legal";
 import { loginFor, PLAY_URL } from "@/lib/site";
@@ -18,6 +20,9 @@ export const Route = createFileRoute("/voor-jongeren")({
 });
 
 function ForYoungPeople() {
+  // Inside the App Store / Play Store app no links to other app stores (Apple does not allow that).
+  const [native, setNative] = useState(false);
+  useEffect(() => setNative(isNativeApp(navigator.userAgent)), []);
   return (
     <SiteLayout>
       <SiteHero
@@ -25,7 +30,7 @@ function ForYoungPeople() {
         title="Een plek waar je jezelf mag zijn"
         text="Voor jongeren van 13 tot 27 jaar. Lees verhalen die je herkent, praat met leeftijdsgenoten of houd gewoon je eigen dagboek bij. Gratis en zonder advertenties."
         primary={{ label: "Maak een account", href: loginFor("jongere") }}
-        secondary={{ label: "Download voor Android", href: PLAY_URL }}
+        {...(native ? {} : { secondary: { label: "Download voor Android", href: PLAY_URL } })}
       />
 
       <SiteSection title="Wat kun je doen?">
@@ -80,14 +85,16 @@ function ForYoungPeople() {
 
       <SiteSection title="Hoe begin je?">
         <ol className="max-w-2xl list-inside list-decimal space-y-2">
-          <li>
-            Op Android: download de app uit{" "}
-            <a href={PLAY_URL} className="font-semibold underline">
-              Google Play
-            </a>
-            . Op iPhone: de app komt binnenkort in de App Store. Tot die tijd gebruik je hem gewoon
-            in Safari.
-          </li>
+          {!native && (
+            <li>
+              Op Android: download de app uit{" "}
+              <a href={PLAY_URL} className="font-semibold underline">
+                Google Play
+              </a>
+              . Op iPhone: de app komt binnenkort in de App Store. Tot die tijd gebruik je hem
+              gewoon in Safari.
+            </li>
+          )}
           <li>Maak een account met je e-mailadres en je echte geboortedatum.</li>
           <li>
             Bevestig je e-mailadres met de link in de mail. Ben je jonger dan 16? Dan vragen we of

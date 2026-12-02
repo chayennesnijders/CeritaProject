@@ -1,8 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { isNativeApp } from "@/lib/install";
 import { SiteCard, SiteHero, SiteLayout, SiteSection } from "@/components/SiteLayout";
 import { APP_URL } from "@/lib/site";
 
+/** In the App Store / Play Store app the website is not shown: "/" goes straight to the app. */
+const inNativeApp = () => typeof navigator !== "undefined" && isNativeApp(navigator.userAgent);
+
 export const Route = createFileRoute("/")({
+  // E.g. after logging out inside the iPhone app: no website (it links to other app stores), but the app.
+  beforeLoad: () => {
+    if (inNativeApp()) throw redirect({ to: "/home", replace: true });
+  },
   head: () => ({
     meta: [
       { title: "CeritaProject — jouw verhaal mag er zijn" },
@@ -25,6 +34,11 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
+  const navigate = useNavigate();
+  // A full page load in the app renders on the server first; move on to the app once it runs here.
+  useEffect(() => {
+    if (inNativeApp()) void navigate({ to: "/home", replace: true });
+  }, [navigate]);
   return (
     <SiteLayout>
       <SiteHero

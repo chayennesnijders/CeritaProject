@@ -26,6 +26,8 @@ import plistlib, sys
 p = sys.argv[1]
 with open(p, "rb") as f:
     d = plistlib.load(f)
+# iPhone only (TARGETED_DEVICE_FAMILY=1 below): no iPad orientations, so App Store Connect asks no iPad screenshots.
+d.pop("UISupportedInterfaceOrientations~ipad", None)
 d.update({
     "NSMicrophoneUsageDescription": "Voor spraakberichten en bellen in de chat. Er wordt alleen opgenomen als jij dat start.",
     "NSCameraUsageDescription": "Om een foto te maken voor je profiel of een bericht, en voor videobellen.",
@@ -143,7 +145,7 @@ xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Rel
   -destination 'generic/platform=iOS' -archivePath "$TMP/App.xcarchive" "${AUTH[@]}" \
   DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
   CODE_SIGN_ENTITLEMENTS=App/App.entitlements \
-  IPHONEOS_DEPLOYMENT_TARGET=15.0 MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" | tail -30
+  IPHONEOS_DEPLOYMENT_TARGET=15.0 TARGETED_DEVICE_FAMILY=1 MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" | tail -30
 cat > "$TMP/ExportOptions.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
