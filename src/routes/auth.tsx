@@ -13,6 +13,7 @@ import { readOAuthReturn } from "@/lib/oauth-return";
 import { friendlyAuthError, passwordProgress } from "@/lib/auth-messages";
 import type { RitiExpression } from "@/lib/riti";
 import { PARTNER_CODE_KEY } from "@/lib/partner";
+import { StoreButtons } from "@/components/SiteLayout";
 import { ArrowLeft, Calendar, ChevronDown, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 
 // The address as it was when the page opened (before anything can tidy it up), so tokens or an
@@ -262,6 +263,16 @@ function AuthPage() {
           </p>
           <p className="text-sm">Niet gezien? Kijk ook in je spam- of reclamemap.</p>
           {mode !== "forgot" && <button onClick={resendAgain} className="text-sm font-semibold underline">Opnieuw sturen</button>}
+          {mode !== "forgot" && (
+            <div className="space-y-2 border-t border-secondary-foreground/20 pt-3">
+              <p className="text-sm font-semibold">📲 Gebruik CeritaProject als app</p>
+              <p className="text-sm">
+                Na het bevestigen log je in de app in met hetzelfde e-mailadres en wachtwoord. Het is één account, op je
+                telefoon en op de website.
+              </p>
+              <StoreButtons />
+            </div>
+          )}
         </div>
       ) : (
         <>

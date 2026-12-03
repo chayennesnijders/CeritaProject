@@ -468,7 +468,7 @@ function ProfilePage() {
               className="w-full rounded-full text-sm"
               onClick={() => setInstallOpen(true)}
             >
-              📲 Hoe zet ik de app op mijn beginscherm?
+              📲 Download de app (zelfde account)
             </Button>
           )}
           <Button
