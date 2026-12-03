@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { HELP_LINES, ORG } from "@/lib/legal";
-import { APP_URL, SITE_NAV } from "@/lib/site";
+import { useEffect, useState } from "react";
+import { isNativeApp, platformOf } from "@/lib/install";
+import { APP_URL, SITE_NAV, storeLinks } from "@/lib/site";
 
 /**
  * The public website (ceritaproject.nl): one calm layout for everyone, readable without an account.
@@ -217,5 +219,53 @@ export function SiteCard({
     </a>
   ) : (
     <div className="rounded-3xl border border-border bg-card p-5 shadow-soft">{inner}</div>
+  );
+}
+
+/**
+ * "De app is er!": the button for the store of this phone (App Store or Google Play), both on a
+ * computer, none inside the app itself or when it is installed from the home screen.
+ */
+export function StoreButtons({ className = "" }: { className?: string }) {
+  const [links, setLinks] = useState(() => storeLinks({ platform: "other", native: false }));
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    const standalone =
+      typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches;
+    const native = isNativeApp(navigator.userAgent) || standalone;
+    setHidden(native);
+    setLinks(storeLinks({ platform: platformOf(navigator.userAgent), native }));
+  }, []);
+  if (hidden) return null;
+  return (
+    <div className={`flex flex-wrap gap-3 ${className}`}>
+      {links.map((l) => (
+        <a
+          key={l.id}
+          href={l.href}
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center gap-3 rounded-2xl bg-ink px-5 py-3 text-ink-foreground shadow-soft transition hover:-translate-y-0.5"
+        >
+          {l.id === "apple" ? (
+            <svg aria-hidden viewBox="0 0 24 24" className="size-7 fill-current">
+              <path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.11 8.79.73 1.06 1.6 2.25 2.75 2.2 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.66-2.14.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.32-.89-2.32-3.55zM14.2 6.13c.61-.74 1.02-1.76.91-2.78-.88.04-1.94.59-2.57 1.32-.56.65-1.06 1.7-.93 2.7.98.08 1.98-.5 2.59-1.24z" />
+            </svg>
+          ) : (
+            <svg aria-hidden viewBox="0 0 24 24" className="size-7 fill-current">
+              <path d="M3.6 2.3c-.2.2-.3.6-.3 1v17.4c0 .4.1.8.3 1l9.7-9.7L3.6 2.3zm10.6 10.6 2.7 2.7-11.6 6.7 8.9-9.4zm0-1.8L5.3 1.7l11.6 6.7-2.7 2.7zm3.8 1 3 1.7c.8.5.8 1.3 0 1.8l-3.1 1.8-3-3 3.1-2.3z" />
+            </svg>
+          )}
+          <span className="leading-tight">
+            <span className="block text-[11px] opacity-80">
+              {l.id === "apple" ? "Download in de" : "Ontdek het op"}
+            </span>
+            <span className="block text-lg font-bold">
+              {l.id === "apple" ? "App Store" : "Google Play"}
+            </span>
+          </span>
+        </a>
+      ))}
+    </div>
   );
 }

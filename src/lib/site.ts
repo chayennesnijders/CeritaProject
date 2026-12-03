@@ -6,6 +6,22 @@ export const APP_URL = "https://app.ceritaproject.nl";
 /** The Android app in Google Play. */
 export const PLAY_URL = "https://play.google.com/store/apps/details?id=com.ceritaproject.mijnapp";
 
+/** The iPhone app in the App Store (Apple ID 6840020970). */
+export const APP_STORE_URL = "https://apps.apple.com/nl/app/ceritaproject/id6840020970";
+
+/**
+ * Which store button(s) to show: the one for this phone, or both on a computer. Inside the store apps
+ * themselves none (Apple does not allow links to other app stores, and you already have the app).
+ */
+export function storeLinks(p: { platform: "ios" | "android" | "other"; native: boolean }) {
+  const apple = { id: "apple" as const, label: "Download in de App Store", href: APP_STORE_URL };
+  const google = { id: "google" as const, label: "Download in Google Play", href: PLAY_URL };
+  if (p.native) return [];
+  if (p.platform === "ios") return [apple];
+  if (p.platform === "android") return [google];
+  return [apple, google];
+}
+
 /** The website's menu: one path for every visitor. */
 export const SITE_NAV = [
   { to: "/voor-jongeren", emoji: "🙋", label: "Jongeren" },
