@@ -156,7 +156,7 @@ export function BuddyAdmin() {
           </ul>
           <p className="font-semibold">Veiligheid</p>
           <p className="text-muted-foreground">
-            Elk bericht gaat eerst langs een veiligheidscheck (woordpatronen én een aparte korte check door Claude), en de AI markeert zelf ook zorgelijke berichten. Dan ziet de jongere hulplijnen (113, Kindertelefoon, Veilig Thuis, en 112 bij acuut gevaar). Beheerders krijgen hiervan geen melding en kunnen niet meelezen.
+            Elk bericht gaat eerst langs een veiligheidscheck (woordpatronen én een aparte korte check door Claude) en de AI markeert zelf ook zorgelijke berichten. Dan ziet de jongere hulplijnen (113, Kindertelefoon, Veilig Thuis en 112 bij acuut gevaar). Beheerders krijgen hiervan geen melding en kunnen niet meelezen.
           </p>
         </div>
       </details>

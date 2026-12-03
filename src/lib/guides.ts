@@ -43,21 +43,21 @@ export const GUIDES: Guide[] = [
     emoji: "💬",
     title: "Het gesprek beginnen als je je zorgen maakt",
     summary:
-      "Je kind is stiller, sneller boos of trekt zich terug, en je weet niet hoe je erover begint. In 10 korte stappen oefen je wat je kunt zeggen, en wat je beter niet doet.",
+      "Je kind is stiller, sneller boos of trekt zich terug en je weet niet hoe je erover begint. In 10 korte stappen oefen je wat je kunt zeggen en wat je beter niet doet.",
     minutes: 15,
     forWho: "Ouders en verzorgers van kinderen van 10 tot 18 jaar",
     outcomes: [
       "Je weet wanneer en waar je het gesprek het best begint",
       "Je hebt een eerste zin klaarliggen die bij jou past",
-      "Je weet wat je zegt als je kind dichtklapt, of iets heftigs vertelt",
-      "Je herkent wanneer het tijd is voor hulp, en waar je dan terechtkunt",
+      "Je weet wat je zegt als je kind dichtklapt of iets heftigs vertelt",
+      "Je herkent wanneer het tijd is voor hulp en waar je dan terechtkunt",
     ],
     steps: [
       {
         kind: "uitleg",
         title: "Waarom het zo lastig is",
         text: [
-          "Veel jongeren laten thuis niet zien hoe het echt met ze gaat. Niet omdat ze jou niet vertrouwen, maar omdat ze je niet ongerust willen maken, zich schamen, of zelf nog niet weten wat er is.",
+          "Veel jongeren laten thuis niet zien hoe het echt met ze gaat. Niet omdat ze jou niet vertrouwen, maar omdat ze je niet ongerust willen maken, zich schamen of zelf nog niet weten wat er is.",
           "Eén groot gesprek lost het meestal niet op. Het gaat om veel kleine momenten waarin je kind merkt: bij mijn ouder kan ik terecht.",
         ],
         tip: "Je hoeft geen perfecte woorden te hebben. Laten merken dat je het ziet en dat je er bent, is al heel veel.",
@@ -76,7 +76,7 @@ export const GUIDES: Guide[] = [
           {
             text: "In de auto, tijdens een wandeling of samen koken",
             verdict: "goed",
-            feedback: "Naast elkaar praat vaak makkelijker dan tegenover elkaar. Je hoeft elkaar niet aan te kijken, en je kind kan er makkelijk weer uit.",
+            feedback: "Naast elkaar praat vaak makkelijker dan tegenover elkaar. Je hoeft elkaar niet aan te kijken en je kind kan er makkelijk weer uit.",
           },
           {
             text: "Meteen als je kind thuiskomt uit school",
@@ -90,7 +90,7 @@ export const GUIDES: Guide[] = [
         title: "Zo begin je",
         text: "Begin bij wat jij ziet, niet bij wat je denkt dat er aan de hand is. Kies een zin die bij jou past.",
         sentences: [
-          "Ik merk dat je de laatste tijd stiller bent. Ik maak me een beetje zorgen, en ik wil gewoon weten hoe het met je gaat.",
+          "Ik merk dat je de laatste tijd stiller bent. Ik maak me een beetje zorgen en ik wil gewoon weten hoe het met je gaat.",
           "Het lijkt alsof je ergens mee zit. Je hoeft niks uit te leggen, maar ik ben er als je wilt praten.",
           "Ik zie dat je veel op je kamer bent. Is er iets wat het zwaar maakt op dit moment?",
           "Ik vraag het niet om je te controleren. Ik vraag het omdat ik van je houd.",
@@ -106,7 +106,7 @@ export const GUIDES: Guide[] = [
           {
             text: "‘Zo praat je niet tegen mij.’",
             verdict: "liever niet",
-            feedback: "Begrijpelijk, maar dan gaat het gesprek over hoe je kind praat, en niet meer over hoe het met hem of haar gaat.",
+            feedback: "Begrijpelijk, maar dan gaat het gesprek over hoe je kind praat en niet meer over hoe het met hem of haar gaat.",
           },
           {
             text: "‘Oké, ik laat je. Mijn deur staat altijd open, ook als het later is.’",
@@ -116,7 +116,7 @@ export const GUIDES: Guide[] = [
           {
             text: "Blijven doorvragen tot je kind toch iets vertelt",
             verdict: "liever niet",
-            feedback: "Aandringen zorgt vaak voor nog meer afstand. Laat merken dat je er bent, en probeer het een andere dag opnieuw.",
+            feedback: "Aandringen zorgt vaak voor nog meer afstand. Laat merken dat je er bent en probeer het een andere dag opnieuw.",
           },
         ],
       },
@@ -128,7 +128,7 @@ export const GUIDES: Guide[] = [
           "Samenvatten: zeg in je eigen woorden wat je hoorde. ‘Dus je voelt je buitengesloten in je klas?’ Zo weet je kind dat je het echt hoort.",
           "Doorvragen: vraag naar gevoel, niet alleen naar feiten. ‘Wat doet dat met je?’ Vermijd ‘waarom’; dat voelt al snel als een verwijt.",
         ],
-        tip: "Geef niet meteen oplossingen. Vraag liever: ‘Wil je dat ik meedenk, of wil je dat ik gewoon luister?’",
+        tip: "Geef niet meteen oplossingen. Vraag liever: ‘Wil je dat ik meedenk of wil je dat ik gewoon luister?’",
       },
       {
         kind: "gesprek",
@@ -137,13 +137,13 @@ export const GUIDES: Guide[] = [
         lines: [
           { who: "ouder", text: "Ik merk dat je de laatste tijd minder met je vrienden afspreekt.", why: "Je beschrijft wat je ziet, zonder oordeel. Daar kan je kind niet tegenin gaan." },
           { who: "kind", text: "Ja, en? Mag dat niet?" },
-          { who: "ouder", text: "Tuurlijk mag dat. Ik vroeg me alleen af hoe het met je gaat.", why: "Je gaat niet in de verdediging, en maakt meteen duidelijk dat het je om je kind gaat." },
+          { who: "ouder", text: "Tuurlijk mag dat. Ik vroeg me alleen af hoe het met je gaat.", why: "Je gaat niet in de verdediging en maakt meteen duidelijk dat het je om je kind gaat." },
           { who: "kind", text: "Gewoon. Ze doen een beetje raar de laatste tijd." },
           { who: "ouder", text: "Raar? Hoe bedoel je?", why: "Doorvragen met de woorden van je kind zelf. Kort, nieuwsgierig, geen ‘waarom’." },
           { who: "kind", text: "Ze hebben een groepsapp zonder mij. Ik zag het bij iemand op zijn telefoon." },
-          { who: "ouder", text: "Dus je voelt je buitengesloten door je eigen vrienden. Dat doet pijn.", why: "Samenvatten en het gevoel benoemen. Je kind voelt zich gehoord, en vertelt vaak uit zichzelf meer." },
+          { who: "ouder", text: "Dus je voelt je buitengesloten door je eigen vrienden. Dat doet pijn.", why: "Samenvatten en het gevoel benoemen. Je kind voelt zich gehoord en vertelt vaak uit zichzelf meer." },
           { who: "kind", text: "Ja… best wel." },
-          { who: "ouder", text: "Wil je dat ik meedenk, of wil je vooral dat ik het weet?", why: "Je kind houdt de regie. Dat maakt het makkelijker om de volgende keer weer naar jou te komen." },
+          { who: "ouder", text: "Wil je dat ik meedenk of wil je vooral dat ik het weet?", why: "Je kind houdt de regie. Dat maakt het makkelijker om de volgende keer weer naar jou te komen." },
         ],
       },
       {
@@ -172,7 +172,7 @@ export const GUIDES: Guide[] = [
       {
         kind: "checklist",
         title: "Wanneer zoek je hulp?",
-        text: "Zie je een of meer van deze signalen langer dan twee weken? Zoek dan hulp, en praat er met je kind over.",
+        text: "Zie je een of meer van deze signalen langer dan twee weken? Zoek dan hulp en praat er met je kind over.",
         items: [
           "Mijn kind slaapt of eet veel meer of minder dan normaal",
           "Mijn kind trekt zich terug van vrienden of dingen die het leuk vond",
@@ -182,7 +182,7 @@ export const GUIDES: Guide[] = [
           "Mijn kind doet zichzelf pijn of praat over er niet meer willen zijn",
         ],
         after:
-          "Je kunt terecht bij de huisarts, het CJG of het wijkteam in je gemeente, en de mentor of zorgcoördinator op school. Bij gedachten aan zelfdoding: 113, gratis via 0800-0113. Je kind kan zelf anoniem praten met de Kindertelefoon (0800-0432). Bij direct gevaar: 112.",
+          "Je kunt terecht bij de huisarts, het CJG of het wijkteam in je gemeente en de mentor of zorgcoördinator op school. Bij gedachten aan zelfdoding: 113, gratis via 0800-0113. Je kind kan zelf anoniem praten met de Kindertelefoon (0800-0432). Bij direct gevaar: 112.",
       },
       {
         kind: "plan",
@@ -215,8 +215,8 @@ export const GUIDES: Guide[] = [
     ],
     followUp: {
       goed: "Mooi dat het gesprek op gang kwam. Houd het klein en herhaal het: een korte check-in in de auto of tijdens het koken werkt vaak beter dan een groot gesprek. Vraag over een paar dagen gewoon nog eens hoe het gaat, ook als het goed lijkt.",
-      lastig: "Dat het lastig was, is heel normaal. Een eerste poging die stroef gaat is niet mislukt: je kind weet nu dat je het ziet. Probeer het over een paar dagen opnieuw op een ander moment, en zeg gerust: ‘Ik deed het misschien wat onhandig laatst, maar ik meen het.’",
-      niet: "Het kwam er nog niet van, en dat is oké. Kies één moment deze week waarop jullie toch al samen zijn, zoals een autorit, en neem je voor alleen de eerste zin te zeggen. Meer hoeft niet.",
+      lastig: "Dat het lastig was, is heel normaal. Een eerste poging die stroef gaat is niet mislukt: je kind weet nu dat je het ziet. Probeer het over een paar dagen opnieuw op een ander moment en zeg gerust: ‘Ik deed het misschien wat onhandig laatst, maar ik meen het.’",
+      niet: "Het kwam er nog niet van en dat is oké. Kies één moment deze week waarop jullie toch al samen zijn, zoals een autorit en neem je voor alleen de eerste zin te zeggen. Meer hoeft niet.",
     },
   },
   ...EXTRA_GUIDES,

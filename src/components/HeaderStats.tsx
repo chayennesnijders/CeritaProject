@@ -131,7 +131,7 @@ export function ShopLink() {
         <PopoverContent align="end" className="w-64 rounded-3xl text-sm">
           <p className="font-semibold">🛍️ De CeritaShop komt binnenkort!</p>
           <p className="mt-1 text-muted-foreground">
-            Hier kun je straks fidgets en andere leuke dingen kopen, en een cadeautje geven aan een
+            Hier kun je straks fidgets en andere leuke dingen kopen en een cadeautje geven aan een
             andere jongere. We laten het je weten zodra de shop open is.
           </p>
         </PopoverContent>

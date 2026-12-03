@@ -472,7 +472,7 @@ export function ParentHome({
           <span className="text-2xl">🔒</span>
           <span className="flex-1">
             <span className="block font-semibold">Jouw gegevens</span>
-            <span className="block text-xs text-muted-foreground">Wat we bewaren, en wie wat ziet.</span>
+            <span className="block text-xs text-muted-foreground">Wat we bewaren en wie wat ziet.</span>
           </span>
           <ChevronDown className="size-5 transition-transform group-open:rotate-180" />
         </summary>

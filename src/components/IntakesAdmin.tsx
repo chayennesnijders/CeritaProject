@@ -61,7 +61,7 @@ export function IntakesAdmin() {
     <section className="space-y-3">
       <h2 className="text-lg">🏫 Intakes van scholen en organisaties</h2>
       <p className="text-xs text-muted-foreground">
-        Ze deden de intake op ceritaproject.nl/intake. Stuur ze een bericht zoals ze het willen, en
+        Ze deden de intake op ceritaproject.nl/intake. Stuur ze een bericht zoals ze het willen en
         een schoolcode als het past.
       </p>
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 text-xs font-semibold">

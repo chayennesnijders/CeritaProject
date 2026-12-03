@@ -54,15 +54,15 @@ export const licenceEnd = (day: string) =>
 
 /** One practical tip a day on giving lessons about wellbeing. */
 export const TEACHER_TIPS = [
-  "Begin een les over gevoelens altijd met de afspraken: niets moet, we lachen niemand uit, en luisteren is ook meedoen.",
+  "Begin een les over gevoelens altijd met de afspraken: niets moet, we lachen niemand uit en luisteren is ook meedoen.",
   "Stilte na een vraag is goed. Tel in je hoofd tot tien voordat je zelf iets zegt; vaak komt er dan pas een antwoord.",
   "Vraag niet ‘Wie herkent dit?’, maar ‘Hoe zou iemand zich voelen als…?’. Over een ander praten is veiliger dan over jezelf.",
   "Beloof een leerling nooit dat je iets geheimhoudt. Zeg: ‘Als ik me zorgen maak, vraag ik hulp, zodat jij geholpen wordt.’",
-  "Vertelt een leerling iets zorgelijks? Luister, bedank, en zeg dat je erop terugkomt. Je hoeft het niet meteen op te lossen.",
+  "Vertelt een leerling iets zorgelijks? Luister, bedank en zeg dat je erop terugkomt. Je hoeft het niet meteen op te lossen.",
   "Laat de zorgcoördinator altijd van tevoren weten dat je een les over welzijn geeft. Dan weet je bij wie je terechtkunt.",
   "Zet een doos neer voor anonieme briefjes. Sommige leerlingen durven pas te schrijven als niemand kijkt.",
   "Laat zelf ook iets kleins zien, bijvoorbeeld: ‘Ik vind maandagochtend ook weleens zwaar.’ Dat maakt het veilig om eerlijk te zijn.",
-  "Gaat het gesprek over pesten in je eigen klas? Ga er niet in de groep op in. Zeg dat je het apart oppakt, en doe dat ook.",
+  "Gaat het gesprek over pesten in je eigen klas? Ga er niet in de groep op in. Zeg dat je het apart oppakt en doe dat ook.",
   "Een leerling die lacht of grapjes maakt bij een zwaar onderwerp, voelt zich vaak juist ongemakkelijk. Benoem het rustig, zonder te straffen.",
   "Kijk na de les wie stil werd of snel wegliep. Een kort ‘Alles goed?’ bij de deur kan veel betekenen.",
   "Gebruik bij een klassengesprek een praatvoorwerp: alleen wie het vasthoudt praat. Dat geeft rust en iedereen komt aan bod.",
@@ -83,13 +83,13 @@ export const TEACHER_TIPS = [
   "Laat leerlingen zelf afspraken bedenken voor de les. Afspraken die ze zelf maken, houden ze beter vol.",
   "Complimenteer de klas voor hoe ze met elkaar omgingen, niet alleen voor de antwoorden.",
   "Ademhalen helpt ook in de klas: laat de klas drie keer rustig in- en uitademen voor een toets of na de pauze.",
-  "Vertelt een leerling over gevaar voor zichzelf of een ander? Blijf bij de leerling, haal er direct een collega of de zorgcoördinator bij, en bel bij acuut gevaar 112.",
+  "Vertelt een leerling over gevaar voor zichzelf of een ander? Blijf bij de leerling, haal er direct een collega of de zorgcoördinator bij en bel bij acuut gevaar 112.",
   "Zorg ook goed voor jezelf. Een leraar die rust heeft, geeft leerlingen rust.",
 ] as const;
 
 /** One small thing to try in class today. */
 export const TEACHER_TASKS = [
-  "Vraag vandaag bij binnenkomst aan drie leerlingen hoe het écht met ze gaat, en luister naar het antwoord.",
+  "Vraag vandaag bij binnenkomst aan drie leerlingen hoe het écht met ze gaat en luister naar het antwoord.",
   "Begin één les met een check-in: duim omhoog, opzij of omlaag.",
   "Geef vandaag een leerling een compliment over wie hij of zij is, niet over een cijfer.",
   "Zet de hulpnummers (Kindertelefoon 0800-0432, 113) ergens in je lokaal waar iedereen ze ziet.",
@@ -101,7 +101,7 @@ export const TEACHER_TASKS = [
   "Groet vandaag elke leerling bij de deur met naam.",
   "Vertel de klas iets kleins wat jij moeilijk vond toen je zo oud was als zij.",
   "Laat leerlingen op een briefje schrijven bij wie zij terechtkunnen als het niet goed gaat. Ze hoeven het niet in te leveren.",
-  "Plan deze week één les van CeritaProject in je agenda, en laat het de zorgcoördinator weten.",
+  "Plan deze week één les van CeritaProject in je agenda en laat het de zorgcoördinator weten.",
   "Lees de handleiding van je volgende les door en kies één vraag die je zeker wilt stellen.",
   "Vraag een leerling die vaak de clown uithangt na de les hoe het met hem of haar gaat.",
   "Laat vandaag iemand anders dan de bekende praters als eerste antwoord geven.",
@@ -125,16 +125,16 @@ export const TEACHER_TASKS = [
 /** A question for the teacher's own diary. */
 export const TEACHER_REFLECT = [
   "Welk moment in de klas raakte je vandaag?",
-  "Welke leerling zag je vandaag echt, en wat zag je?",
+  "Welke leerling zag je vandaag echt en wat zag je?",
   "Wat ging er vandaag goed, hoe klein ook?",
-  "Waar maak je je zorgen over, en met wie kun je dat delen?",
+  "Waar maak je je zorgen over en met wie kun je dat delen?",
   "Wat heb je vandaag van een leerling geleerd?",
   "Waar ben je trots op als leraar, deze week?",
   "Wat zou je morgen anders willen doen?",
-  "Wat gaf je vandaag energie, en wat kostte energie?",
+  "Wat gaf je vandaag energie en wat kostte energie?",
   "Welk gesprek blijft in je hoofd zitten?",
   "Hoe zorg jij vanavond goed voor jezelf?",
-  "Welke leerling wil je deze week extra aandacht geven, en waarom?",
+  "Welke leerling wil je deze week extra aandacht geven en waarom?",
   "Wat zou je tegen jezelf zeggen als je je eigen collega was?",
   "Wanneer voelde je je vandaag rustig in de klas?",
   "Wat wil je onthouden van deze week?",

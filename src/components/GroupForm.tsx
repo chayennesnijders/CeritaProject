@@ -59,8 +59,8 @@ export function GroupForm({
           <DialogTitle>{initial ? "⚙️ Jouw groep" : "➕ Maak je eigen groep"}</DialogTitle>
           <DialogDescription>
             {initial
-              ? "Pas de naam of omschrijving aan, of hef de groep op."
-              : "Alleen leden van jouw leeftijd zien je groep. Jij wordt meteen lid, en anderen kunnen meedoen of jij nodigt ze uit."}
+              ? "Pas de naam of omschrijving aan of hef de groep op."
+              : "Alleen leden van jouw leeftijd zien je groep. Jij wordt meteen lid en anderen kunnen meedoen of jij nodigt ze uit."}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

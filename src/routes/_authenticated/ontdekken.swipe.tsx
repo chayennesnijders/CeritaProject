@@ -373,7 +373,7 @@ function FullStory({
         </div>
         {SENSITIVE_CATEGORIES.has(story.category) && (
           <p className="mt-3 rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
-            💛 Dit verhaal kan over moeilijke dingen gaan. Raakt het je? Praat erover met iemand die je vertrouwt, of bel gratis de
+            💛 Dit verhaal kan over moeilijke dingen gaan. Raakt het je? Praat erover met iemand die je vertrouwt of bel gratis de
             Kindertelefoon (0800-0432) of 113 (0800-0113).
           </p>
         )}

@@ -156,7 +156,7 @@ export const THOUGHTS: { text: string; keep: boolean; kinder?: string }[] = [
     text: "Ik kan niks goed.",
     keep: false,
     kinder:
-      "Sommige dingen gaan nog niet goed, en dat is oké. Andere dingen kan ik juist heel goed.",
+      "Sommige dingen gaan nog niet goed en dat is oké. Andere dingen kan ik juist heel goed.",
   },
   {
     text: "Iedereen vindt mij stom.",

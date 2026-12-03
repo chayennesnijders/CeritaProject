@@ -33,7 +33,7 @@ function GuidesPage() {
         <h1 className="text-2xl">Handleidingen</h1>
         <p className="text-sm text-muted-foreground">
           Praktische trainingen voor ouders en verzorgers. Je oefent met echte situaties, ziet voorbeeldgesprekken met
-          uitleg, en gaat weg met een spiekbriefje en een eigen plan. Twee dagen later vragen we hoe het ging.
+          uitleg en gaat weg met een spiekbriefje en een eigen plan. Twee dagen later vragen we hoe het ging.
         </p>
       </header>
 

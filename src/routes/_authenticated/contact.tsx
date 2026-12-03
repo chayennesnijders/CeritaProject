@@ -71,8 +71,8 @@ function ContactPage() {
             aria-hidden
             className="absolute -left-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 bg-card"
           />
-          Heb je een vraag, een idee, werkt er iets niet, of wil je gewoon iets kwijt? Schrijf het
-          hier. Alleen de beheerders lezen je bericht, en alleen jij ziet hun antwoord. 💛
+          Heb je een vraag, een idee, werkt er iets niet of wil je gewoon iets kwijt? Schrijf het
+          hier. Alleen de beheerders lezen je bericht en alleen jij ziet hun antwoord. 💛
         </div>
       </div>
 

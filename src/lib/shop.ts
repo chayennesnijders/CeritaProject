@@ -71,7 +71,7 @@ export function shopInfo(kind: ShopKind) {
     {
       emoji: "💛",
       title: "Betaal wat je voelt",
-      text: "Je kiest zelf een bedrag: minimum, meest gekozen, of met cadeau. Het minimum dekt de inkoop en de verzending — meer mag altijd.",
+      text: "Je kiest zelf een bedrag: minimum, meest gekozen of met cadeau. Het minimum dekt de inkoop en de verzending — meer mag altijd.",
     },
     {
       emoji: "📦",

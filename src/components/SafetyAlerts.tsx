@@ -19,7 +19,7 @@ const KIND: Record<string, { label: string; what: string }> = {
   zorg: { label: "🆘 Zorgsignaal", what: "Iemand schreef iets over zelfmoord of zichzelf pijn doen." },
   contact: {
     label: "🛑 Vraagt jongeren om contact",
-    what: "Dit account vroeg minderjarigen meerdere keren om een nummer, andere app, foto's, een afspraak of geheimhouding. Bekijk het gesprek, overweeg een time-out, en ga na of dit wel een leeftijdsgenoot is.",
+    what: "Dit account vroeg minderjarigen meerdere keren om een nummer, andere app, foto's, een afspraak of geheimhouding. Bekijk het gesprek, overweeg een time-out en ga na of dit wel een leeftijdsgenoot is.",
   },
   "nieuw-account": {
     label: "👀 Nieuw account, veel verzoeken",
@@ -75,7 +75,7 @@ export function SafetyAlerts() {
       <h2 className="text-lg">🆘 Zorg- en veiligheidssignalen ({rows.length})</h2>
       <p className="text-xs text-muted-foreground">
         Iemand schreef iets over zelfmoord of zichzelf pijn doen. Diegene kreeg meteen hulpnummers
-        te zien. Stuur een lief bericht, verwijs naar 113 of de Kindertelefoon, en volg je
+        te zien. Stuur een lief bericht, verwijs naar 113 of de Kindertelefoon en volg je
         veiligheidsplan. Bij direct gevaar: bel 112.
       </p>
       {rows.map((a) => {

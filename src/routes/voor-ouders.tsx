@@ -9,7 +9,7 @@ export const Route = createFileRoute("/voor-ouders")({
       {
         name: "description",
         content:
-          "Wat uw kind in CeritaProject ziet, hoe we jongeren beschermen, en een eigen plek voor ouders en verzorgers.",
+          "Wat uw kind in CeritaProject ziet, hoe we jongeren beschermen en een eigen plek voor ouders en verzorgers.",
       },
     ],
   }),
@@ -50,7 +50,7 @@ function ForParents() {
       <SiteSection title="Hoe we jongeren beschermen">
         <ul className="max-w-2xl list-inside list-disc space-y-2">
           <li>
-            Aparte leeftijdsgroepen, en een wachttijd voordat nieuwe accounts jongeren onder de 18
+            Aparte leeftijdsgroepen en een wachttijd voordat nieuwe accounts jongeren onder de 18
             kunnen benaderen.
           </li>
           <li>
@@ -64,7 +64,7 @@ function ForParents() {
             Schrijft een jongere iets zorgwekkends, dan ziet een beheerder dat en krijgt de jongere
             meteen hulpnummers.
           </li>
-          <li>Geen advertenties, en we verkopen geen gegevens.</li>
+          <li>Geen advertenties en we verkopen geen gegevens.</li>
         </ul>
       </SiteSection>
 
@@ -99,7 +99,7 @@ function ForParents() {
 
       <SiteSection
         title="Vragen?"
-        intro="Wilt u iets weten, of wilt u dat we het account van uw kind verwijderen? Stuur ons een bericht."
+        intro="Wilt u iets weten of wilt u dat we het account van uw kind verwijderen? Stuur ons een bericht."
       >
         <a
           href="/contact-ons?soort=ouder"

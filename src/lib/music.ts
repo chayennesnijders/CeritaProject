@@ -53,6 +53,6 @@ export function songTipError(title: string, artist: string, url: string) {
   if (!title.trim()) return "Vul de titel van het liedje in.";
   if (!artist.trim()) return "Vul in van wie het liedje is.";
   if (url.trim() && !isMusicUrl(url.trim()))
-    return "Gebruik een link van Spotify, YouTube of Apple Music, of laat hem leeg.";
+    return "Gebruik een link van Spotify, YouTube of Apple Music of laat hem leeg.";
   return null;
 }

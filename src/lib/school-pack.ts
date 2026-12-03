@@ -14,7 +14,7 @@ export const SCHOOL_LINKS = {
 export const SCHOOL_WHO = [
   { emoji: "🧑‍🏫", who: "Je mentor", why: "Die geeft vaak de mentorlessen en kent je klas." },
   { emoji: "🤝", who: "De vertrouwenspersoon of zorgcoördinator", why: "Die zorgt op school voor hoe het met leerlingen gaat." },
-  { emoji: "🗳️", who: "De leerlingenraad", why: "Samen sta je sterker, en de raad kan het aan de schoolleiding voorstellen." },
+  { emoji: "🗳️", who: "De leerlingenraad", why: "Samen sta je sterker en de raad kan het aan de schoolleiding voorstellen." },
 ] as const;
 
 /** The four steps, in order. */
@@ -49,9 +49,9 @@ export function schoolLetter(to: string, from: string): string {
 
 /** What school may ask, with honest answers. */
 export const SCHOOL_QUESTIONS = [
-  { q: "Wat is CeritaProject?", a: "Een project voor jongeren van 13 tot 27: mentorlessen over welzijn voor scholen, en een veilige app waar jongeren met leeftijdsgenoten praten, in hun dagboek schrijven en echte verhalen lezen." },
+  { q: "Wat is CeritaProject?", a: "Een project voor jongeren van 13 tot 27: mentorlessen over welzijn voor scholen en een veilige app waar jongeren met leeftijdsgenoten praten, in hun dagboek schrijven en echte verhalen lezen." },
   { q: "Wat zit er in de lessen?", a: "Per les dia's, een handleiding voor de docent en werkbladen voor de klas. Er zijn lessen voor de onderbouw (klas 1 t/m 3) en de bovenbouw (klas 4 t/m 6)." },
-  { q: "Is de app veilig?", a: "Jongeren praten alleen met hun eigen leeftijdsgroep (13–15, 16–25, 26–27). Gemene woorden worden weggefilterd, er zijn coaches en beheerders, en de app waarschuwt als iemand om een telefoonnummer, adres of foto's vraagt." },
+  { q: "Is de app veilig?", a: "Jongeren praten alleen met hun eigen leeftijdsgroep (13–15, 16–25, 26–27). Gemene woorden worden weggefilterd, er zijn coaches en beheerders en de app waarschuwt als iemand om een telefoonnummer, adres of foto's vraagt." },
   { q: "Wat gebeurt er met gegevens van leerlingen?", a: "School geeft geen gegevens van leerlingen door. Docenten zien in de app nooit wat leerlingen schrijven. Alles staat in de privacyverklaring op app.ceritaproject.nl/privacy." },
   { q: "Wat kost het?", a: "Scholen werken met een schoollicentie. Wat dat voor jullie school betekent, horen jullie via app.ceritaproject.nl/lessen of contact-ons." },
   { q: "Moeten leerlingen de app gebruiken?", a: "Nee. De lessen werken ook zonder app. De app is een vrije keuze; onder de 16 doen jongeren het samen met hun ouder of verzorger." },
@@ -59,7 +59,7 @@ export const SCHOOL_QUESTIONS = [
 
 /** Rules for the young person. */
 export const SCHOOL_RULES = [
-  "Doe dit alleen bij je eigen school, mbo of hbo, en niet bij basisscholen.",
+  "Doe dit alleen bij je eigen school, mbo of hbo en niet bij basisscholen.",
   "Vraag altijd eerst of het mag, voordat je iets ophangt of uitdeelt.",
   "Verzamel nooit namen, nummers of andere gegevens van klasgenoten.",
   "Zegt school nee of nog niet? Dat is oké. Je hebt het in elk geval gevraagd. 💗",
@@ -68,7 +68,7 @@ export const SCHOOL_RULES = [
 /** The one-page explanation for school (printed). */
 export const SCHOOL_SHEET = {
   title: "CeritaProject voor scholen",
-  intro: "Kant-en-klare mentorlessen over welzijn, en een veilige app voor jongeren van 13 tot 27.",
+  intro: "Kant-en-klare mentorlessen over welzijn en een veilige app voor jongeren van 13 tot 27.",
   points: [
     ["📚", "Mentorlessen met dia's, handleiding en werkbladen, voor de onderbouw en de bovenbouw."],
     ["⏱️", "Je geeft ze zelf, zonder uren voorbereiding."],

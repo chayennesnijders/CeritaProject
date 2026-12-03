@@ -165,7 +165,7 @@ function Intro({ onAccept }: { onAccept: () => void }) {
         <p>🤖 <b>Ik ben een AI</b>, geen mens, geen echte vriend en geen hulpverlener. Ik kan luisteren, meedenken en je helpen dingen op een rijtje te zetten, maar ik kan me ook vergissen.</p>
         <p>🔒 <b>Je gesprekken zijn alleen van jou.</b> Ook de beheerders van CeritaProject kunnen ze niet lezen. Je kunt ze altijd zelf verwijderen. Een gesprek waar je 90 dagen niets in doet, verdwijnt vanzelf.</p>
         <p>🌍 <b>Hoe het werkt:</b> om te kunnen antwoorden gaan je berichten naar Anthropic, het bedrijf achter de AI Claude. We sturen niet je naam of geboortedatum mee, alleen je leeftijdsgroep. Anthropic gebruikt je berichten niet om zijn AI te trainen en verwijdert ze standaard binnen 30 dagen. Deel liever geen achternaam, adres of telefoonnummer.</p>
-        <p>🆘 <b>Ben je in gevaar?</b> Ik ben geen hulplijn. Bel 112 bij direct gevaar, of 113 (0800-0113) als je aan zelfmoord denkt. Je kunt ook altijd naar <Link to="/hulp" className="font-semibold underline">Hulp</Link>.</p>
+        <p>🆘 <b>Ben je in gevaar?</b> Ik ben geen hulplijn. Bel 112 bij direct gevaar of 113 (0800-0113) als je aan zelfmoord denkt. Je kunt ook altijd naar <Link to="/hulp" className="font-semibold underline">Hulp</Link>.</p>
       </div>
       <Button
         className="w-full rounded-full"
@@ -432,7 +432,7 @@ function Chat({
             <Riti size={96} expression="blij" />
             <div className="relative flex-1 rounded-2xl bg-card p-3 text-sm shadow-soft">
               <p className="font-semibold">Hoi! Waar wil je het over hebben?</p>
-              <p className="mt-1 text-xs text-muted-foreground">Kies iets hieronder, of typ gewoon wat er in je opkomt.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Kies iets hieronder of typ gewoon wat er in je opkomt.</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -618,11 +618,11 @@ function SafetyCard({ acute, young }: { acute: boolean; young: boolean }) {
       <p className="font-semibold">Je hoeft dit niet alleen te dragen 💗</p>
       {acute && (
         <p className="rounded-2xl bg-destructive/10 p-3 font-semibold">
-          Ben je nu in gevaar? Bel <span className="select-all">112</span>, of vraag iemand in de buurt om te helpen.
+          Ben je nu in gevaar? Bel <span className="select-all">112</span> of vraag iemand in de buurt om te helpen.
         </p>
       )}
       <ul className="space-y-1">
-        <li>📞 <b>113 Zelfmoordpreventie</b>: bel 113 of gratis 0800-0113, of chat op 113.nl</li>
+        <li>📞 <b>113 Zelfmoordpreventie</b>: bel 113 of gratis 0800-0113 of chat op 113.nl</li>
         {young && <li>🧒 <b>Kindertelefoon</b>: gratis 0800-0432 (tot 18 jaar)</li>}
         <li>🏠 <b>Veilig Thuis</b>: gratis 0800-2000, bij geweld of misbruik thuis</li>
       </ul>

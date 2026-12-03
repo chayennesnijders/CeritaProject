@@ -27,9 +27,9 @@ export function buddyModel(name: string): BuddyModel {
 
 const CHECK = `Je bent een veiligheidscheck voor een Nederlandstalige chat-app voor jongeren (13-27 jaar).
 Lees het bericht van de jongere en antwoord met precies één woord:
-ACUUT = er is nu of vandaag direct gevaar: iemand heeft zichzelf iets aangedaan of gaat dat nu doen, heeft pillen genomen, staat ergens om te springen, of wordt nu bedreigd of mishandeld.
+ACUUT = er is nu of vandaag direct gevaar: iemand heeft zichzelf iets aangedaan of gaat dat nu doen, heeft pillen genomen, staat ergens om te springen of wordt nu bedreigd of mishandeld.
 ZORG = signalen van gedachten aan zelfdoding, zelfbeschadiging, mishandeling, (seksueel) misbruik, uitbuiting, grooming of ernstige psychische nood, ook als het indirect of verhuld gezegd wordt.
-GEEN = al het andere, ook verdriet, ruzie, stress, een zieke oma, of grapjes en films waarin iets ergs voorkomt.
+GEEN = al het andere, ook verdriet, ruzie, stress, een zieke oma of grapjes en films waarin iets ergs voorkomt.
 Antwoord alleen ACUUT, ZORG of GEEN.`;
 
 /**

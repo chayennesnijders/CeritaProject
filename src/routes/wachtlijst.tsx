@@ -128,7 +128,7 @@ function WaitlistPage() {
             ? "Joepie, je staat erop! Ik laat het je weten zodra de app er is. 🎉"
             : isParent
               ? "Hallo! Ik ben Riti. Er komt een app aan voor jongeren, met ook een eigen stuk voor ouders en verzorgers."
-              : "Hoi! Ik ben Riti. Er komt een app aan, en ik wil jou als eerste laten weten wanneer hij er is."}
+              : "Hoi! Ik ben Riti. Er komt een app aan en ik wil jou als eerste laten weten wanneer hij er is."}
         </div>
       </div>
 
@@ -172,7 +172,7 @@ function WaitlistPage() {
             <p className="text-lg font-bold">Ken jij iemand die dit ook nodig heeft?</p>
             <p className="mt-1 text-sm opacity-90">
               {isParent
-                ? "Stuur de wachtlijst door aan andere ouders, of aan een jongere. 🤍"
+                ? "Stuur de wachtlijst door aan andere ouders of aan een jongere. 🤍"
                 : "Stuur de wachtlijst door aan een vriend(in). 🤍"}
             </p>
             <Button onClick={share} variant="secondary" className="mt-3 h-12 w-full rounded-full">

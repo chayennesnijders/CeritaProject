@@ -5,7 +5,7 @@ const KEY = "cerita-uitnodigen-later";
 const LATER_DAYS = 14;
 const URL_TO_SHARE = "https://app.ceritaproject.nl";
 const TEXT =
-  "Ik zit op CeritaProject, een app waar jongeren met elkaar praten over hoe het écht gaat. Je komt in groepen met leeftijdsgenoten, en het is gratis. Doe je mee?";
+  "Ik zit op CeritaProject, een app waar jongeren met elkaar praten over hoe het écht gaat. Je komt in groepen met leeftijdsgenoten en het is gratis. Doe je mee?";
 
 /** Share the invitation (the phone's share sheet, or copy when there is none). */
 export async function shareInvite() {

@@ -8,7 +8,7 @@ const KEY = "cerita-rondleiding-gezien";
 type Step = { target?: string; emoji: string; title: string; text: string };
 const STEPS: Step[] = [
   { emoji: "👋", title: "Welkom bij CeritaProject!", text: "Ik ben Riti, een klein vriendje voor grote verhalen. Ik laat je even zien waar alles staat. Kijk naar het oplichtende vakje." },
-  { target: "home", emoji: "🏠", title: "Home", text: "Hier vertel je mij hoe je je voelt, en zie je je dagopdracht, je diertje en een positief zinnetje." },
+  { target: "home", emoji: "🏠", title: "Home", text: "Hier vertel je mij hoe je je voelt en zie je je dagopdracht, je diertje en een positief zinnetje." },
   { target: "community", emoji: "👥", title: "Community", text: "Hier vind je groepen met leeftijdsgenoten. Tik op een groep om mee te chatten." },
   { target: "ontdekken", emoji: "🧭", title: "Ontdekken", text: "Hier staan artikelen en anonieme verhalen van andere jongeren." },
   { target: "berichten", emoji: "💬", title: "Berichten", text: "Hier zijn je privéchats en kun je vrienden zoeken." },

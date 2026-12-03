@@ -18,13 +18,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Een veilige plek voor jongeren van 13 tot 27: echte verhalen, steun van leeftijdsgenoten en coaches. Met informatie voor ouders, scholen en organisaties, en werk vanuit huis als klantenzoeker.",
+          "Een veilige plek voor jongeren van 13 tot 27: echte verhalen, steun van leeftijdsgenoten en coaches. Met informatie voor ouders, scholen en organisaties en werk vanuit huis als klantenzoeker.",
       },
       { property: "og:title", content: "CeritaProject — jouw verhaal mag er zijn" },
       {
         property: "og:description",
         content:
-          "Een veilige plek voor jongeren van 13 tot 27, en wat het voor ouders, scholen en organisaties betekent.",
+          "Een veilige plek voor jongeren van 13 tot 27 en wat het voor ouders, scholen en organisaties betekent.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -76,7 +76,7 @@ function Home() {
           <SiteCard
             emoji="👨‍👩‍👧"
             title="Ik ben ouder of verzorger"
-            text="Wat uw kind in de app ziet, hoe we jongeren beschermen, en uw eigen plek voor ouders."
+            text="Wat uw kind in de app ziet, hoe we jongeren beschermen en uw eigen plek voor ouders."
             to="/voor-ouders"
           />
           <SiteCard

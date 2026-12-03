@@ -26,7 +26,7 @@ export const PartnerWelcomeEmail = ({ name, code, loginUrl, infoUrl, groupUrl }:
         <Text style={text}>
           Wat leuk dat je erbij komt! Je aanmelding is goedgekeurd. Vanaf nu kun je klanten doorgeven voor
           CeritaProject (licenties voor scholen en organisaties) en CeritaStudio (websites, apps en maandelijkse
-          diensten), en daarmee commissie verdienen.
+          diensten) en daarmee commissie verdienen.
         </Text>
         <Text style={text}>
           <b>Zo begin je:</b>

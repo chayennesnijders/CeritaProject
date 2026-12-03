@@ -21,7 +21,7 @@ describe("swipe feed", () => {
   it("opens with whole sentences and skips photos and short lines", () => {
     const body =
       "[[foto:x.jpg]]\n\nAnoniem, 17\n\nIk was twaalf toen het begon. Elke ochtend had ik buikpijn voor school. Niemand wist het, ook mijn moeder niet. " +
-      "Pas veel later durfde ik het te vertellen, en dat veranderde alles voor mij en mijn familie.";
+      "Pas veel later durfde ik het te vertellen en dat veranderde alles voor mij en mijn familie.";
     const hook = storyHook(body, 120);
     expect(hook.startsWith("Ik was twaalf")).toBe(true);
     expect(hook.endsWith(".")).toBe(true);

@@ -25,7 +25,7 @@ export const BRANDS = {
   studio: {
     emoji: "🎨",
     name: "CeritaStudio",
-    what: "Deals voor ondernemers en organisaties, zoals een website of app, en maandelijkse diensten.",
+    what: "Deals voor ondernemers en organisaties, zoals een website of app en maandelijkse diensten.",
     who: "Ondernemers, bedrijven, stichtingen en verenigingen",
   },
 } as const;
@@ -227,7 +227,7 @@ export const PARTNER_TIPS = [
   },
   {
     title: "Ondernemers voor CeritaStudio",
-    text: "Ken je een ondernemer met een verouderde website, of iemand die al lang een app wil? Vraag of ze open staan voor een vrijblijvend gesprek met CeritaStudio.",
+    text: "Ken je een ondernemer met een verouderde website of iemand die al lang een app wil? Vraag of ze open staan voor een vrijblijvend gesprek met CeritaStudio.",
   },
   {
     title: "Zoek de juiste persoon",

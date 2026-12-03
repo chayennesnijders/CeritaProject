@@ -23,7 +23,7 @@ function About() {
       <SiteHero
         emoji="💛"
         title="Wie wij zijn"
-        text="CeritaProject bouwt een veilige plek voor jongeren van 13 tot 27 jaar: echte verhalen, steun van leeftijdsgenoten en coaches, en hulp om goed voor jezelf te zorgen."
+        text="CeritaProject bouwt een veilige plek voor jongeren van 13 tot 27 jaar: echte verhalen, steun van leeftijdsgenoten en coaches en hulp om goed voor jezelf te zorgen."
       />
 
       <SiteSection title="Ons verhaal">
@@ -80,7 +80,7 @@ function About() {
           <SiteCard
             emoji="👨‍👩‍👧"
             title="Voor ouders"
-            text="Informatie over de app, en een eigen omgeving met tips en handleidingen."
+            text="Informatie over de app en een eigen omgeving met tips en handleidingen."
             to="/voor-ouders"
           />
           <SiteCard

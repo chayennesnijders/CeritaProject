@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/shop")({
   head: () => ({
     meta: [
       { title: "CeritaShop" },
-      { name: "description", content: "Fidgets: betaal wat je voelt, of geef er een cadeau aan een andere jongere." },
+      { name: "description", content: "Fidgets: betaal wat je voelt of geef er een cadeau aan een andere jongere." },
       { property: "og:title", content: "CeritaShop" },
       { property: "og:description", content: "Betaal wat je voelt en help een andere jongere aan een gratis exemplaar." },
       { property: "og:type", content: "website" },
@@ -47,7 +47,7 @@ function ShopGate() {
         <h1 className="text-3xl">CeritaShop</h1>
         <p className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">Binnenkort</p>
         <p className="max-w-xs text-sm text-muted-foreground">
-          Hier kun je straks fidgets en andere leuke dingen kopen, en een cadeautje geven aan een andere jongere.
+          Hier kun je straks fidgets en andere leuke dingen kopen en een cadeautje geven aan een andere jongere.
           We laten het je weten zodra de shop open is. 💛
         </p>
       </div>
@@ -278,7 +278,7 @@ function ProductDetail({ product: p, freeCount, onBack }: { product: ShopProduct
         </div>
         <p className="text-xs text-muted-foreground">
           {tier === "gift" && !digital
-            ? "Jij krijgt er een, en er komt er een gratis klaar te staan voor een jongere die het lastig vindt om te kopen. Inclusief verzending voor allebei."
+            ? "Jij krijgt er een en er komt er een gratis klaar te staan voor een jongere die het lastig vindt om te kopen. Inclusief verzending voor allebei."
             : digital
               ? "Digitaal product: je ontvangt de pdf na betaling. Geen verzendkosten."
               : `Inclusief verzending met DHL, binnen ${SHIPPING_TIME} binnen.`}{" "}

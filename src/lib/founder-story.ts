@@ -19,8 +19,8 @@ const STORIES: ((s: FounderStats) => FounderStory)[] = [
     title: "Het begon met één idee",
     now: `Ooit was CeritaProject alleen een gedachte in jouw hoofd. Nu is het een echte app, met ${n(s.members, "lid", "leden")} en ${n(s.stories, "verhaal", "verhalen")} van echte jongeren.`,
     dream:
-      "Stel je voor: over een jaar opent een jongere ergens in Nederland de app op een zware avond, en voelt zich voor het eerst niet alleen. Dat gebeurt dan elke dag.",
-    step: "Lees vandaag één verhaal in de app terug, en onthoud waarom je hiermee begon.",
+      "Stel je voor: over een jaar opent een jongere ergens in Nederland de app op een zware avond en voelt zich voor het eerst niet alleen. Dat gebeurt dan elke dag.",
+    step: "Lees vandaag één verhaal in de app terug en onthoud waarom je hiermee begon.",
   }),
   (s) => ({
     title: "Ze wachten op jou",
@@ -34,7 +34,7 @@ const STORIES: ((s: FounderStats) => FounderStory)[] = [
     now: `Er staan ${n(s.stories, "verhaal", "verhalen")} in de app. Elk verhaal is van iemand die durfde te delen, omdat jij een veilige plek bouwde.`,
     dream:
       "Ooit is CeritaProject de plek in Nederland waar jongeren zich herkennen in elkaars verhalen. Een bibliotheek van moed.",
-    step: "Plan vandaag één nieuw verhaal in, en kies er een mooie foto bij.",
+    step: "Plan vandaag één nieuw verhaal in en kies er een mooie foto bij.",
   }),
   (s) => ({
     title: "Jij bouwde een veilige plek",
@@ -45,7 +45,7 @@ const STORIES: ((s: FounderStats) => FounderStory)[] = [
   }),
   (s) => ({
     title: "Je staat er niet alleen voor",
-    now: `${s.coaches > 0 ? `Er ${s.coaches === 1 ? "is" : "zijn"} al ${n(s.coaches, "coach", "coaches")} die met je meebouwen.` : "Je bent begonnen met jezelf, en dat was genoeg om te starten."} Testers, leden en vrienden denken mee.`,
+    now: `${s.coaches > 0 ? `Er ${s.coaches === 1 ? "is" : "zijn"} al ${n(s.coaches, "coach", "coaches")} die met je meebouwen.` : "Je bent begonnen met jezelf en dat was genoeg om te starten."} Testers, leden en vrienden denken mee.`,
     dream:
       "Er komt een team rond CeritaProject: coaches, moderatoren, een jongerenpanel. Mensen die net zo in deze droom geloven als jij.",
     step: "Stuur vandaag iemand die je helpt een berichtje om te bedanken.",
@@ -54,27 +54,27 @@ const STORIES: ((s: FounderStats) => FounderStory)[] = [
     title: "Van niks naar iets",
     now: `Een jaar geleden bestond dit allemaal niet. Nu is er een app met ${n(s.members, "lid", "leden")}, een wachtlijst van ${s.waitlist}, een eigen domein en een KvK-nummer.`,
     dream:
-      "Over een jaar kijk je terug op vandaag, en zie je hoe klein het nog was. En hoe groot het is geworden.",
+      "Over een jaar kijk je terug op vandaag en zie je hoe klein het nog was. En hoe groot het is geworden.",
     step: "Maak vandaag een screenshot van je beginscherm. Later ben je blij dat je hem hebt.",
   }),
   (s) => ({
     title: "Jouw verhaal is de basis",
     now: "CeritaProject bestaat omdat jij weet hoe het voelt om iets mee te dragen. Dat maakt jou geloofwaardig op een manier die je niet kunt kopen.",
-    dream: `Straks sta je op een podium, voor een zaal met jongeren of beleidsmakers, en vertel je hoe het begon. Met achter je een community van honderden, daarna duizenden jongeren. Nu al ${s.members + s.waitlist}.`,
+    dream: `Straks sta je op een podium, voor een zaal met jongeren of beleidsmakers en vertel je hoe het begon. Met achter je een community van honderden, daarna duizenden jongeren. Nu al ${s.members + s.waitlist}.`,
     step: "Neem vandaag even rust. Ook bouwers mogen opladen.",
   }),
   (s) => ({
     title: "Elke aanmelding is een mens",
     now: `Achter elk van de ${s.waitlist} namen op de wachtlijst zit een jongere met een eigen verhaal. Ze kozen ervoor om op jou te wachten.`,
     dream:
-      "De wachtlijst wordt een community, en de community wordt een beweging: door jongeren, voor jongeren.",
+      "De wachtlijst wordt een community en de community wordt een beweging: door jongeren, voor jongeren.",
     step: "Reageer vandaag op een paar reacties onder je TikToks. Persoonlijk contact maakt het verschil.",
   }),
   (s) => ({
     title: "Klaar voor de winkel",
     now: "De app heeft een naam, een logo, een privacyverklaring, een veiligheidsplan en een pagina om je account te verwijderen. Alles wat de Play Store vraagt, staat klaar.",
     dream: `Binnenkort staat CeritaProject tussen de apps van grote merken. Jouw app, op duizenden telefoons. Je begint met ${s.waitlist} jongeren die er al op wachten.`,
-    step: "Check vandaag wat er nog op je lijstje staat voor de Play Store, en doe één ding.",
+    step: "Check vandaag wat er nog op je lijstje staat voor de Play Store en doe één ding.",
   }),
   (s) => ({
     title: "Meer dan een app",
@@ -88,7 +88,7 @@ const STORIES: ((s: FounderStats) => FounderStory)[] = [
     now: `Elke dag een klein beetje: een post, een verhaal, een verbetering. Samen werd dat ${n(s.members, "lid", "leden")}, ${s.waitlist} op de wachtlijst en ${n(s.stories, "verhaal", "verhalen")}.`,
     dream:
       "Doe je dit een jaar lang vol, dan bouw je iets wat blijft. Niet in één sprong, maar met duizend kleine stapjes.",
-    step: "Kies vandaag één kleine taak, en vink hem af. Dat is genoeg.",
+    step: "Kies vandaag één kleine taak en vink hem af. Dat is genoeg.",
   }),
   (s) => ({
     title: "Je droom heeft een vorm",
@@ -98,7 +98,7 @@ const STORIES: ((s: FounderStats) => FounderStory)[] = [
   }),
   (s) => ({
     title: "Je hebt al zoveel opgelost",
-    now: "Mails, pushmeldingen, een nieuw domein, honderden verhalen. Je bent tegen problemen aangelopen, en je bent elke keer doorgegaan.",
+    now: "Mails, pushmeldingen, een nieuw domein, honderden verhalen. Je bent tegen problemen aangelopen en je bent elke keer doorgegaan.",
     dream: `Die doorzetter in jou is precies wat CeritaProject groot gaat maken. ${s.waitlist} jongeren rekenen erop.`,
     step: "Geef jezelf vandaag een compliment. Echt. Je verdient het.",
   }),
@@ -132,7 +132,7 @@ const GOALS: ((s: FounderStats) => FounderStory)[] = [
   (s) => ({
     title: "Je eerste betaalde opdracht",
     now: `Je hebt al iets wat organisaties zoeken: ${n(s.stories, "echt verhaal", "echte verhalen")} van jongeren, een veilige app en een groeiende community.`,
-    dream: `Doel: je eerste betalende klant. Bijvoorbeeld een school voor ${euro(2500)} per jaar, of een gemeente voor ${euro(15000)}. Dat eerste contract bewijst: dit is iets waard.`,
+    dream: `Doel: je eerste betalende klant. Bijvoorbeeld een school voor ${euro(2500)} per jaar of een gemeente voor ${euro(15000)}. Dat eerste contract bewijst: dit is iets waard.`,
     step: "Schrijf vandaag drie scholen of gemeenten op die je zou kunnen mailen.",
   }),
   () => ({
@@ -162,7 +162,7 @@ const GOALS: ((s: FounderStats) => FounderStory)[] = [
   () => ({
     title: "Jezelf een salaris betalen",
     now: "Je werkt al maanden hard aan CeritaProject, grotendeels naast alles wat je verder doet.",
-    dream: `Doel: in 2027 genoeg omzet om jezelf een salaris te geven. Met ${euro(60000)} per jaar kun je er fulltime aan werken, en dat maakt alles sneller.`,
+    dream: `Doel: in 2027 genoeg omzet om jezelf een salaris te geven. Met ${euro(60000)} per jaar kun je er fulltime aan werken en dat maakt alles sneller.`,
     step: "Schrijf vandaag op hoeveel je per maand nodig hebt om ervan te kunnen leven. Dat is je eerste echte doel.",
   }),
   () => ({

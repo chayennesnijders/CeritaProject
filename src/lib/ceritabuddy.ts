@@ -32,7 +32,7 @@ export const BUDDY_MODES = [
     emoji: "🌤️",
     label: "Help me relativeren",
     starter: "Ik blijf maar piekeren. Help je me relativeren?",
-    hint: "Help onderscheid maken tussen feiten, gedachten, aannames, angsten en verwachtingen. Benoem vriendelijk wanneer iets een conclusie is en geen feit, en zoek samen naar andere verklaringen.",
+    hint: "Help onderscheid maken tussen feiten, gedachten, aannames, angsten en verwachtingen. Benoem vriendelijk wanneer iets een conclusie is en geen feit en zoek samen naar andere verklaringen.",
   },
   {
     id: "kletsen",

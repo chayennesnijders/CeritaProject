@@ -84,19 +84,19 @@ export const WELCOME = {
     "Wat leuk dat je ambassadeur van CeritaProject wordt. Samen zorgen we dat meer jongeren een plek vinden waar ze zich niet de enige voelen. Dankjewel dat je daarbij helpt.",
   steps: [
     "Lees de afspraken en klik op ‘Ik doe mee’.",
-    "Je krijgt je eigen link en QR-code. Zet ze in je bio of story, of print je eigen flyer.",
-    "Je verdient 3 punten als iemand zich aanmeldt of de app downloadt via jouw link, en 2 extra als diegene een week actief is. Haal je een nieuwe ambassadeur erbij? Dan krijg je 3 punten, en 2 extra bij zijn eerste aanmelding. Elke voltooide challenge is 1 punt.",
+    "Je krijgt je eigen link en QR-code. Zet ze in je bio of story of print je eigen flyer.",
+    "Je verdient 3 punten als iemand zich aanmeldt of de app downloadt via jouw link en 2 extra als diegene een week actief is. Haal je een nieuwe ambassadeur erbij? Dan krijg je 3 punten en 2 extra bij zijn eerste aanmelding. Elke voltooide challenge is 1 punt.",
   ],
   launch: "Je punten tellen vanaf nu. De beloningen gaan in zodra de app gelanceerd is. Je kunt de webversie nu al gebruiken.",
   contact: "Heb je een vraag of een idee voor de app? Stuur ons een bericht via de app. Dat kan altijd.",
-  signoff: "Veel plezier, en welkom in het team! 💌 Chayenne | CeritaProject",
+  signoff: "Veel plezier en welkom in het team! 💌 Chayenne | CeritaProject",
 } as const;
 
 export const AMBASSADOR_RULES = [
   "Zet #samenwerking bij je posts.",
   "Stuur nooit zelf een DM naar jongeren om ze over te halen.",
   "Deel nooit namen, foto's of verhalen van andere leden.",
-  "Hang flyers alleen op als het mag, en niet op basisscholen.",
+  "Hang flyers alleen op als het mag en niet op basisscholen.",
   "Vertelt iemand je dat het niet goed gaat? Verwijs naar 113 (0800-0113), de Kindertelefoon (0800-0432) of bij gevaar 112.",
 ] as const;
 

@@ -193,7 +193,7 @@ export function AdminMessages() {
                     )}
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    Alleen dit lid ziet je antwoord, en krijgt er een melding van.
+                    Alleen dit lid ziet je antwoord en krijgt er een melding van.
                   </p>
                 </div>
               )}

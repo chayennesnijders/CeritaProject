@@ -61,7 +61,7 @@ export const QUIZ: QuizQuestion[] = [
       {
         id: "a",
         emoji: "📇",
-        text: "Honderden contacten, en ik ken ze allemaal",
+        text: "Honderden contacten en ik ken ze allemaal",
         points: { netwerk: 2 },
       },
       {
@@ -173,14 +173,14 @@ export const QUIZ_TYPES: Record<Trait, { emoji: string; name: string; text: stri
     netwerk: {
       emoji: "🐙",
       name: "De Netwerker",
-      text: "Jij kent overal wel iemand, en anders ken je iemand die iemand kent. Daar begint elke goede afspraak.",
+      text: "Jij kent overal wel iemand en anders ken je iemand die iemand kent. Daar begint elke goede afspraak.",
       tip: "Begin bij je eigen contacten en vraag steeds: ‘Ken jij nog iemand?’",
     },
     doorzetten: {
       emoji: "💪",
       name: "De Doorzetter",
-      text: "Een nee houdt jou niet tegen. Jij gaat gewoon door tot het lukt, en dat lukt dan ook.",
-      tip: "Zet een doel per week, bijvoorbeeld tien gesprekjes, en vier elke ja.",
+      text: "Een nee houdt jou niet tegen. Jij gaat gewoon door tot het lukt en dat lukt dan ook.",
+      tip: "Zet een doel per week, bijvoorbeeld tien gesprekjes en vier elke ja.",
     },
     plannen: {
       emoji: "📋",

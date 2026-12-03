@@ -114,7 +114,7 @@ export function TestForm({ role }: { role: TesterRole }) {
 
       <p className="rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
         Je gebruikt de app al een tijdje: vertel eerlijk wat je ervan vindt. Beantwoord alle vragen; kort mag. Je
-        antwoorden worden meteen bewaard, en de makers van de app lezen ze.
+        antwoorden worden meteen bewaard en de makers van de app lezen ze.
         {role === "ouder" && " Namen of gegevens van je kind zijn niet nodig."}
         {role === "leraar" && " Namen of gegevens van leerlingen zijn niet nodig."}
       </p>

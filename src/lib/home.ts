@@ -58,7 +58,7 @@ export const MOODS = [
     id: "verdrietig",
     emoji: "😢",
     label: "Verdrietig",
-    reply: "Wat naar dat je je verdrietig voelt. Je bent niet alleen, en je gevoel mag er zijn 🤍",
+    reply: "Wat naar dat je je verdrietig voelt. Je bent niet alleen en je gevoel mag er zijn 🤍",
     tips: [
       { emoji: "📖", label: "Lees verhalen van jongeren die het herkennen", to: "/ontdekken" },
       { emoji: "📔", label: "Schrijf het van je af in je dagboek", to: "/dagboek" },
@@ -110,7 +110,7 @@ export const AFFIRMATIONS = [
   "Je mag trots zijn op jezelf.",
   "Moeilijke dagen gaan ook weer voorbij.",
   "Jij verdient vriendelijkheid, ook van jezelf.",
-  "Er is maar één jij, en dat is mooi.",
+  "Er is maar één jij en dat is mooi.",
   "Je mag ruimte innemen.",
   "Huilen is niet zwak, het is menselijk.",
   "Iemand is blij dat jij er bent.",

@@ -162,7 +162,7 @@ function AuthPage() {
         if (error) throw error;
         if (data.user && !data.user.identities?.length) {
           setMode("in");
-          setError("Dit e-mailadres heeft al een account. Log hieronder in, of kies ‘Wachtwoord vergeten?’.");
+          setError("Dit e-mailadres heeft al een account. Log hieronder in of kies ‘Wachtwoord vergeten?’.");
           return;
         }
         setSent(true);
@@ -322,7 +322,7 @@ function AuthPage() {
                 {who === "klantenzoeker" && (
                   <p className="animate-in fade-in rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
                     Je maakt een account als klantenzoeker. Na het aanmelden vul je de code uit je mail in (als die nog
-                    niet is ingevuld). Je ziet dan je eigen portaal met tips, je resultaten en je vergoedingen, en niets
+                    niet is ingevuld). Je ziet dan je eigen portaal met tips, je resultaten en je vergoedingen en niets
                     van de jongeren in de app.
                   </p>
                 )}
@@ -337,7 +337,7 @@ function AuthPage() {
                   <p className="animate-in fade-in rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
                     Alleen als je in de app met jongeren gaat chatten en hun vragen beantwoordt, op uitnodiging van
                     CeritaProject. Wil je de lessen gebruiken? Kies dan "leraar, trainer of jongerenwerker". Vul hieronder
-                    je eigen gegevens in, met je echte geboortedatum, en laat de beheerder je @gebruikersnaam weten.
+                    je eigen gegevens in, met je echte geboortedatum en laat de beheerder je @gebruikersnaam weten.
                   </p>
                 )}
                 {who === "ouder" && (

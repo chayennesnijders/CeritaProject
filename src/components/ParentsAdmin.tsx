@@ -22,7 +22,7 @@ type Stats = {
 };
 
 const SIGNUP_TEXT =
-  "Ben je ouder of verzorger van een jongere? Op CeritaProject is er een eigen plek voor jou: elke dag een klein opdrachtje voor jezelf en een tip voor je kind, en handleidingen voor lastige gesprekken. Je ziet nooit iets van jongeren. Maak een account op app.ceritaproject.nl en kies ‘Ik ben ouder of verzorger’.";
+  "Ben je ouder of verzorger van een jongere? Op CeritaProject is er een eigen plek voor jou: elke dag een klein opdrachtje voor jezelf en een tip voor je kind en handleidingen voor lastige gesprekken. Je ziet nooit iets van jongeren. Maak een account op app.ceritaproject.nl en kies ‘Ik ben ouder of verzorger’.";
 
 /** Beheer → Ouderportaal: how the parents' environment is used (counts only), what's in it, and a preview. */
 export function ParentsAdmin() {

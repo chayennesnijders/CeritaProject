@@ -39,4 +39,4 @@ export const SENDER_NOTE: Record<ContactRisk, string> = {
 
 /** What a young receiver sees under such a message. */
 export const RECEIVER_NOTE =
-  "Let op: dit bericht vraagt om contactgegevens, foto's, een afspraak of geheimhouding. Je hoeft daar nooit op in te gaan. Voelt het niet goed? Blokkeer of meld, en praat erover met iemand die je vertrouwt.";
+  "Let op: dit bericht vraagt om contactgegevens, foto's, een afspraak of geheimhouding. Je hoeft daar nooit op in te gaan. Voelt het niet goed? Blokkeer of meld en praat erover met iemand die je vertrouwt.";

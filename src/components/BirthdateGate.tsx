@@ -211,7 +211,7 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
             </p>
             <p className="rounded-2xl bg-muted p-3">
               <b>Ben je zelf tussen de 13 en 27 jaar en ook ouder?</b> Ga dan terug en vul je geboortedatum in. Je komt
-              in de groepen van je leeftijd, en kunt daarna bij je profiel de ouderhoek aanzetten.
+              in de groepen van je leeftijd en kunt daarna bij je profiel de ouderhoek aanzetten.
             </p>
           </div>
           <Button disabled={busy} onClick={becomeParent} className="h-12 w-64 rounded-full">
@@ -238,7 +238,7 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
         <>
           <h1 className="text-2xl">Wanneer ben je jarig? 🎂</h1>
           <p className="text-sm text-muted-foreground">
-            We vragen je geboortedatum zodat je in de groep komt met leeftijdsgenoten, en alleen
+            We vragen je geboortedatum zodat je in de groep komt met leeftijdsgenoten en alleen
             verhalen ziet die bij jouw leeftijd passen. Andere leden zien hem niet.
           </p>
           <Input

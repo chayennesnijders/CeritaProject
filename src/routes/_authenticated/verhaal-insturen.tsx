@@ -37,7 +37,7 @@ const QUESTIONS = [
   ["Hoe voelde je je toen?", "Welke gedachten of gevoelens had je?"],
   ["Wat vond je het moeilijkst?", "Wat begrepen anderen misschien niet?"],
   ["Wat had je op dat moment nodig?", "Wat had iemand voor je kunnen doen of zeggen?"],
-  ["Hoe gaat het nu met je?", "Is er iets veranderd, of worstel je er nog steeds mee?"],
+  ["Hoe gaat het nu met je?", "Is er iets veranderd of worstel je er nog steeds mee?"],
   [
     "Wat zou je zeggen tegen iemand die hetzelfde meemaakt?",
     "Misschien help je iemand zich minder alleen te voelen.",
@@ -120,7 +120,7 @@ function SubmitStoryPage() {
         </h2>
         <p className="mt-3 leading-relaxed">
           Soms lucht het op om je verhaal op te schrijven. Misschien herken je jezelf in de
-          ervaringen van anderen, of help je iemand anders zich minder alleen te voelen. Deel alleen
+          ervaringen van anderen of help je iemand anders zich minder alleen te voelen. Deel alleen
           wat voor jou goed voelt. Je hoeft geen perfecte schrijver te zijn.
         </p>
       </section>

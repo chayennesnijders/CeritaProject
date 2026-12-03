@@ -37,8 +37,8 @@ export const SITE_NAV = [
  */
 export const ABOUT_STORY = [
   "CeritaProject begon met één idee: geen jongere hoeft zich alleen te voelen met wat er in zijn of haar hoofd gebeurt.",
-  "Echte verhalen helpen daarbij. Als je leest dat een leeftijdsgenoot hetzelfde meemaakt, voel je je minder alleen, en durf je er misschien zelf ook over te praten.",
-  "Daarom bouwen we een plek waar jongeren veilig verhalen lezen en delen, steun vinden bij elkaar en bij coaches, en goed voor zichzelf leren zorgen. Samen met jongeren, ouders, scholen en organisaties.",
+  "Echte verhalen helpen daarbij. Als je leest dat een leeftijdsgenoot hetzelfde meemaakt, voel je je minder alleen en durf je er misschien zelf ook over te praten.",
+  "Daarom bouwen we een plek waar jongeren veilig verhalen lezen en delen, steun vinden bij elkaar en bij coaches en goed voor zichzelf leren zorgen. Samen met jongeren, ouders, scholen en organisaties.",
 ];
 
 /** Login links that open the right sign-up option straight away. */

@@ -77,7 +77,7 @@ export function OutsidePhotos() {
       {failed.length > 0 && (
         <p className="text-xs text-destructive">
           Niet gelukt bij: {failed.join(", ")}. Staat de WordPress-site nog aan? Probeer het later
-          nog eens, of zet de foto opnieuw bij het verhaal.
+          nog eens of zet de foto opnieuw bij het verhaal.
         </p>
       )}
     </section>

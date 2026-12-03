@@ -42,7 +42,7 @@ export function LessonsAdmin() {
       <p className="rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
         Leraren met een account zien in de app alleen de lessen voor hun groep(en). Zonder account staan ze op{" "}
         <b>app.ceritaproject.nl/lessen</b>. Gratis lessen kan iedereen downloaden; de rest alleen met een schoolcode. Maak
-        per groep een eigen les, en kies bij "Voor wie" de juiste groep.
+        per groep een eigen les en kies bij "Voor wie" de juiste groep.
       </p>
       <Lessons lessons={data.lessons} files={data.files} downloads={data.downloads} />
       <Licenses licenses={data.licenses} downloads={data.downloads} />
@@ -248,7 +248,7 @@ function LessonEditor({ lesson, files }: { lesson: Lesson; files: LessonFile[] }
 
       <div className="space-y-2 rounded-2xl bg-muted p-3">
         <p className="font-semibold">Bestanden</p>
-        {files.length === 0 && <p className="text-xs text-muted-foreground">Nog geen bestanden. Download de dia's als PowerPoint of PDF en de handleiding als PDF, en voeg ze hier toe.</p>}
+        {files.length === 0 && <p className="text-xs text-muted-foreground">Nog geen bestanden. Download de dia's als PowerPoint of PDF en de handleiding als PDF en voeg ze hier toe.</p>}
         {files.map((f) => (
           <div key={f.id} className="flex items-center gap-2 rounded-xl bg-card px-3 py-2">
             <span className="min-w-0 flex-1 truncate">{f.label}</span>

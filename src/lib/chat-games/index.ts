@@ -41,7 +41,7 @@ export const CHAT_GAMES = {
   dammen: {
     emoji: "⚫",
     name: "Dammen",
-    how: "Schuif schuin vooruit. Slaan is verplicht, ook achteruit, en je moet de meeste stukken slaan. Op de overkant word je een dam.",
+    how: "Schuif schuin vooruit. Slaan is verplicht, ook achteruit en je moet de meeste stukken slaan. Op de overkant word je een dam.",
     start: damStart,
   },
   boterkaaseieren: {

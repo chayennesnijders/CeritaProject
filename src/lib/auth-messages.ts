@@ -3,9 +3,9 @@ export function friendlyAuthError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("invalid login credentials")) return "Je e-mail of wachtwoord klopt niet. Kijk of er geen typfout in zit.";
   if (m.includes("email not confirmed"))
-    return "Je e-mail is nog niet bevestigd. Klik op de link in de mail, of vraag hieronder een nieuwe aan.";
+    return "Je e-mail is nog niet bevestigd. Klik op de link in de mail of vraag hieronder een nieuwe aan.";
   if (m.includes("already registered") || m.includes("already been registered"))
-    return "Dit e-mailadres heeft al een account. Log in, of kies ‘Wachtwoord vergeten?’.";
+    return "Dit e-mailadres heeft al een account. Log in of kies ‘Wachtwoord vergeten?’.";
   if (m.includes("password should be at least") || m.includes("weak password"))
     return "Kies een langer of sterker wachtwoord (minimaal 8 tekens).";
   if (m.includes("rate limit") || m.includes("too many") || m.includes("security purposes"))

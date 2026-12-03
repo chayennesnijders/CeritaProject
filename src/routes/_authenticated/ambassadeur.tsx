@@ -354,7 +354,7 @@ function AmbassadorPage() {
           <section className="space-y-2 rounded-3xl bg-card p-5 shadow-soft">
             <h2 className="text-lg">🤝 Ken jij nog een ambassadeur?</h2>
             <p className="text-sm text-muted-foreground">
-              Iemand van 18 tot 27 die ook mee wil doen? Laat diegene een account maken via jouw link, of je code{" "}
+              Iemand van 18 tot 27 die ook mee wil doen? Laat diegene een account maken via jouw link of je code{" "}
               <b className="font-mono text-foreground">{stats.code}</b> doorgeven aan ons. Doet diegene mee, dan krijg je 3 punten,
               en 2 extra zodra diegene de eerste aanmelding binnen heeft.
             </p>
@@ -410,7 +410,7 @@ function AmbassadorPage() {
         <h2 className="text-lg">👑 Hall of Fame</h2>
         <p className="text-sm text-muted-foreground">
           Haal je {HALL_OF_FAME_MIN} punten, dan word je Legend. Wil je dan met je naam en profielfoto in de Cerita Hall of Fame
-          staan? Dat kies jij, en je kunt het altijd weer uitzetten.
+          staan? Dat kies jij en je kunt het altijd weer uitzetten.
         </p>
         <label className="flex items-center gap-3 rounded-2xl bg-muted p-3 text-sm font-semibold">
           <span className="flex-1">Zet mij in de Hall of Fame</span>

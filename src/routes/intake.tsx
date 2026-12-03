@@ -72,7 +72,7 @@ function IntakePage() {
         </p>
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Intake voor scholen en organisaties</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
-          Vijf korte vragen, een advies dat bij u past, en u kiest zelf hoe we contact opnemen. Geen
+          Vijf korte vragen, een advies dat bij u past en u kiest zelf hoe we contact opnemen. Geen
           verkooppraatje: u beslist zelf of en wanneer u een gesprek wilt.
         </p>
       </section>

@@ -205,7 +205,7 @@ function InboxPage() {
           <div className="flex flex-col items-center gap-2 rounded-3xl bg-card p-6 text-center shadow-soft">
             <img src="/riti/blij.webp" alt="" className="size-24 object-contain" />
             <p className="font-semibold">Nog geen gesprekken</p>
-            <p className="text-sm text-muted-foreground">Zoek iemand die hetzelfde leuk vindt als jij, of zeg hoi in een groep.</p>
+            <p className="text-sm text-muted-foreground">Zoek iemand die hetzelfde leuk vindt als jij of zeg hoi in een groep.</p>
             <div className="mt-1 flex flex-wrap justify-center gap-2">
               <Link to="/buddy" className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">🤝 Buddy zoeken</Link>
               <Link to="/community" className="rounded-full bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground">💬 Naar de groepen</Link>

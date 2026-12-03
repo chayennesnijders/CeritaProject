@@ -78,7 +78,7 @@ export function ChildAgePicker({
         })}
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Meer kinderen? Kies meerdere. We vragen geen naam of geboortedatum, en alleen jij ziet wat je kiest.
+        Meer kinderen? Kies meerdere. We vragen geen naam of geboortedatum en alleen jij ziet wat je kiest.
       </p>
       <button
         onClick={() => void save()}

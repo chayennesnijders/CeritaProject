@@ -85,7 +85,7 @@ function QuestionsPage() {
       <div>
         <h1 className="text-3xl">🎓 Coaches</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Je kunt altijd terecht bij een coach. Chat met een coach, of stel hieronder anoniem een
+          Je kunt altijd terecht bij een coach. Chat met een coach of stel hieronder anoniem een
           vraag: dan ziet niemand van wie hij komt, ook de coach niet.
         </p>
       </div>

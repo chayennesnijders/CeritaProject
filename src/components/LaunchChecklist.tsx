@@ -142,7 +142,7 @@ function TestEmail() {
     <section className="space-y-2 rounded-3xl bg-card p-4 shadow-soft">
       <h2 className="text-lg">📧 Mails testen</h2>
       <p className="text-xs text-muted-foreground">
-        Stuurt een testmail naar je eigen e-mailadres, of naar het adres dat je hieronder invult.
+        Stuurt een testmail naar je eigen e-mailadres of naar het adres dat je hieronder invult.
         Lukt het niet, dan zie je hier waarom.
       </p>
       <input

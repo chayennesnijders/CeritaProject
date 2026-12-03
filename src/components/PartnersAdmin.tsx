@@ -619,7 +619,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
   async function save() {
     const a = appt.trim() === "" ? null : Number(appt.replace(",", "."));
     if (a != null && (!Number.isFinite(a) || a < 0)) {
-      toast.error("Vul een geldig bedrag in voor een gesprek, of laat het leeg.");
+      toast.error("Vul een geldig bedrag in voor een gesprek of laat het leeg.");
       return;
     }
     const group = f.whatsapp_group.trim();

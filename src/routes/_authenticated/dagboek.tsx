@@ -349,7 +349,7 @@ function MicButton({ onText }: { onText: (t: string) => void }) {
       const file = await rec.stop();
       const t = await transcribeAudio(file);
       if (t.trim()) onText(t.trim());
-      else toast.error("Ik kon niets verstaan. Spreek iets langer en duidelijk in, en probeer het opnieuw.");
+      else toast.error("Ik kon niets verstaan. Spreek iets langer en duidelijk in en probeer het opnieuw.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Omzetten mislukt");
     } finally {

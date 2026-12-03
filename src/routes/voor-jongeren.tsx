@@ -42,7 +42,7 @@ function ForYoungPeople() {
           <SiteCard
             emoji="✍️"
             title="Je eigen verhaal delen"
-            text="Als je wilt, en anoniem als je dat fijner vindt."
+            text="Als je wilt en anoniem als je dat fijner vindt."
           />
           <SiteCard
             emoji="💬"
@@ -74,7 +74,7 @@ function ForYoungPeople() {
             Een privéchat begint pas als jij een verzoek accepteert. Je kunt iemand altijd blokkeren
             of melden.
           </li>
-          <li>Gemene woorden worden automatisch verborgen, en beheerders lezen elke melding.</li>
+          <li>Gemene woorden worden automatisch verborgen en beheerders lezen elke melding.</li>
           <li>
             Vraagt iemand om je nummer, foto's of een afspraak? Dan krijg je een waarschuwing.
           </li>

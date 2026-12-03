@@ -27,7 +27,7 @@ function ConfirmPage() {
   if (!link)
     return (
       <Shell title="Deze link klopt niet">
-        <p className="text-sm text-muted-foreground">Open de link nog een keer vanuit de mail, of log gewoon in.</p>
+        <p className="text-sm text-muted-foreground">Open de link nog een keer vanuit de mail of log gewoon in.</p>
         <Link to="/auth" className="inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">
           Naar inloggen
         </Link>

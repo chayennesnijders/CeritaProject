@@ -58,7 +58,7 @@ function ContactUsPage() {
     });
     setBusy(false);
     if (err)
-      setError(`Versturen lukte niet. Probeer het later opnieuw, of mail naar ${ORG.email}.`);
+      setError(`Versturen lukte niet. Probeer het later opnieuw of mail naar ${ORG.email}.`);
     else setSent(true);
   }
 
@@ -83,7 +83,7 @@ function ContactUsPage() {
 
       {sent ? (
         <p className="mt-4 rounded-3xl bg-card p-5 text-sm shadow-soft">
-          ✅ Verstuurd. Geen antwoord binnen een paar dagen? Kijk ook even in je spam-map, of mail
+          ✅ Verstuurd. Geen antwoord binnen een paar dagen? Kijk ook even in je spam-map of mail
           naar{" "}
           <a href={`mailto:${ORG.email}`} className="text-primary underline">
             {ORG.email}

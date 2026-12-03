@@ -19,7 +19,7 @@ export const WEEKLY_TIPS = [
   "Durf je niks te zeggen? Tik op '🤍 Snel reageren' onder een bericht. Dat is al genoeg.",
   "Krijg je te veel meldingen? Demp een groep of stel stille uren in bij je profiel.",
   "Je herkent beheerders aan het schildje 🛡️ en coaches aan het petje 🎓.",
-  "Even te veel? Doe een rustmoment met Riti, of schrijf het van je af in je dagboek.",
+  "Even te veel? Doe een rustmoment met Riti of schrijf het van je af in je dagboek.",
 ] as const;
 
 /** The extra tip for a week (the Monday's date, YYYY-MM-DD). */

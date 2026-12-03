@@ -32,7 +32,7 @@ function PartnerPage() {
       <SiteHero
         emoji="💼"
         title="Verdien vanuit huis, in je eigen tijd"
-        text="Zoek klanten voor CeritaProject en CeritaStudio. Jij regelt de kennismaking, wij doen het gesprek, en jij verdient commissie. Benieuwd wat voor klantenzoeker jij bent?"
+        text="Zoek klanten voor CeritaProject en CeritaStudio. Jij regelt de kennismaking, wij doen het gesprek en jij verdient commissie. Benieuwd wat voor klantenzoeker jij bent?"
         primary={{ label: "Doe de test 🎲", href: "#aanmelden" }}
         secondary={{ label: "Hoe werkt het?", href: "#hoe" }}
       />
@@ -50,7 +50,7 @@ function PartnerPage() {
               <p className="mt-3 rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
                 {b === "project"
                   ? "💶 Commissie op maandabonnementen en jaarabonnementen."
-                  : "💶 Commissie op deals, en op maandelijkse diensten zolang de klant blijft."}
+                  : "💶 Commissie op deals en op maandelijkse diensten zolang de klant blijft."}
               </p>
             </div>
           ))}
@@ -144,7 +144,7 @@ function SignUpFlow() {
         </p>
         <p className="mt-2 text-lg">
           Acht snelle vragen, geen goede of foute antwoorden. Daarna zie je welk type klantenzoeker
-          je bent, en meld je je meteen aan.
+          je bent en meld je je meteen aan.
         </p>
         <button
           onClick={() => setStage("quiz")}

@@ -81,7 +81,7 @@ function ArticlePage() {
       {k.kind === "verhaal" && SENSITIVE_CATEGORIES.has(article.category) && (
         <div className="mt-4 rounded-2xl bg-secondary p-4 text-sm text-secondary-foreground">
           💛 Dit is een echt verhaal van een jongere en het kan over moeilijke dingen gaan. Lees in je eigen tempo en stop wanneer je wilt.
-          Raakt het je? Praat erover met iemand die je vertrouwt, of bel gratis de Kindertelefoon (0800-0432) of 113 (0800-0113).
+          Raakt het je? Praat erover met iemand die je vertrouwt of bel gratis de Kindertelefoon (0800-0432) of 113 (0800-0113).
         </div>
       )}
       <div className="mt-4 space-y-4 text-[15px] leading-relaxed">

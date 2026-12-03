@@ -26,7 +26,7 @@ export const WAITLIST_PERKS: Record<WaitlistKind, { emoji: string; text: string 
   jongere: [
     { emoji: "📖", text: "Lees echte verhalen van jongeren die hetzelfde meemaken" },
     { emoji: "💬", text: "Klets veilig met leeftijdsgenoten, in groepen per leeftijd" },
-    { emoji: "🎓", text: "Praat met een coach, of stel anoniem een vraag" },
+    { emoji: "🎓", text: "Praat met een coach of stel anoniem een vraag" },
     { emoji: "🌱", text: "Je eigen dagboek, stemmingen en een diertje om voor te zorgen" },
   ],
   ouder: [
@@ -59,7 +59,7 @@ export function waitlistProblem(f: WaitlistForm): string | null {
   if (f.age < MIN_AGE) return "De app is vanaf 13 jaar. Kom terug als je 13 bent! 💛";
   if (!f.store) return "Kies wat voor telefoon je hebt.";
   if (f.age < PARENT_AGE && !f.parentOk)
-    return "Vraag even aan je ouder of verzorger of het goed is, en vink het aan.";
+    return "Vraag even aan je ouder of verzorger of het goed is en vink het aan.";
   if (!f.privacyOk) return "Vink aan dat je het goed vindt dat we je een mail sturen.";
   return null;
 }

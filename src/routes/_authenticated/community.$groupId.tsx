@@ -318,7 +318,7 @@ function GroupPage() {
   const keepFromBottom = useRef<number | null>(null);
   const posts = [...(data?.posts ?? [])].reverse();
 
-  // Nieuw bericht? Blijf onderaan als je daar al stond, of als het bericht van jou is.
+  // Nieuw bericht? Blijf onderaan als je daar al stond of als het bericht van jou is.
   useEffect(() => {
     const n = posts.length;
     const first = seenPosts.current === 0;

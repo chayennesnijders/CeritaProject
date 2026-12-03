@@ -145,7 +145,7 @@ function PartnerPortal() {
             <h2 className="text-lg">Mijn klanten</h2>
             {data.leads.length === 0 && (
               <p className="rounded-3xl bg-card p-4 text-sm text-muted-foreground shadow-soft">
-                Nog niemand doorgegeven. Kijk bij Samen voor tips, en geef je eerste klant door bij
+                Nog niemand doorgegeven. Kijk bij Samen voor tips en geef je eerste klant door bij
                 Doorgeven.
               </p>
             )}
@@ -503,7 +503,7 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
           className="mt-1 size-5 shrink-0"
         />
         <span>
-          Mijn contactpersoon weet dat {BRANDS[brand].name} contact opneemt, en vindt dat goed. *
+          Mijn contactpersoon weet dat {BRANDS[brand].name} contact opneemt en vindt dat goed. *
         </span>
       </label>
       {error && (

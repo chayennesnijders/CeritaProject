@@ -42,7 +42,7 @@ export const HELP_LINES = [
   },
   {
     name: "Veilig Thuis",
-    what: "Geweld of mishandeling thuis, of zorgen daarover",
+    what: "Geweld of mishandeling thuis of zorgen daarover",
     phone: "0800-2000",
     href: "https://veiligthuis.nl",
   },
@@ -66,7 +66,7 @@ export const PRIVACY: LegalPage = {
       title: "Wie zijn wij?",
       text: [
         `${ORG.name}${kvk} is verantwoordelijk voor je gegevens.`,
-        `We hebben geen bezoekadres: we zijn er online. Vragen over je privacy? Mail naar ${ORG.email}, gebruik het contactformulier onderaan deze pagina, of stuur in de app een bericht aan de beheerders.`,
+        `We hebben geen bezoekadres: we zijn er online. Vragen over je privacy? Mail naar ${ORG.email}, gebruik het contactformulier onderaan deze pagina of stuur in de app een bericht aan de beheerders.`,
       ],
     },
     {
@@ -79,8 +79,8 @@ export const PRIVACY: LegalPage = {
         "Je dagboek: tekst, foto's en spraakberichten. Je dagboek is alleen voor jou.",
         "Je gesprekken met CeritaBuddy, de AI-gesprekspartner. Die zijn alleen voor jou en verdwijnen vanzelf als je er 90 dagen niets in doet. Je kunt ze ook zelf verwijderen.",
         "Je diertje, je to-do lijstjes en je dagopdrachten.",
-        "Verhalen die je instuurt, met de naam en het e-mailadres die je zelf invult, en of we het mogen publiceren.",
-        "Berichten die je aan de beheerders stuurt, en meldingen die je doet.",
+        "Verhalen die je instuurt, met de naam en het e-mailadres die je zelf invult en of we het mogen publiceren.",
+        "Berichten die je aan de beheerders stuurt en meldingen die je doet.",
         "Bij een bestelling: je naam en adres om het te kunnen versturen. Betalen gaat via Stripe: wij zien je bankgegevens niet.",
         "Welke verhalen je hebt gelezen, bewaard of een hartje hebt gegeven (anderen zien alleen het aantal, niet van wie).",
         "Als je pushmeldingen aanzet: een code van je telefoon, zodat we je een melding kunnen sturen.",
@@ -101,7 +101,7 @@ export const PRIVACY: LegalPage = {
       bullets: [
         "Om de app te laten werken: inloggen, je profiel, groepen, chatten, je dagboek en je diertje.",
         "Om iedereen veilig te houden: de huisregels bewaken, meldingen afhandelen en hulp bieden als het niet goed met iemand gaat.",
-        "Met jouw toestemming: een ingestuurd verhaal publiceren, pushmeldingen sturen, of een spraakbericht in je dagboek omzetten naar tekst als jij daarop tikt.",
+        "Met jouw toestemming: een ingestuurd verhaal publiceren, pushmeldingen sturen of een spraakbericht in je dagboek omzetten naar tekst als jij daarop tikt.",
         "Omdat de wet het zegt: gegevens van bestellingen bewaren we 7 jaar voor de belastingdienst.",
       ],
     },
@@ -129,7 +129,7 @@ export const PRIVACY: LegalPage = {
         "Google Firebase: pushmeldingen op je telefoon.",
         "Resend: e-mails om je account te bevestigen of je wachtwoord te herstellen.",
         "Anthropic (Verenigde Staten): de antwoorden en de veiligheidscheck van CeritaBuddy als jij daarmee praat. We sturen alleen je berichten en je leeftijdsgroep mee, niet je naam of geboortedatum. Anthropic gebruikt deze gegevens niet om zijn eigen AI te trainen en verwijdert ze standaard binnen 30 dagen.",
-        "OpenAI (Verenigde Staten): spraak omzetten naar tekst in je dagboek, alleen als jij daarop tikt, en beheerders helpen om een melding snel te begrijpen. OpenAI gebruikt deze gegevens niet om zijn eigen AI te trainen.",
+        "OpenAI (Verenigde Staten): spraak omzetten naar tekst in je dagboek, alleen als jij daarop tikt en beheerders helpen om een melding snel te begrijpen. OpenAI gebruikt deze gegevens niet om zijn eigen AI te trainen.",
         "Spotify, YouTube en Apple Music: de muziekspelers bij Ontdekken → Muziek. Die laden pas als jij op Luisteren tikt; die dienst kan dan cookies plaatsen. YouTube gebruiken we in de privacyvriendelijke stand.",
       ],
     },
@@ -151,9 +151,9 @@ export const PRIVACY: LegalPage = {
     {
       title: "Ambassadeurs (18+)",
       text: [
-        "Ben je ambassadeur? Dan bewaren we ook je eigen code voor je link, je punten, of je akkoord ging met de afspraken, en wat je instuurt voor een challenge: een link naar je post of een foto. Foto's staan in een afgeschermde opslag: alleen jij en de beheerders kunnen ze zien.",
+        "Ben je ambassadeur? Dan bewaren we ook je eigen code voor je link, je punten of je akkoord ging met de afspraken en wat je instuurt voor een challenge: een link naar je post of een foto. Foto's staan in een afgeschermde opslag: alleen jij en de beheerders kunnen ze zien.",
         "Je ziet alleen aantallen: hoeveel mensen zich via jouw link aanmeldden, hoeveel daarvan een week actief waren en hoeveel nieuwe ambassadeurs via jou kwamen. Je ziet nooit wie dat zijn.",
-        "In de Hall of Fame sta je alleen als je dat zelf aanzet, en dan alleen met je naam, profielfoto, sinds wanneer je ambassadeur bent en je punten. Je kunt het altijd weer uitzetten.",
+        "In de Hall of Fame sta je alleen als je dat zelf aanzet en dan alleen met je naam, profielfoto, sinds wanneer je ambassadeur bent en je punten. Je kunt het altijd weer uitzetten.",
       ],
     },
     {
@@ -171,14 +171,14 @@ export const PRIVACY: LegalPage = {
     {
       title: "Intake voor scholen en organisaties",
       text: [
-        "Doet u de intake op onze website? Dan bewaren we de naam van uw school of organisatie, de plaats, uw naam, functie, e-mailadres, eventueel uw telefoonnummer, hoe u bericht wilt krijgen, en uw antwoorden. Alleen de beheerders van CeritaProject zien dit. We gebruiken het alleen om contact met u op te nemen over de intake. Kwam u via de link van een klantenzoeker, dan ziet die klantenzoeker ook de naam van de organisatie en uw contactgegevens, om de samenwerking te volgen.",
+        "Doet u de intake op onze website? Dan bewaren we de naam van uw school of organisatie, de plaats, uw naam, functie, e-mailadres, eventueel uw telefoonnummer, hoe u bericht wilt krijgen en uw antwoorden. Alleen de beheerders van CeritaProject zien dit. We gebruiken het alleen om contact met u op te nemen over de intake. Kwam u via de link van een klantenzoeker, dan ziet die klantenzoeker ook de naam van de organisatie en uw contactgegevens, om de samenwerking te volgen.",
       ],
     },
     {
       title: "Klantenzoekers (18+)",
       text: [
         "Meld je je aan als klantenzoeker? Dan bewaren we je naam, e-mailadres, wat je in het formulier invult (telefoonnummer, woonplaats, voor welk merk je wilt werken en wat je nog kwijt wilt) en je antwoorden en uitslag van de test. Alleen de beheerders van CeritaProject lezen je aanmelding. We gebruiken die alleen om te kijken of het past en om contact met je op te nemen. Wijzen we je aanmelding af, dan kun je ons altijd vragen je gegevens te verwijderen.",
-        "Ben je klantenzoeker? Dan bewaren we ook de klanten die je doorgeeft voor CeritaProject of CeritaStudio, met de naam en zakelijke contactgegevens van je contactpersoon, en wat je ermee verdient. Doe je mee in de WhatsApp-groep, dan zien de andere leden daar je telefoonnummer; die groep loopt via WhatsApp, niet via de app. Jij en de beheerders zien die gegevens, verder niemand. We nemen alleen contact op met contactpersonen die ervan weten. Een contactpersoon kan ons altijd vragen zijn of haar gegevens te verwijderen.",
+        "Ben je klantenzoeker? Dan bewaren we ook de klanten die je doorgeeft voor CeritaProject of CeritaStudio, met de naam en zakelijke contactgegevens van je contactpersoon en wat je ermee verdient. Doe je mee in de WhatsApp-groep, dan zien de andere leden daar je telefoonnummer; die groep loopt via WhatsApp, niet via de app. Jij en de beheerders zien die gegevens, verder niemand. We nemen alleen contact op met contactpersonen die ervan weten. Een contactpersoon kan ons altijd vragen zijn of haar gegevens te verwijderen.",
         "Een klantenzoeker-account heeft geen geboortedatum en ziet niets van de jongeren in de app.",
       ],
     },
@@ -243,7 +243,7 @@ export const ACCOUNT_DELETION: LegalPage = {
         "Je foto's, spraakberichten en bestanden",
         "Je anonieme vragen en je meldingen",
         "Als ambassadeur: je code, je punten, je inzendingen en de foto's die je instuurde",
-        "Via welke link je bent gekomen, en op welke dagen je de app opende",
+        "Via welke link je bent gekomen en op welke dagen je de app opende",
         "Je antwoorden op de testvragen, als je tester was",
       ],
     },
@@ -286,7 +286,7 @@ export const HOUSE_RULES: LegalPage = {
       bullets: [
         "Seksuele berichten of foto's.",
         "Geweld, bedreigingen of haat.",
-        "Uitleg over hoe je jezelf pijn doet, of iemand anders daartoe aanmoedigen.",
+        "Uitleg over hoe je jezelf pijn doet of iemand anders daartoe aanmoedigen.",
         "Drugs of alcohol aanprijzen.",
         "Reclame, spam of nepaccounts.",
         "Berichten of foto's van anderen delen zonder dat ze het goed vinden.",
@@ -387,7 +387,7 @@ export const PARENTS: LegalPage = {
     {
       title: "Een eigen omgeving voor ouders",
       text: [
-        "Ook als ouder of verzorger kunt u een account maken op app.ceritaproject.nl. Kies bij het aanmelden voor ‘Ik ben ouder of verzorger’. U krijgt dan elke dag een klein opdrachtje voor uzelf, een tip om uw kind te laten merken dat u er bent, en u kunt uw eigen stemming bijhouden.",
+        "Ook als ouder of verzorger kunt u een account maken op app.ceritaproject.nl. Kies bij het aanmelden voor ‘Ik ben ouder of verzorger’. U krijgt dan elke dag een klein opdrachtje voor uzelf, een tip om uw kind te laten merken dat u er bent en u kunt uw eigen stemming bijhouden.",
         "Ouders zien niets van de groepen, chats of gegevens van jongeren, ook niet van hun eigen kind. Zo blijft de app voor jongeren een veilige plek.",
       ],
     },
@@ -396,10 +396,10 @@ export const PARENTS: LegalPage = {
       bullets: [
         "Leeftijdsgroepen: jongeren van 13–15 zien alleen leeftijdsgenoten. Ze komen niet in contact met volwassen leden.",
         "Verhalen over heel zware onderwerpen zijn pas te zien vanaf 16 jaar.",
-        "Privéchatten kan alleen na een verzoek dat de ander accepteert, en je kunt iemand blokkeren.",
+        "Privéchatten kan alleen na een verzoek dat de ander accepteert en je kunt iemand blokkeren.",
         "Beheerders lezen meldingen en kunnen berichten verbergen, waarschuwen of iemand uit de app halen.",
         "Zorgsignalen: schrijft een jongere over zelfmoord of zichzelf pijn doen, dan krijgt hij of zij meteen hulpnummers te zien en ziet een beheerder het bericht.",
-        "Geen advertenties, en we verkopen geen gegevens.",
+        "Geen advertenties en we verkopen geen gegevens.",
       ],
     },
     {
@@ -459,7 +459,7 @@ export const ORGANISATIONS: LegalPage = {
         "Aparte leeftijdsgroepen (13–15, 16–25, 26–27): jonge leden komen niet in contact met volwassenen.",
         "Zware verhalen alleen vanaf 16 jaar.",
         "Moderatie door beheerders, met meldknop, waarschuwingen en time-outs.",
-        "Zorgsignalen: woorden over zelfmoord of zelfbeschadiging worden direct zichtbaar voor een beheerder, en de jongere krijgt hulpnummers te zien.",
+        "Zorgsignalen: woorden over zelfmoord of zelfbeschadiging worden direct zichtbaar voor een beheerder en de jongere krijgt hulpnummers te zien.",
         "Doorverwijzing naar 113, de Kindertelefoon en Veilig Thuis.",
       ],
     },
@@ -467,7 +467,7 @@ export const ORGANISATIONS: LegalPage = {
       title: "Privacy",
       bullets: [
         "Gegevens worden alleen gebruikt om de app te laten werken. Geen advertenties, geen verkoop van gegevens.",
-        "Partners krijgen alleen anonieme cijfers, en groepjes kleiner dan 5 laten we niet zien.",
+        "Partners krijgen alleen anonieme cijfers en groepjes kleiner dan 5 laten we niet zien.",
         "Het dagboek is privé, ook voor beheerders.",
       ],
     },
@@ -482,7 +482,7 @@ export const ORGANISATIONS: LegalPage = {
     {
       title: "Contact",
       text: [
-        `${ORG.name}${kvk}. Mail ons op ${ORG.email}, of stuur een bericht via het formulier hieronder.`,
+        `${ORG.name}${kvk}. Mail ons op ${ORG.email} of stuur een bericht via het formulier hieronder.`,
       ],
     },
   ],

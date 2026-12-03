@@ -168,7 +168,7 @@ function SafetyPlanPage() {
         </Button>
       )}
       <p className="text-center text-xs text-muted-foreground">
-        Tip: vul je plan samen in met iemand die je vertrouwt, of met je hulpverlener.
+        Tip: vul je plan samen in met iemand die je vertrouwt of met je hulpverlener.
       </p>
       <Link to="/rust" className="block text-center text-sm text-primary underline">
         🫧 Nu even rustig ademen met Riti

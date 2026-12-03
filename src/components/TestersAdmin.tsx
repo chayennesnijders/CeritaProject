@@ -100,7 +100,7 @@ export function TestersAdmin() {
       <section className="space-y-2 rounded-3xl bg-card p-5 shadow-soft">
         <h3 className="font-semibold">📋 Alle antwoorden in één tekst</h3>
         <p className="text-xs text-muted-foreground">
-          Zonder namen: testers krijgen een nummer. Handig om rustig te lezen, of om te plakken in een gesprek met Claude
+          Zonder namen: testers krijgen een nummer. Handig om rustig te lezen of om te plakken in een gesprek met Claude
           om de app aan te passen. Ook eerder verstuurde testberichten komen erbij.
         </p>
         <button

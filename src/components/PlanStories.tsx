@@ -54,7 +54,7 @@ export function PlanStories() {
     <section className="space-y-3 rounded-3xl bg-secondary/40 p-4 shadow-soft">
       <h2 className="text-lg">📅 Klaar om in te plannen ({rows.list.length})</h2>
       <p className="text-xs text-muted-foreground">
-        Nagekeken verhalen die nog verborgen zijn. Kies een foto en een datum, en tik op Inplannen.
+        Nagekeken verhalen die nog verborgen zijn. Kies een foto en een datum en tik op Inplannen.
       </p>
       {rows.list.map((r, i) => (
         <PlanCard key={r.id} row={r} suggestedDay={days[i]!} />
