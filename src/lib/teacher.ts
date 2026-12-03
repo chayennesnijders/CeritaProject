@@ -7,7 +7,14 @@
 import { dayNumber } from "@/lib/parent";
 
 /** Pages a teacher may open (their diary is private, like everyone's). Everything else is for young people. */
-export const TEACHER_PAGES = ["/home", "/mijn-lessen", "/dagboek", "/profiel", "/testlijst", "/beheer"] as const;
+export const TEACHER_PAGES = [
+  "/home",
+  "/mijn-lessen",
+  "/dagboek",
+  "/profiel",
+  "/testlijst",
+  "/beheer",
+] as const;
 export const teacherMayOpen = (path: string) =>
   TEACHER_PAGES.some((p) => path === p || path.startsWith(`${p}/`));
 
@@ -30,12 +37,36 @@ export function levelOf(audience: string | null | undefined): LessonLevel | null
 }
 
 /** Only the lessons for the chosen groups; nothing chosen yet shows them all. */
-export function lessonsForLevels<T extends { audience: string | null }>(lessons: readonly T[], levels: readonly string[]): T[] {
+export function lessonsForLevels<T extends { audience: string | null }>(
+  lessons: readonly T[],
+  levels: readonly string[],
+): T[] {
   if (!levels.length) return [...lessons];
   return lessons.filter((l) => {
     const lv = levelOf(l.audience);
     return lv === null || levels.includes(lv);
   });
+}
+
+/**
+ * The public lessons page, tidy: one block per group (groep 7/8, klas 1–3, klas 4–6) in that order,
+ * with lessons for everyone last. Empty blocks are left out.
+ */
+export function lessonsByLevel<T extends { audience: string | null }>(lessons: readonly T[]) {
+  const blocks = [
+    ...LESSON_LEVELS.map((l) => ({
+      id: l.id as string,
+      label: l.label,
+      hint: l.hint as string,
+      lessons: [] as T[],
+    })),
+    { id: "alle", label: "Voor alle groepen", hint: "", lessons: [] as T[] },
+  ];
+  for (const lesson of lessons) {
+    const lv = levelOf(lesson.audience);
+    blocks.find((b) => b.id === (lv ?? "alle"))!.lessons.push(lesson);
+  }
+  return blocks.filter((b) => b.lessons.length > 0);
 }
 
 /** Lessons first: unlocked ones before locked ones, each in the order the admin set. */

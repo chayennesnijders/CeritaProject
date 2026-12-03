@@ -74,3 +74,19 @@ describe("teacher accounts", () => {
     expect(lessonsForLevels(l, ["klas13", "klas46"]).map((x) => x.id)).toEqual(["b", "c", "d"]);
   });
 });
+
+describe("lessonsByLevel", () => {
+  it("groups the public lessons per group, in school order, with general lessons last", async () => {
+    const { lessonsByLevel } = await import("./teacher");
+    const blocks = lessonsByLevel([
+      { audience: "Klas 1 t/m 3", t: "a" },
+      { audience: "Groep 7/8", t: "b" },
+      { audience: null, t: "c" },
+      { audience: "Klas 4 t/m 6", t: "d" },
+      { audience: "Groep 7/8", t: "e" },
+    ]);
+    expect(blocks.map((b) => b.id)).toEqual(["groep78", "klas13", "klas46", "alle"]);
+    expect(blocks[0]!.lessons.map((l) => l.t)).toEqual(["b", "e"]);
+    expect(lessonsByLevel([{ audience: "Klas 2", t: "x" }]).map((b) => b.id)).toEqual(["klas13"]);
+  });
+});

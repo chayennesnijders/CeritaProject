@@ -50,7 +50,7 @@ export function schoolLetter(to: string, from: string): string {
 /** What school may ask, with honest answers. */
 export const SCHOOL_QUESTIONS = [
   { q: "Wat is CeritaProject?", a: "Een project voor jongeren van 13 tot 27: mentorlessen over welzijn voor scholen en een veilige app waar jongeren met leeftijdsgenoten praten, in hun dagboek schrijven en echte verhalen lezen." },
-  { q: "Wat zit er in de lessen?", a: "Per les dia's, een handleiding voor de docent en werkbladen voor de klas. Er zijn lessen voor de onderbouw (klas 1 t/m 3) en de bovenbouw (klas 4 t/m 6)." },
+  { q: "Wat zit er in de lessen?", a: "Per les dia's, een handleiding voor de docent en werkbladen voor de klas. Er zijn lessen voor groep 7/8 van de basisschool, de onderbouw (klas 1 t/m 3) en de bovenbouw (klas 4 t/m 6)." },
   { q: "Is de app veilig?", a: "Jongeren praten alleen met hun eigen leeftijdsgroep (13–15, 16–25, 26–27). Gemene woorden worden weggefilterd, er zijn coaches en beheerders en de app waarschuwt als iemand om een telefoonnummer, adres of foto's vraagt." },
   { q: "Wat gebeurt er met gegevens van leerlingen?", a: "School geeft geen gegevens van leerlingen door. Docenten zien in de app nooit wat leerlingen schrijven. Alles staat in de privacyverklaring op app.ceritaproject.nl/privacy." },
   { q: "Wat kost het?", a: "Scholen werken met een schoollicentie. Wat dat voor jullie school betekent, horen jullie via app.ceritaproject.nl/lessen of contact-ons." },
