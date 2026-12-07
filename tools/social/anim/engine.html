@@ -4,6 +4,7 @@
   A video is a spec (window.SPEC) with keyframed actors, props and captions; window.render(t) draws frame t.
   Render with: node tools/social/anim/render.cjs SPECS.js OUT_DIR [id,id,...]
   Retention helpers: spec.instant (no fade-in), caption {hook, box, pop, fast}, props stamp and flash, cam key sh (shake).
+  spec.cta {text, t:[from,to]}: a pill above the bottom edge pointing to the post caption (e.g. the full story), pulsing every few seconds.
 -->
 <html><head><meta charset="utf-8">
 <style>
@@ -431,6 +432,21 @@ window.render = function (t) {
       }
       text(g, l, 540, y, size, "cap", c.box ? INK : (c.color || ink));
     });
+  }
+  // call to action pointing to the post caption: stays low but clear of the platforms' own buttons
+  if (spec.cta) {
+    const ct = spec.cta.t || [0, spec.dur];
+    const o = win(t, ct, 0.3);
+    if (o > 0) {
+      const str = spec.cta.text, size = spec.cta.size || 38;
+      const w = Math.min(980, str.length * size * 0.5 + 90), y = spec.cta.y || 1560;
+      const beat = (t - ct[0]) % 4;
+      const pulse = 1 + 0.06 * Math.max(0, Math.sin(Math.min(beat, 0.6) / 0.6 * Math.PI));
+      const g = el("g", { opacity: o, transform: `translate(540 ${y}) scale(${pulse})` }, root);
+      el("rect", { x: -w / 2 + 8, y: -size * 1.05 + 8, width: w, height: size * 1.9, rx: size * 0.95, fill: INK }, g);
+      el("rect", { x: -w / 2, y: -size * 1.05, width: w, height: size * 1.9, rx: size * 0.95, fill: "#FFFFFF", stroke: INK, "stroke-width": 6 }, g);
+      text(g, str, 0, size * 0.32, size, "lbl", INK);
+    }
   }
   if (spec.end) {
     const o = seg(t, spec.end.t, spec.end.t + 0.6);
