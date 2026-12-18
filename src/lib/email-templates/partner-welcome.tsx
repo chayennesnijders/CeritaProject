@@ -25,7 +25,7 @@ export const PartnerWelcomeEmail = ({ name, code, loginUrl, infoUrl, groupUrl }:
         <Heading style={h1}>Welkom als klantenzoeker, {name}!</Heading>
         <Text style={text}>
           Wat leuk dat je erbij komt! Je aanmelding is goedgekeurd. Vanaf nu kun je scholen en organisaties
-          doorgeven voor de lespakketten van CeritaProject en daarmee commissie verdienen. In je portaal vind je
+          doorgeven voor de lespakketten van CeritaStudio en daarmee commissie verdienen. In je portaal vind je
           je eigen code, je intakelink en al het verkoopmateriaal.
         </Text>
         <Text style={text}>

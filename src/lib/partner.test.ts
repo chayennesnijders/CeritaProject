@@ -116,12 +116,12 @@ describe("klantenzoekers", () => {
     expect(leadProblem(lead)).toBeNull();
     expect(leadProblem({ ...lead, brand: "studio", org_type: "mkb" })).toMatch(/lespakketten/);
     expect(leadProblem({ ...lead, brand: "iets" })).toMatch(/lespakketten/);
-    expect(leadProblem({ ...lead, consent: false })).toMatch(/CeritaProject contact opneemt/);
+    expect(leadProblem({ ...lead, consent: false })).toMatch(/CeritaStudio contact opneemt/);
     expect(leadProblem({ ...lead, contact_email: "", contact_phone: "" })).toMatch(
       /e-mailadres of telefoonnummer/,
     );
     expect(leadProblem({ ...lead, contact_email: "geen-mail" })).toMatch(/klopt niet/);
-    expect(brandName("studio")).toBe("CeritaStudio");
+    expect(brandName("project")).toBe("CeritaStudio");
     expect(dealLabel("jaar")).toBe("Licentie per jaar");
     expect(dealLabel(null)).toBeNull();
   });

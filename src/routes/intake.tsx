@@ -27,7 +27,7 @@ export const Route = createFileRoute("/intake")({
   },
   head: () => ({
     meta: [
-      { title: "Intake voor scholen en organisaties — CeritaProject" },
+      { title: "Intake — CeritaStudio" },
       {
         name: "description",
         content:

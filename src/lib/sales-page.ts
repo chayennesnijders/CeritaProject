@@ -1,17 +1,33 @@
 /**
- * The central sales page (/voor-organisaties): one page for the lesson packages with its own entrance
- * per audience. Each entrance is its own screen (?voor=…), so a visitor reads only what fits them.
+ * The central sales page (/voor-organisaties): one page for the lesson packages, sold as CeritaStudio,
+ * with its own entrance per audience. Each entrance is its own screen (?voor=…), so a visitor reads only what fits them.
  * Klantenzoekers share the page with their code (?code=…); the intake button then carries it along.
  * Never prices: those follow in the conversation.
  */
 import { normalizeRefCode, packagesFor, salesFaq, type Market } from "@/lib/partner";
 
-export type AudienceId = "scholen" | "jongerenwerk" | "professionals";
+/** The name and promise the lesson packages are sold under. The CeritaProject app is an optional extra. */
+export const SALES_BRAND = {
+  name: "CeritaStudio",
+  tagline: "Lessen die aansluiten bij de leefwereld van jongeren.",
+  intro:
+    "Actueel, interactief lesmateriaal voor professionals die jongeren begeleiden in hun persoonlijke, sociale en maatschappelijke ontwikkeling.",
+} as const;
+
+/**
+ * How many lessons are free to try (lessons.is_free). Keep this equal to the number of free lessons
+ * in Beheer → Lessen, because the page promises it.
+ */
+export const FREE_TRIAL_COUNT = 3;
+
+export type AudienceId = "scholen" | "jongerenwerk" | "professionals" | "jeugdzorg";
 
 export type Audience = {
   id: AudienceId;
   emoji: string;
   label: string;
+  /** The one line under the label on the start screen. */
+  focus: string;
   short: string;
   market: Market;
   title: string;
@@ -21,15 +37,29 @@ export type Audience = {
   note?: string;
 };
 
+/** The optional extra, the same for every audience. */
+const APP_EXTRA = {
+  emoji: "📱",
+  title: "Optioneel: de app voor jongeren",
+  text: "Het lesmateriaal werkt op zichzelf. Wilt u meer? De CeritaProject-app geeft jongeren een veilige plek, in hun eigen leeftijdsgroep. U ziet niets van wat ze schrijven.",
+};
+
+const STEPS = (who: string, start: string): [string, string][] => [
+  ["Gratis proberen", `Bekijk ${FREE_TRIAL_COUNT} gratis proeflessen, zonder aankoopverplichting.`],
+  ["Intake en voorstel", `Vijf korte vragen en een voorstel dat past bij het aantal ${who}. Per maand of per jaar.`],
+  ["Aan de slag", start],
+];
+
 export const AUDIENCES: Audience[] = [
   {
     id: "scholen",
     emoji: "🏫",
     label: "Scholen",
+    focus: "Mentorlessen en burgerschap",
     short: "Basisschool (groep 7/8), middelbare school, mbo, praktijkonderwijs en speciaal onderwijs",
     market: "onderwijs",
-    title: "Lessen voor het mentoruur",
-    text: "Kant-en-klare lessen over gevoelens, pesten, zelfvertrouwen en meer. Uw mentoren pakken ze zo op, zonder lang voorbereiden.",
+    title: "Lessen voor het mentoruur en burgerschap",
+    text: "Actuele, interactieve lessen die aansluiten bij wat jongeren nu bezighoudt. Uw mentoren pakken ze zo op, zonder lang voorbereiden.",
     gets: [
       {
         emoji: "🧑‍🏫",
@@ -41,80 +71,82 @@ export const AUDIENCES: Audience[] = [
         title: "Accounts voor mentoren",
         text: "Met één schoolcode maakt elke mentor een account en ziet de lessen voor zijn of haar klassen.",
       },
-      {
-        emoji: "📱",
-        title: "De app voor leerlingen",
-        text: "Een veilige plek met verhalen en coaches, in hun eigen leeftijdsgroep. Mentoren zien niets van wat leerlingen schrijven.",
-      },
+      APP_EXTRA,
     ],
-    steps: [
-      ["Intake", "Vijf korte vragen, met meteen een advies. U kiest zelf of we mailen, appen of bellen."],
-      ["Voorstel", "Een licentie die past bij het aantal mentoren. Per maand of per schooljaar."],
-      ["Aan de slag", "U krijgt een schoolcode. Mentoren maken een account en beginnen meteen."],
-    ],
-    note: "De app is voor jongeren vanaf 13 jaar. Basisscholen (groep 7/8) krijgen alleen de lessen.",
+    steps: STEPS("mentoren", "U krijgt een schoolcode. Mentoren maken een account en beginnen meteen."),
+    note: "De app is voor jongeren vanaf 13 jaar. Basisscholen (groep 7/8) gebruiken alleen het lesmateriaal.",
   },
   {
     id: "jongerenwerk",
     emoji: "🤝",
     label: "Jongerenorganisaties",
-    short: "Jongerenwerk, jeugdzorg, buurthuizen, sport- en jeugdverenigingen en gemeenten",
+    focus: "Workshops en groepsactiviteiten",
+    short: "Jongerenwerk, buurthuizen, sport- en jeugdverenigingen en gemeenten",
     market: "welzijn",
-    title: "Activiteiten voor groepen jongeren",
-    text: "Kant-en-klare groepsactiviteiten over gevoelens, vriendschap en zelfvertrouwen. Voor een vaste groep of een losse inloopavond.",
+    title: "Workshops en groepsactiviteiten",
+    text: "Kant-en-klaar materiaal voor een vaste groep of een losse inloopavond, over gevoelens, vriendschap en zelfvertrouwen.",
     gets: [
       {
         emoji: "🧩",
-        title: "Groepsactiviteiten",
+        title: "Workshops en activiteiten",
         text: "Uitleg, gespreksvragen en werkbladen. Elke activiteit staat op zichzelf, dus ook los te gebruiken.",
       },
       {
         emoji: "👥",
         title: "Accounts voor begeleiders",
-        text: "Met één code maakt elke jongerenwerker of begeleider een account. Van een klein team tot tientallen begeleiders.",
+        text: "Met één code maakt elke jongerenwerker een account. Van een klein team tot tientallen begeleiders.",
       },
-      {
-        emoji: "📱",
-        title: "De app voor jongeren",
-        text: "Een veilige plek om op terug te vallen, ook tussen de activiteiten door. Begeleiders zien niets van wat jongeren schrijven.",
-      },
+      APP_EXTRA,
     ],
-    steps: [
-      ["Intake", "Vijf korte vragen, met meteen een advies. U kiest zelf of we mailen, appen of bellen."],
-      ["Voorstel", "Een licentie die past bij het aantal begeleiders en locaties. Per maand of per jaar."],
-      ["Aan de slag", "U krijgt een code. Begeleiders maken een account en beginnen meteen."],
-    ],
+    steps: STEPS("begeleiders en locaties", "U krijgt een code. Begeleiders maken een account en beginnen meteen."),
   },
   {
     id: "professionals",
     emoji: "🧑‍⚕️",
     label: "Professionals",
-    short: "Psychologen- en therapiepraktijken, coaches en begeleiders die alleen of met z'n tweeën werken",
+    focus: "Coaches en psychologen",
+    short: "Psychologen- en therapiepraktijken en coaches die alleen of met z'n tweeën werken",
     market: "welzijn",
     title: "Materiaal voor uw gesprekken met jongeren",
-    text: "Werkbladen en oefeningen om met jongeren over gevoelens te praten, en een veilige app waar ze tussen de afspraken door steun vinden.",
+    text: "Werkbladen en oefeningen om met jongeren over gevoelens te praten, in een gesprek of als huiswerk.",
     gets: [
       {
         emoji: "📝",
         title: "Werkbladen en oefeningen",
-        text: "Om samen met een jongere te gebruiken, of mee te geven als huiswerk.",
+        text: "Om samen met een jongere te gebruiken, of mee te geven tussen de afspraken door.",
       },
       {
         emoji: "🔑",
         title: "Eén of twee accounts",
         text: "Een klein pakket voor één of twee mensen. U betaalt niet voor plekken die u niet gebruikt.",
       },
+      APP_EXTRA,
+    ],
+    steps: STEPS("begeleiders", "U krijgt een code, maakt een account en kunt meteen beginnen."),
+  },
+  {
+    id: "jeugdzorg",
+    emoji: "🌱",
+    label: "Jeugdzorg en welzijn",
+    focus: "Begeleiding en ontwikkeling",
+    short: "Jeugdzorgorganisaties, maatschappelijk werk en welzijnsorganisaties",
+    market: "welzijn",
+    title: "Materiaal voor begeleiding en ontwikkeling",
+    text: "Interactief materiaal om met jongeren te werken aan hun persoonlijke en sociale ontwikkeling, één op één of in een groep.",
+    gets: [
       {
-        emoji: "📱",
-        title: "De app voor jongeren",
-        text: "Verhalen van leeftijdsgenoten, coaches en hulpnummers. U ziet niets van wat jongeren schrijven.",
+        emoji: "🧭",
+        title: "Begeleidingsmateriaal",
+        text: "Oefeningen, gespreksvragen en werkbladen, te gebruiken in een gesprek of in een groep.",
       },
+      {
+        emoji: "👥",
+        title: "Accounts voor begeleiders",
+        text: "Met één code maakt elke begeleider een account, per team of voor de hele organisatie.",
+      },
+      APP_EXTRA,
     ],
-    steps: [
-      ["Intake", "Vijf korte vragen. Kies bij 'Wie gaat ermee werken?' voor 'Alleen ik'."],
-      ["Voorstel", "Een klein pakket voor één of twee begeleiders. Per maand of per jaar."],
-      ["Aan de slag", "U krijgt een code, maakt een account en kunt meteen beginnen."],
-    ],
+    steps: STEPS("begeleiders en teams", "U krijgt een code. Begeleiders maken een account en beginnen meteen."),
   },
 ];
 
@@ -125,7 +157,7 @@ export const audienceById = (id: string | null | undefined) =>
 export function audiencePackages(a: Audience) {
   const all = packagesFor(a.market);
   if (a.id === "professionals") return all.filter((p) => p.id === "solo" || p.id === "start");
-  if (a.id === "jongerenwerk") return all.filter((p) => p.id !== "solo");
+  if (a.id === "jongerenwerk" || a.id === "jeugdzorg") return all.filter((p) => p.id !== "solo");
   return all;
 }
 

@@ -50,11 +50,11 @@ export const INTAKE_QUESTIONS: IntakeQuestion[] = [
   },
   {
     id: "inzet",
-    question: "Hoe wilt u CeritaProject gebruiken?",
+    question: "Wat wilt u gebruiken?",
     options: [
-      { id: "lessen", emoji: "🧑‍🏫", text: "Lessen in de klas of activiteiten in een groep" },
-      { id: "app", emoji: "📱", text: "De app voor onze jongeren" },
-      { id: "beide", emoji: "✨", text: "Allebei" },
+      { id: "lessen", emoji: "🧑‍🏫", text: "Het lesmateriaal (lessen, workshops of groepsactiviteiten)" },
+      { id: "app", emoji: "📱", text: "Alleen de CeritaProject-app voor onze jongeren" },
+      { id: "beide", emoji: "✨", text: "Het lesmateriaal én de app" },
       { id: "weet", emoji: "🤔", text: "Weet ik nog niet" },
     ],
   },
@@ -127,7 +127,7 @@ export function intakeAdvice(a: IntakeAnswers): IntakeAdvice {
           "Eigen accounts voor mentoren of begeleiders, met één code",
         ]
       : []),
-    ...(app ? ["De app voor jongeren, in hun eigen leeftijdsgroep"] : []),
+    ...(app ? ["De CeritaProject-app voor jongeren, in hun eigen leeftijdsgroep"] : []),
     "Hulp bij het starten",
   ];
   // One or two users (a practice or a coach): a small package, so nobody pays for unused places.
@@ -196,7 +196,7 @@ export function intakeReply(
   const lines = [
     `Beste ${first},`,
     "",
-    `Dank u wel voor de intake voor ${i.organisation}! Fijn dat u met CeritaProject aan de slag wilt.`,
+    `Dank u wel voor de intake voor ${i.organisation}! Fijn dat u met CeritaStudio aan de slag wilt.`,
   ];
   if (code)
     lines.push(
@@ -209,7 +209,7 @@ export function intakeReply(
     "Heeft u nog vragen? Laat het gerust weten. Wilt u liever even bellen, dan plannen we een moment dat u uitkomt.",
     "",
     "Hartelijke groet,",
-    "CeritaProject",
+    "CeritaStudio",
   );
   return lines.join("\n");
 }

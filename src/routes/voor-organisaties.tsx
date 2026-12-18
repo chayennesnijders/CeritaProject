@@ -4,6 +4,8 @@ import { loginFor } from "@/lib/site";
 import { normalizeRefCode } from "@/lib/partner";
 import {
   AUDIENCES,
+  FREE_TRIAL_COUNT,
+  SALES_BRAND,
   audienceById,
   audienceFaq,
   audiencePackages,
@@ -13,8 +15,8 @@ import {
 } from "@/lib/sales-page";
 
 /**
- * The central sales page for the lesson packages: one entrance per audience (scholen,
- * jongerenorganisaties, professionals), each on its own screen (?voor=…). Klantenzoekers share it with
+ * The central sales page for the lesson packages, sold as CeritaStudio: one entrance per audience
+ * (scholen, jongerenorganisaties, professionals, jeugdzorg en welzijn), each on its own screen (?voor=…). Klantenzoekers share it with
  * their code (?code=…), which the intake buttons carry along. Content in src/lib/sales-page.ts.
  */
 export const Route = createFileRoute("/voor-organisaties")({
@@ -28,11 +30,11 @@ export const Route = createFileRoute("/voor-organisaties")({
   },
   head: () => ({
     meta: [
-      { title: "Voor scholen, jongerenorganisaties en professionals — CeritaProject" },
+      { title: "CeritaStudio — lessen die aansluiten bij de leefwereld van jongeren" },
       {
         name: "description",
         content:
-          "Kant-en-klare lessen en groepsactiviteiten over mentaal welzijn, met een veilige app voor jongeren. Voor scholen, jongerenwerk, jeugdzorg, praktijken en coaches.",
+          "Actueel, interactief lesmateriaal voor scholen, jongerenorganisaties, jeugdzorg en professionals die jongeren begeleiden. Probeer drie lessen gratis.",
       },
     ],
   }),
@@ -57,39 +59,52 @@ function ForOrganisations() {
   );
 }
 
-/** The start screen: three big entrances, nothing else to read. */
+/** The start screen: the promise, four big entrances and the free trial lessons. Nothing else to read. */
 function Entrances({ code }: { code?: string }) {
   return (
     <>
       <SiteHero
-        emoji="💛"
-        title="Werkt u met jongeren?"
-        text="CeritaProject geeft u kant-en-klare lessen of activiteiten over mentaal welzijn, en uw jongeren een veilige app. Kies hieronder wie u bent."
-        primary={{ label: "Doe meteen de intake (2 minuten)", href: intakeHref(code) }}
+        emoji="📚"
+        title={SALES_BRAND.name}
+        text={`${SALES_BRAND.tagline} ${SALES_BRAND.intro}`}
+        primary={{ label: `Probeer ${FREE_TRIAL_COUNT} lessen gratis`, href: "/lessen" }}
+        secondary={{ label: "Doe de intake (2 minuten)", href: intakeHref(code) }}
       />
-      <SiteSection title="Wie bent u?">
-        <div className="grid gap-4 sm:grid-cols-3">
+      <SiteSection title={`Voor wie is ${SALES_BRAND.name}?`}>
+        <div className="grid gap-4 sm:grid-cols-2">
           {AUDIENCES.map((a) => (
             <a
               key={a.id}
               href={href(a.id, code)}
-              className="block rounded-3xl border-2 border-border bg-card p-5 shadow-soft transition hover:border-primary focus-visible:border-primary"
+              className="flex items-start gap-4 rounded-3xl border-2 border-border bg-card p-5 shadow-soft transition hover:border-primary focus-visible:border-primary"
             >
-              <p className="text-4xl" aria-hidden>
+              <span className="text-4xl" aria-hidden>
                 {a.emoji}
-              </p>
-              <h3 className="mt-2 text-xl font-bold">{a.label}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{a.short}</p>
-              <p className="mt-3 text-sm font-semibold text-primary">Bekijk wat het u oplevert →</p>
+              </span>
+              <span>
+                <span className="block text-xl font-bold">{a.label}</span>
+                <span className="block font-semibold text-primary">{a.focus}</span>
+                <span className="mt-1 block text-sm text-muted-foreground">{a.short}</span>
+              </span>
             </a>
           ))}
         </div>
       </SiteSection>
+      <SiteSection title="Eerst ervaren, dan beslissen.">
+        <div className="max-w-2xl rounded-3xl bg-secondary p-5 text-secondary-foreground">
+          <p className="text-lg">
+            {FREE_TRIAL_COUNT} gratis proeflessen, zonder aankoopverplichting.
+          </p>
+          <a
+            href="/lessen"
+            className="mt-3 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
+          >
+            Bekijk de proeflessen
+          </a>
+        </div>
+      </SiteSection>
       <SiteSection title="Heeft u al een code?">
-        <a
-          href={loginFor("leraar")}
-          className="inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
-        >
+        <a href={loginFor("leraar")} className="inline-block rounded-full border-2 border-primary px-6 py-3 font-semibold">
           Maak een account
         </a>
       </SiteSection>
@@ -117,7 +132,7 @@ function AudienceScreen({ a, code }: { a: Audience; code?: string }) {
         title={a.title}
         text={a.text}
         primary={{ label: "Doe de intake (2 minuten)", href: intakeHref(code) }}
-        secondary={{ label: "Bekijk gratis proeflessen", href: "/lessen" }}
+        secondary={{ label: `Probeer ${FREE_TRIAL_COUNT} lessen gratis`, href: "/lessen" }}
       />
       {a.note && (
         <p className="mt-4 max-w-2xl rounded-2xl bg-muted p-4 text-sm">ℹ️ {a.note}</p>
