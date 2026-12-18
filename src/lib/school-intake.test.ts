@@ -40,7 +40,8 @@ describe("school intake", () => {
     expect(intakeAdvice({ jongeren: "s", wie: "alle", inzet: "beide" }).id).toBe("breed");
     expect(intakeAdvice({ jongeren: "xl", wie: "een", inzet: "app" }).id).toBe("breed");
     const lessonsOnly = intakeAdvice({ jongeren: "s", wie: "een", inzet: "lessen" });
-    expect(lessonsOnly.includes.join(" ")).toContain("Mentorlessen");
+    expect(lessonsOnly.includes.join(" ")).toContain("Lessen en groepsactiviteiten");
+    expect(intakeAdvice({ jongeren: "m", wie: "solo", inzet: "beide" }).id).toBe("solo");
     expect(lessonsOnly.includes.join(" ")).not.toContain("app voor jongeren");
     for (const a of [lessonsOnly, intakeAdvice({ jongeren: "xl", wie: "alle", inzet: "beide" })])
       expect(`${a.title} ${a.text} ${a.includes.join(" ")}`).not.toMatch(/€|\d+ ?euro/i);

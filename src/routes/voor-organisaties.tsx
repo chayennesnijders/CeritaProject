@@ -1,74 +1,159 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteCard, SiteHero, SiteLayout, SiteSection } from "@/components/SiteLayout";
 import { loginFor } from "@/lib/site";
+import { normalizeRefCode } from "@/lib/partner";
+import {
+  AUDIENCES,
+  audienceById,
+  audienceFaq,
+  audiencePackages,
+  intakeHref,
+  type Audience,
+  type AudienceId,
+} from "@/lib/sales-page";
 
+/**
+ * The central sales page for the lesson packages: one entrance per audience (scholen,
+ * jongerenorganisaties, professionals), each on its own screen (?voor=…). Klantenzoekers share it with
+ * their code (?code=…), which the intake buttons carry along. Content in src/lib/sales-page.ts.
+ */
 export const Route = createFileRoute("/voor-organisaties")({
+  validateSearch: (s: Record<string, unknown>): { voor?: AudienceId; code?: string } => {
+    const out: { voor?: AudienceId; code?: string } = {};
+    const a = audienceById(typeof s["voor"] === "string" ? s["voor"] : null);
+    if (a) out.voor = a.id;
+    const code = typeof s["code"] === "string" ? normalizeRefCode(s["code"]) : null;
+    if (code) out.code = code;
+    return out;
+  },
   head: () => ({
     meta: [
-      { title: "Voor scholen en organisaties — CeritaProject" },
+      { title: "Voor scholen, jongerenorganisaties en professionals — CeritaProject" },
       {
         name: "description",
         content:
-          "Mentorlessen over mentaal welzijn, leraar-accounts en een veilige app voor jongeren. Met een licentie voor uw school of organisatie.",
+          "Kant-en-klare lessen en groepsactiviteiten over mentaal welzijn, met een veilige app voor jongeren. Voor scholen, jongerenwerk, jeugdzorg, praktijken en coaches.",
       },
     ],
   }),
   component: ForOrganisations,
 });
 
+const href = (voor?: AudienceId, code?: string) => {
+  const q = new URLSearchParams();
+  if (voor) q.set("voor", voor);
+  if (code) q.set("code", code);
+  const s = q.toString();
+  return `/voor-organisaties${s ? `?${s}` : ""}`;
+};
+
 function ForOrganisations() {
+  const { voor, code } = Route.useSearch();
+  const audience = audienceById(voor);
   return (
     <SiteLayout>
-      <SiteHero
-        emoji="🏫"
-        title="Voor scholen en organisaties"
-        text="Werkt u met jongeren, op school, bij een gemeente, in het jongerenwerk of de hulpverlening? Met een licentie geeft u uw jongeren lessen over mentaal welzijn en een veilige plek om op terug te vallen."
-        primary={{ label: "Doe de intake (2 minuten)", href: "/intake" }}
-        secondary={{ label: "Bekijk de lessen", href: "/lessen" }}
-      />
+      {audience ? <AudienceScreen a={audience} code={code} /> : <Entrances code={code} />}
+    </SiteLayout>
+  );
+}
 
-      <SiteSection title="Wat u krijgt met een licentie">
+/** The start screen: three big entrances, nothing else to read. */
+function Entrances({ code }: { code?: string }) {
+  return (
+    <>
+      <SiteHero
+        emoji="💛"
+        title="Werkt u met jongeren?"
+        text="CeritaProject geeft u kant-en-klare lessen of activiteiten over mentaal welzijn, en uw jongeren een veilige app. Kies hieronder wie u bent."
+        primary={{ label: "Doe meteen de intake (2 minuten)", href: intakeHref(code) }}
+      />
+      <SiteSection title="Wie bent u?">
         <div className="grid gap-4 sm:grid-cols-3">
-          <SiteCard
-            emoji="🧑‍🏫"
-            title="Mentorlessen"
-            text="Klaar om te geven: dia's met aantekeningen, een handleiding en werkbladen, over gevoelens, pesten, zelfvertrouwen en meer."
-          />
-          <SiteCard
-            emoji="🎓"
-            title="Leraar-accounts"
-            text="Elke leraar logt in met de schoolcode en ziet de lessen voor zijn of haar klassen, met een dagelijkse tip."
-          />
-          <SiteCard
-            emoji="📱"
-            title="De app voor jongeren"
-            text="Een veilige plek met verhalen, coaches en hulpnummers, in hun eigen leeftijdsgroep. Leraren zien niets van wat jongeren schrijven."
-          />
+          {AUDIENCES.map((a) => (
+            <a
+              key={a.id}
+              href={href(a.id, code)}
+              className="block rounded-3xl border-2 border-border bg-card p-5 shadow-soft transition hover:border-primary focus-visible:border-primary"
+            >
+              <p className="text-4xl" aria-hidden>
+                {a.emoji}
+              </p>
+              <h3 className="mt-2 text-xl font-bold">{a.label}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{a.short}</p>
+              <p className="mt-3 text-sm font-semibold text-primary">Bekijk wat het u oplevert →</p>
+            </a>
+          ))}
+        </div>
+      </SiteSection>
+      <SiteSection title="Heeft u al een code?">
+        <a
+          href={loginFor("leraar")}
+          className="inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
+        >
+          Maak een account
+        </a>
+      </SiteSection>
+    </>
+  );
+}
+
+/** One audience on its own screen: what they get, the packages, how it works and their questions. */
+function AudienceScreen({ a, code }: { a: Audience; code?: string }) {
+  const others = AUDIENCES.filter((x) => x.id !== a.id);
+  return (
+    <>
+      <nav aria-label="Ingangen" className="mt-4 flex flex-wrap gap-2 text-sm">
+        <a href={href(undefined, code)} className="rounded-full border border-input px-3 py-1.5">
+          ← Alle ingangen
+        </a>
+        {others.map((o) => (
+          <a key={o.id} href={href(o.id, code)} className="rounded-full border border-input px-3 py-1.5">
+            {o.emoji} {o.label}
+          </a>
+        ))}
+      </nav>
+      <SiteHero
+        emoji={a.emoji}
+        title={a.title}
+        text={a.text}
+        primary={{ label: "Doe de intake (2 minuten)", href: intakeHref(code) }}
+        secondary={{ label: "Bekijk gratis proeflessen", href: "/lessen" }}
+      />
+      {a.note && (
+        <p className="mt-4 max-w-2xl rounded-2xl bg-muted p-4 text-sm">ℹ️ {a.note}</p>
+      )}
+
+      <SiteSection title="Wat u krijgt">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {a.gets.map((g) => (
+            <SiteCard key={g.title} emoji={g.emoji} title={g.title} text={g.text} />
+          ))}
+        </div>
+      </SiteSection>
+
+      <SiteSection
+        title="Welk pakket past?"
+        intro="Het pakket hangt af van hoeveel mensen ermee werken. Zo betaalt u nooit voor plekken die u niet gebruikt. De prijs bespreken we samen."
+      >
+        <div className="grid gap-4 sm:grid-cols-3">
+          {audiencePackages(a).map((p) => (
+            <div key={p.id} className="rounded-3xl bg-secondary p-5 text-secondary-foreground">
+              <p className="text-3xl" aria-hidden>
+                {p.emoji}
+              </p>
+              <h3 className="mt-1 text-lg font-bold">{p.name}</h3>
+              <p className="mt-1 text-sm">{p.who}</p>
+            </div>
+          ))}
         </div>
       </SiteSection>
 
       <SiteSection title="Hoe het werkt">
         <ol className="grid gap-4 sm:grid-cols-3">
-          {[
-            [
-              "1",
-              "Intake",
-              "Vijf korte vragen online, met een advies op maat. U kiest zelf of we mailen, appen of bellen.",
-            ],
-            [
-              "2",
-              "Een licentie op maat",
-              "Afhankelijk van het aantal leerlingen of jongeren. U krijgt een voorstel, zonder verplichtingen.",
-            ],
-            [
-              "3",
-              "Aan de slag",
-              "U krijgt een schoolcode. Leraren maken daarmee een account en kunnen meteen beginnen.",
-            ],
-          ].map(([n, title, text]) => (
-            <li key={n} className="rounded-3xl bg-secondary p-5 text-secondary-foreground">
+          {a.steps.map(([title, text], i) => (
+            <li key={title} className="rounded-3xl bg-card p-5 shadow-soft">
               <p className="font-display text-3xl font-bold" aria-hidden>
-                {n}
+                {i + 1}
               </p>
               <h3 className="mt-1 text-lg font-bold">{title}</h3>
               <p className="mt-1 text-sm">{text}</p>
@@ -77,35 +162,42 @@ function ForOrganisations() {
         </ol>
       </SiteSection>
 
-      <SiteSection title="Veiligheid en privacy">
-        <ul className="max-w-2xl list-inside list-disc space-y-2">
-          <li>
-            Aparte leeftijdsgroepen (13–15, 16–25, 26–27), moderatie door beheerders en een meldknop
-            bij elk bericht.
-          </li>
-          <li>
-            Zorgsignalen worden direct zichtbaar voor een beheerder; jongeren krijgen meteen
-            hulpnummers.
-          </li>
-          <li>
-            Leraren en organisaties zien nooit wat jongeren schrijven. Dagboeken en stemmingen zijn
-            privé.
-          </li>
-          <li>Geen advertenties en geen verkoop van gegevens.</li>
-        </ul>
+      <SiteSection title="Vragen">
+        <div className="max-w-2xl space-y-2">
+          {audienceFaq(a)
+            .filter((f) => !f.a.includes("Noem zelf geen prijs"))
+            .map((f) => (
+              <details key={f.q} className="rounded-3xl bg-card p-4 shadow-soft">
+                <summary className="cursor-pointer font-semibold">{f.q}</summary>
+                <p className="mt-2 text-sm text-muted-foreground">{f.a}</p>
+              </details>
+            ))}
+          <details className="rounded-3xl bg-card p-4 shadow-soft">
+            <summary className="cursor-pointer font-semibold">Wat kost het?</summary>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Dat hangt af van het pakket en hoeveel mensen meedoen. Na de intake krijgt u een
+              voorstel, zonder verplichtingen.
+            </p>
+          </details>
+        </div>
         <a href="/organisaties" className="mt-4 inline-block underline">
           Meer over veiligheid, privacy en ons onderzoek onder jongeren
         </a>
       </SiteSection>
 
-      <SiteSection title="Heeft uw school al een code?">
-        <a
-          href={loginFor("leraar")}
-          className="inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
-        >
-          Maak een leraar-account
-        </a>
+      <SiteSection title="Zin om te beginnen?">
+        <div className="flex flex-wrap gap-3">
+          <a
+            href={intakeHref(code)}
+            className="inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
+          >
+            Doe de intake (2 minuten)
+          </a>
+          <a href={loginFor("leraar")} className="inline-block rounded-full border-2 border-primary px-6 py-3 font-semibold">
+            Ik heb al een code
+          </a>
+        </div>
       </SiteSection>
-    </SiteLayout>
+    </>
   );
 }

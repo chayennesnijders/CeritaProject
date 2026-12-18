@@ -44,7 +44,7 @@ export function schoolYearEnd(today: string): string {
 }
 
 /** How many teachers a new school code lets in, per package from the intake advice. Admins can change it per code. */
-export const TEACHER_LIMITS = { start: 3, school: 10, breed: 50 } as const;
+export const TEACHER_LIMITS = { solo: 2, start: 3, school: 10, breed: 50 } as const;
 export const DEFAULT_TEACHER_LIMIT = TEACHER_LIMITS.school;
 export const MAX_TEACHER_LIMIT = 500;
 

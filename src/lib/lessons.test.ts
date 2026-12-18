@@ -54,6 +54,7 @@ describe("licences", () => {
 
 describe("teachers per code", () => {
   it("get a limit that fits the package", () => {
+    expect(teacherLimitFor("solo")).toBe(2);
     expect(teacherLimitFor("start")).toBe(3);
     expect(teacherLimitFor("school")).toBe(10);
     expect(teacherLimitFor("breed")).toBe(50);
