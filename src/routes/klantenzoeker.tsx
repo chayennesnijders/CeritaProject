@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { SiteHero, SiteLayout, SiteSection } from "@/components/SiteLayout";
 import { supabase } from "@/integrations/supabase/client";
-import { applicationProblem, BRANDS, PARTNER_RULES, type Brand } from "@/lib/partner";
+import { applicationProblem, BRANDS, PARTNER_BRANDS, PARTNER_RULES, type Brand } from "@/lib/partner";
 import { QUIZ, QUIZ_TYPES, quizResult, type QuizResult } from "@/lib/partner-quiz";
 
 export const Route = createFileRoute("/klantenzoeker")({
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/klantenzoeker")({
       {
         name: "description",
         content:
-          "Zoek klanten voor CeritaProject en CeritaStudio en verdien commissie op abonnementen en deals. Vanuit huis, in je eigen tijd, vanaf 18 jaar. Doe de test!",
+          "Zoek scholen en organisaties voor de lespakketten van CeritaProject en verdien commissie op elke licentie. Vanuit huis, in je eigen tijd, vanaf 18 jaar. Doe de test!",
       },
     ],
   }),
@@ -32,14 +32,14 @@ function PartnerPage() {
       <SiteHero
         emoji="💼"
         title="Verdien vanuit huis, in je eigen tijd"
-        text="Zoek klanten voor CeritaProject en CeritaStudio. Jij regelt de kennismaking, wij doen het gesprek en jij verdient commissie. Benieuwd wat voor klantenzoeker jij bent?"
+        text="Zoek scholen en organisaties voor de lespakketten van CeritaProject. Jij regelt de kennismaking, wij doen het gesprek en jij verdient commissie. Benieuwd wat voor klantenzoeker jij bent?"
         primary={{ label: "Doe de test 🎲", href: "#aanmelden" }}
         secondary={{ label: "Hoe werkt het?", href: "#hoe" }}
       />
 
-      <SiteSection title="Twee manieren om te verdienen">
+      <SiteSection title="Hiermee verdien je">
         <div className="grid gap-4 sm:grid-cols-2">
-          {(Object.keys(BRANDS) as Brand[]).map((b) => (
+          {PARTNER_BRANDS.map((b) => (
             <div key={b} className="rounded-3xl border border-border bg-card p-5 shadow-soft">
               <p className="text-3xl" aria-hidden>
                 {BRANDS[b].emoji}
@@ -48,9 +48,7 @@ function PartnerPage() {
               <p className="mt-1 text-sm">{BRANDS[b].what}</p>
               <p className="mt-2 text-sm text-muted-foreground">Voor: {BRANDS[b].who}.</p>
               <p className="mt-3 rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
-                {b === "project"
-                  ? "💶 Commissie op maandabonnementen en jaarabonnementen."
-                  : "💶 Commissie op deals en op maandelijkse diensten zolang de klant blijft."}
+                💶 Commissie op maandabonnementen en jaarabonnementen.
               </p>
             </div>
           ))}
@@ -264,7 +262,7 @@ function SignUpFlow() {
 
 function Details({ result, onDone }: { result: QuizResult; onDone: () => void }) {
   const [f, setF] = useState({ name: "", email: "", phone: "", city: "", note: "" });
-  const [brands, setBrands] = useState<Brand[]>(["project", "studio"]);
+  const brands: Brand[] = [...PARTNER_BRANDS];
   const [adult, setAdult] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [trap, setTrap] = useState(""); // hidden field: only bots fill it in
@@ -273,8 +271,6 @@ function Details({ result, onDone }: { result: QuizResult; onDone: () => void })
   const set =
     (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setF({ ...f, [k]: e.target.value });
-  const toggle = (b: Brand) =>
-    setBrands(brands.includes(b) ? brands.filter((x) => x !== b) : [...brands, b]);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -370,30 +366,6 @@ function Details({ result, onDone }: { result: QuizResult; onDone: () => void })
           />
         </label>
       </div>
-      <fieldset>
-        <legend className="text-sm font-semibold">Waarmee wil je verdienen? *</legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {(Object.keys(BRANDS) as Brand[]).map((b) => (
-            <label
-              key={b}
-              className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-3 text-sm ${brands.includes(b) ? "border-primary bg-primary/10" : "border-input"}`}
-            >
-              <input
-                type="checkbox"
-                checked={brands.includes(b)}
-                onChange={() => toggle(b)}
-                className="mt-1 size-5 shrink-0"
-              />
-              <span>
-                <span className="block font-semibold">
-                  {BRANDS[b].emoji} {BRANDS[b].name}
-                </span>
-                <span className="block text-muted-foreground">{BRANDS[b].who}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
       <label className="block text-sm font-semibold">
         Wil je nog iets kwijt? <span className="font-normal text-muted-foreground">(mag leeg)</span>
         <textarea

@@ -450,15 +450,15 @@ export type Database = {
         Relationships: []
       }
       partners: {
-        Row: { user_id: string; application_id: string | null; name: string; active: boolean; created_at: string }
-        Insert: { user_id: string; application_id?: string | null; name: string; active?: boolean; created_at?: string }
-        Update: { user_id?: string; application_id?: string | null; name?: string; active?: boolean; created_at?: string }
+        Row: { user_id: string; application_id: string | null; name: string; active: boolean; created_at: string; ref_code: string | null }
+        Insert: { user_id: string; application_id?: string | null; name: string; active?: boolean; created_at?: string; ref_code?: string | null }
+        Update: { user_id?: string; application_id?: string | null; name?: string; active?: boolean; created_at?: string; ref_code?: string | null }
         Relationships: []
       }
       partner_leads: {
-        Row: { id: string; partner_id: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role: string | null; contact_email: string | null; contact_phone: string | null; appointment_at: string | null; notes: string | null; status: string; earned: number | null; paid_at: string | null; admin_note: string | null; created_at: string; updated_at: string; brand: string; deal: string | null }
-        Insert: { id?: string; partner_id: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role?: string | null; contact_email?: string | null; contact_phone?: string | null; appointment_at?: string | null; notes?: string | null; status?: string; earned?: number | null; paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string; brand?: string; deal?: string | null }
-        Update: { id?: string; partner_id?: string; organisation?: string; org_type?: string; city?: string; contact_name?: string; contact_role?: string | null; contact_email?: string | null; contact_phone?: string | null; appointment_at?: string | null; notes?: string | null; status?: string; earned?: number | null; paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string; brand?: string; deal?: string | null }
+        Row: { id: string; partner_id: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role: string | null; contact_email: string | null; contact_phone: string | null; appointment_at: string | null; notes: string | null; status: string; earned: number | null; paid_at: string | null; admin_note: string | null; created_at: string; updated_at: string; brand: string; deal: string | null; revenue: number | null }
+        Insert: { id?: string; partner_id: string; organisation: string; org_type: string; city: string; contact_name: string; contact_role?: string | null; contact_email?: string | null; contact_phone?: string | null; appointment_at?: string | null; notes?: string | null; status?: string; earned?: number | null; paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string; brand?: string; deal?: string | null; revenue?: number | null }
+        Update: { id?: string; partner_id?: string; organisation?: string; org_type?: string; city?: string; contact_name?: string; contact_role?: string | null; contact_email?: string | null; contact_phone?: string | null; appointment_at?: string | null; notes?: string | null; status?: string; earned?: number | null; paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string; brand?: string; deal?: string | null; revenue?: number | null }
         Relationships: []
       }
       partner_payouts: {
@@ -2780,7 +2780,7 @@ export type Database = {
       admin_unlink_teacher: { Args: { _user: string }; Returns: undefined }
       become_partner: { Args: { _code: string }; Returns: string }
       submit_school_intake: {
-        Args: { _organisation: string; _org_type: string; _city: string; _contact_name: string; _contact_role: string; _email: string; _phone: string; _preferred: string; _answers: Json; _advice: string; _notes: string; _via: string | null; _privacy: boolean }
+        Args: { _organisation: string; _org_type: string; _city: string; _contact_name: string; _contact_role: string; _email: string; _phone: string; _preferred: string; _answers: Json; _advice: string; _notes: string; _via: string | null; _privacy: boolean; _ref?: string | null }
         Returns: undefined
       }
       is_active_partner: { Args: { _user: string }; Returns: boolean }

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { SiteLayout } from "@/components/SiteLayout";
 import { supabase } from "@/integrations/supabase/client";
+import { normalizeRefCode } from "@/lib/partner";
 import {
   CONTACT_WAYS,
   INTAKE_ORG_TYPES,
@@ -16,9 +17,14 @@ import {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const Route = createFileRoute("/intake")({
-  // ?via=<klantenzoeker> links the school to whoever sent the link (checked in the database).
-  validateSearch: (s: Record<string, unknown>): { via?: string } =>
-    typeof s["via"] === "string" && UUID.test(s["via"]) ? { via: s["via"] } : {},
+  // ?via=<klantenzoeker id> or ?code=<their code> links the school to whoever sent it (checked in the database).
+  validateSearch: (s: Record<string, unknown>): { via?: string; code?: string } => {
+    const out: { via?: string; code?: string } = {};
+    if (typeof s["via"] === "string" && UUID.test(s["via"])) out.via = s["via"];
+    const code = typeof s["code"] === "string" ? normalizeRefCode(s["code"]) : null;
+    if (code) out.code = code;
+    return out;
+  },
   head: () => ({
     meta: [
       { title: "Intake voor scholen en organisaties — CeritaProject" },
@@ -35,7 +41,7 @@ export const Route = createFileRoute("/intake")({
 type Stage = "start" | "vragen" | "advies" | "gegevens" | "klaar";
 
 function IntakePage() {
-  const { via } = Route.useSearch();
+  const { via, code } = Route.useSearch();
   const [stage, setStage] = useState<Stage>("start");
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<IntakeAnswers>({});
@@ -205,7 +211,13 @@ function IntakePage() {
       )}
 
       {stage === "gegevens" && advice && (
-        <ContactForm answers={answers} advice={advice} via={via} onDone={() => setStage("klaar")} />
+        <ContactForm
+            answers={answers}
+            advice={advice}
+            via={via}
+            code={code}
+            onDone={() => setStage("klaar")}
+          />
       )}
 
       {stage === "klaar" && (
@@ -235,11 +247,13 @@ function ContactForm({
   answers,
   advice,
   via,
+  code,
   onDone,
 }: {
   answers: IntakeAnswers;
   advice: IntakeAdvice;
   via: string | undefined;
+  code: string | undefined;
   onDone: () => void;
 }) {
   const [c, setC] = useState<IntakeContact & { contact_role: string; notes: string }>({
@@ -254,6 +268,7 @@ function ContactForm({
     notes: "",
     privacy: false,
   });
+  const [ref, setRef] = useState(code ?? "");
   const [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -267,6 +282,10 @@ function ContactForm({
     const problem = intakeProblem(c);
     if (problem) {
       setError(problem);
+      return;
+    }
+    if (ref.trim() && !normalizeRefCode(ref)) {
+      setError("Een code heeft 8 tekens, bijvoorbeeld SARA-7K2P. Laat het veld leeg als u geen code hebt.");
       return;
     }
     if (trap) {
@@ -289,6 +308,7 @@ function ContactForm({
       _notes: c.notes,
       _via: via ?? null,
       _privacy: c.privacy,
+      _ref: normalizeRefCode(ref),
     });
     setBusy(false);
     if (error) {
@@ -399,6 +419,20 @@ function ContactForm({
             onChange={set("phone")}
             autoComplete="tel"
             maxLength={30}
+          />
+        </label>
+      )}
+      {!via && (
+        <label className="block text-sm font-semibold">
+          Code van uw contactpersoon{" "}
+          <span className="font-normal text-muted-foreground">(mag leeg)</span>
+          <input
+            className={field}
+            value={ref}
+            onChange={(e) => setRef(e.target.value)}
+            placeholder="Bijv. SARA-7K2P"
+            autoCapitalize="characters"
+            maxLength={12}
           />
         </label>
       )}

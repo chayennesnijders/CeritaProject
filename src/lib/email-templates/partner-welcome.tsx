@@ -24,9 +24,9 @@ export const PartnerWelcomeEmail = ({ name, code, loginUrl, infoUrl, groupUrl }:
         <Text style={{ ...text, fontWeight: 'bold' }}>CeritaProject</Text>
         <Heading style={h1}>Welkom als klantenzoeker, {name}!</Heading>
         <Text style={text}>
-          Wat leuk dat je erbij komt! Je aanmelding is goedgekeurd. Vanaf nu kun je klanten doorgeven voor
-          CeritaProject (licenties voor scholen en organisaties) en CeritaStudio (websites, apps en maandelijkse
-          diensten) en daarmee commissie verdienen.
+          Wat leuk dat je erbij komt! Je aanmelding is goedgekeurd. Vanaf nu kun je scholen en organisaties
+          doorgeven voor de lespakketten van CeritaProject en daarmee commissie verdienen. In je portaal vind je
+          je eigen code, je intakelink en al het verkoopmateriaal.
         </Text>
         <Text style={text}>
           <b>Zo begin je:</b>

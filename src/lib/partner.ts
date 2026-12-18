@@ -30,6 +30,13 @@ export const BRANDS = {
   },
 } as const;
 export type Brand = keyof typeof BRANDS;
+/**
+ * Brands a klantenzoeker can pass on customers for now: only CeritaProject's lesson packages
+ * (update-86). CeritaStudio stays in BRANDS so older leads still show their brand.
+ */
+export const PARTNER_BRANDS = ["project"] as const satisfies readonly Brand[];
+export const isPartnerBrand = (b: string): b is (typeof PARTNER_BRANDS)[number] =>
+  (PARTNER_BRANDS as readonly string[]).includes(b);
 export const isBrand = (b: string): b is Brand => b in BRANDS;
 export const brandName = (b: string) => (isBrand(b) ? BRANDS[b].name : "CeritaProject");
 
@@ -176,7 +183,8 @@ export type LeadInput = {
 
 /** Why a lead cannot be passed on yet, or null when it can. */
 export function leadProblem(l: LeadInput): string | null {
-  if (!isBrand(l.brand)) return "Kies voor welk merk deze klant is.";
+  if (!isPartnerBrand(l.brand))
+    return "Je geeft alleen scholen en organisaties door voor de lespakketten.";
   if (l.organisation.trim().length < 2) return "Vul de naam van de organisatie of het bedrijf in.";
   if (!orgTypesFor(l.brand).some((t) => t.id === l.org_type))
     return "Kies wat voor organisatie het is.";
@@ -211,8 +219,8 @@ export function applicationProblem(a: ApplicationInput): string | null {
 
 /** The rules every klantenzoeker agrees to. Shown on the website and in the portal. */
 export const PARTNER_RULES = [
-  "Je benadert alleen organisaties en bedrijven. Nooit jongeren of ouders zelf.",
-  "Je geeft alleen iemand door die weet dat CeritaProject of CeritaStudio contact opneemt.",
+  "Je benadert alleen scholen en organisaties. Nooit jongeren of ouders zelf.",
+  "Je geeft alleen iemand door die weet dat CeritaProject contact opneemt.",
   "Je belooft geen prijzen, kortingen of afspraken. Dat doen wij zelf in het gesprek.",
   "Je bent eerlijk over wie je bent: iemand die op commissiebasis kennismakingen regelt.",
   "Je gaat zorgvuldig om met de gegevens van je contactpersonen en deelt ze met niemand anders.",
@@ -224,10 +232,6 @@ export const PARTNER_TIPS = [
   {
     title: "Begin bij je eigen netwerk",
     text: "Ken je iemand die op een school, bij een gemeente of in het jongerenwerk werkt? Daar is de drempel het laagst. Vraag of ze open staan voor een korte kennismaking.",
-  },
-  {
-    title: "Ondernemers voor CeritaStudio",
-    text: "Ken je een ondernemer met een verouderde website of iemand die al lang een app wil? Vraag of ze open staan voor een vrijblijvend gesprek met CeritaStudio.",
   },
   {
     title: "Zoek de juiste persoon",
@@ -246,11 +250,88 @@ export const PARTNER_TIPS = [
     text: "Niet nu? Bedank ze en noteer het als geen interesse. Probeer het over een half jaar gerust nog eens.",
   },
   {
-    title: "Stuur je intakelink",
-    text: "Wil een school meer weten? Stuur je eigen intakelink (bij Doorgeven). Ze beantwoorden vijf korte vragen en staan dan vanzelf bij jouw klanten.",
+    title: "Stuur je intakelink of code",
+    text: "Wil een school meer weten? Stuur je eigen intakelink of geef je code (bij Doorgeven). Ze beantwoorden vijf korte vragen en staan dan vanzelf bij jouw klanten.",
   },
   {
     title: "Geef het meteen door",
     text: "Heeft iemand ja gezegd? Geef het direct door in je portaal, met een moment dat de contactpersoon kan. Wie het eerst doorgeeft, krijgt de commissie.",
   },
 ] as const;
+
+/** A klantenzoeker's own code (partners.ref_code), however it is typed: "sara 7k2p" → "SARA-7K2P". */
+export function normalizeRefCode(input: string | null | undefined): string | null {
+  const plain = (input ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return plain.length === 8 ? `${plain.slice(0, 4)}-${plain.slice(4)}` : null;
+}
+
+/** The intake link a klantenzoeker shares; with their code when they have one. */
+export function intakeLinkFor(refCode: string | null | undefined, uid: string) {
+  const code = normalizeRefCode(refCode);
+  return code
+    ? `https://ceritaproject.nl/intake?code=${code}`
+    : `https://ceritaproject.nl/intake?via=${uid}`;
+}
+
+/** Revenue from customers that took a licence: what the schools pay (set by admins). */
+export function revenueTotal(leads: readonly { status: string; revenue?: number | null }[]) {
+  const sum = leads.reduce((n, l) => n + (l.status === "licentie" && l.revenue ? l.revenue : 0), 0);
+  return Math.round(sum * 100) / 100;
+}
+
+/**
+ * Sales material for the lesson packages, shown in the portal under Materiaal. Never prices: those
+ * follow in the conversation (PARTNER_RULES).
+ */
+export const LICENSE_EXPLAINED = [
+  { emoji: "📚", text: "Een licentie geeft een school of organisatie de mentorlessen: dia's, een handleiding en werkbladen." },
+  { emoji: "🔑", text: "De school krijgt een schoolcode. Daarmee maken docenten een eigen leraar-account." },
+  { emoji: "👩‍🏫", text: "Per code mag een vast aantal docenten meedoen, passend bij het pakket." },
+  { emoji: "📱", text: "Jongeren kunnen ook de app gebruiken: veilig, in hun eigen leeftijdsgroep." },
+  { emoji: "📅", text: "Een licentie loopt per maand of per jaar (meestal tot 31 juli, het einde van het schooljaar)." },
+] as const;
+
+export const PACKAGES = [
+  {
+    emoji: "🌱",
+    name: "Startpakket",
+    who: "Klein beginnen met één of twee mentoren.",
+    why: "Zo ervaart de school eerst zelf hoe het werkt.",
+  },
+  {
+    emoji: "👥",
+    name: "Pakket voor een team of afdeling",
+    who: "Een paar mentoren of één afdeling.",
+    why: "Later uitbreiden kan altijd.",
+  },
+  {
+    emoji: "🏫",
+    name: "Pakket voor de hele school of organisatie",
+    who: "Veel jongeren en meerdere teams.",
+    why: "Samen kiezen welke klassen of groepen meedoen.",
+  },
+] as const;
+
+/** Honest short answers to questions schools often ask. */
+export const SALES_FAQ = [
+  { q: "Wat kost het?", a: "Dat bespreken we in het gesprek, passend bij het pakket. Noem zelf geen prijs." },
+  { q: "Hoeveel tijd kost het de mentor?", a: "Elke les is kant-en-klaar, met dia's en een handleiding. Voorbereiden is kort." },
+  { q: "Is de app veilig voor jongeren?", a: "Ja. Jongeren zitten alleen bij hun eigen leeftijdsgroep, gemene woorden worden verborgen en er zijn coaches en moderatoren." },
+  { q: "Zien docenten wat jongeren in de app doen?", a: "Nee. Docenten zien alleen de lessen, nooit de berichten of profielen van jongeren." },
+  { q: "Kunnen we eerst proberen?", a: "Ja, er zijn gratis proeflessen op ceritaproject.nl/lessen." },
+] as const;
+
+/** A ready message a klantenzoeker can send to a school, with their own link. */
+export function pitchMessage(name: string, link: string) {
+  return [
+    "Hallo,",
+    "",
+    `Mijn naam is ${name}. Ik werk samen met CeritaProject: mentorlessen over gevoelens, pesten en zelfvertrouwen, met dia's en een handleiding, en een veilige app voor jongeren.`,
+    "",
+    "Zou u open staan voor een kennismaking van twintig minuten? Via deze link beantwoordt u vijf korte vragen en krijgt u meteen een advies:",
+    link,
+    "",
+    "Hartelijke groet,",
+    name,
+  ].join("\n");
+}
