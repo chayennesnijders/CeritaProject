@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  intakeLinkFor,
+  normalizeRefCode,
+  pitchMessage,
+  revenueTotal,
   amountLabel,
   applicationProblem,
   brandName,
@@ -70,9 +74,8 @@ describe("klantenzoekers", () => {
     expect(orgTypesFor("studio").map((t) => t.id)).toContain("ondernemer");
     expect(orgTypesFor("studio").map((t) => t.id)).not.toContain("vo");
     expect(leadProblem(lead)).toBeNull();
-    expect(leadProblem({ ...lead, brand: "studio" })).toMatch(/Kies wat voor/);
-    expect(leadProblem({ ...lead, brand: "studio", org_type: "mkb" })).toBeNull();
-    expect(leadProblem({ ...lead, brand: "iets" })).toMatch(/merk/);
+    expect(leadProblem({ ...lead, brand: "studio", org_type: "mkb" })).toMatch(/lespakketten/);
+    expect(leadProblem({ ...lead, brand: "iets" })).toMatch(/lespakketten/);
     expect(leadProblem({ ...lead, consent: false })).toMatch(/CeritaProject contact opneemt/);
     expect(leadProblem({ ...lead, contact_email: "", contact_phone: "" })).toMatch(
       /e-mailadres of telefoonnummer/,
@@ -115,5 +118,49 @@ describe("klantenzoekers", () => {
   it("knows every status", () => {
     expect(leadStatus("licentie").label).toBe("Klant geworden");
     expect(leadStatus("onbekend").label).toBe("Doorgegeven");
+  });
+});
+
+describe("lead generators for the lesson packages", () => {
+  it("only pass on customers for the lesson packages", () => {
+    const base = {
+      brand: "studio",
+      organisation: "Bakkerij",
+      org_type: "mkb",
+      city: "Delft",
+      contact_name: "Ans",
+      contact_role: "",
+      contact_email: "ans@bakkerij.nl",
+      contact_phone: "",
+      appointment_at: "",
+      notes: "",
+      consent: true,
+    };
+    expect(leadProblem(base)).toMatch(/lespakketten/);
+  });
+  it("read a code however it is typed", () => {
+    expect(normalizeRefCode("sara 7k2p")).toBe("SARA-7K2P");
+    expect(normalizeRefCode("SARA-7K2P")).toBe("SARA-7K2P");
+    expect(normalizeRefCode("SARA")).toBeNull();
+    expect(normalizeRefCode(null)).toBeNull();
+  });
+  it("share a link with the code, or the old link without one", () => {
+    expect(intakeLinkFor("SARA-7K2P", "u1")).toBe("https://ceritaproject.nl/intake?code=SARA-7K2P");
+    expect(intakeLinkFor(null, "u1")).toBe("https://ceritaproject.nl/intake?via=u1");
+  });
+  it("count revenue only from customers with a licence", () => {
+    expect(
+      revenueTotal([
+        { status: "licentie", revenue: 999 },
+        { status: "licentie", revenue: 499.5 },
+        { status: "gesprek_gehad", revenue: 300 },
+        { status: "licentie", revenue: null },
+      ]),
+    ).toBe(1498.5);
+  });
+  it("write a pitch without prices, with the link", () => {
+    const m = pitchMessage("Sara", "https://ceritaproject.nl/intake?code=SARA-7K2P");
+    expect(m).toContain("intake?code=SARA-7K2P");
+    expect(m).not.toMatch(/€|euro|prijs/i);
   });
 });

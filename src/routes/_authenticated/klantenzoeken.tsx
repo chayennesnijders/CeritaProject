@@ -12,15 +12,20 @@ import {
   commissionLines,
   dealLabel,
   earnings,
+  intakeLinkFor,
   isBrand,
   leadProblem,
   leadStatus,
+  LICENSE_EXPLAINED,
   orgTypeLabel,
   orgTypesFor,
+  PACKAGES,
   PARTNER_RULES,
   PARTNER_TIPS,
+  pitchMessage,
+  revenueTotal,
+  SALES_FAQ,
   whatsappLinks,
-  type Brand,
   type LeadInput,
 } from "@/lib/partner";
 
@@ -29,9 +34,21 @@ export const Route = createFileRoute("/_authenticated/klantenzoeken")({
   component: PartnerPortal,
 });
 
-type Tab = "resultaten" | "doorgeven" | "vergoeding" | "samen";
+type Tab = "resultaten" | "doorgeven" | "materiaal" | "vergoeding" | "samen";
 
-/** The klantenzoeker's own portal: results, passing on a customer, commission, and tips and WhatsApp. */
+async function copyText(text: string, done: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(done);
+  } catch {
+    toast.error("Kopiëren lukte niet. Houd de tekst ingedrukt om hem te kopiëren.");
+  }
+}
+
+/**
+ * The klantenzoeker's own portal for the lesson packages: results and revenue, passing on a school
+ * (with their own code and link), sales material, commission, and tips and WhatsApp.
+ */
 function PartnerPortal() {
   const { data: me } = useMe();
   const uid = me?.user.id;
@@ -43,7 +60,7 @@ function PartnerPortal() {
       const [p, l, pay, s] = await Promise.all([
         supabase
           .from("partners")
-          .select("name, active, created_at")
+          .select("name, active, created_at, ref_code")
           .eq("user_id", uid!)
           .maybeSingle(),
         supabase
@@ -79,10 +96,12 @@ function PartnerPortal() {
   const e = earnings(data.payouts, data.leads);
   const wa = whatsappLinks(data.settings);
   const lines = commissionLines(data.settings);
+  const link = intakeLinkFor(data.partner.ref_code, uid!);
   const tabs: [Tab, string][] = [
-    ["resultaten", "📊 Resultaten"],
+    ["resultaten", "📊 Resultaat"],
     ["doorgeven", "➕ Doorgeven"],
-    ["vergoeding", "💶 Vergoeding"],
+    ["materiaal", "📦 Materiaal"],
+    ["vergoeding", "💶 Geld"],
     ["samen", "💬 Samen"],
   ];
   return (
@@ -100,7 +119,7 @@ function PartnerPortal() {
       <div
         role="tablist"
         aria-label="Portaal"
-        className="grid grid-cols-4 gap-1 rounded-full bg-muted p-1 text-[11px] font-semibold"
+        className="grid grid-cols-5 gap-1 rounded-full bg-muted p-1 text-[11px] font-semibold"
       >
         {tabs.map(([id, label]) => (
           <button
@@ -129,8 +148,9 @@ function PartnerPortal() {
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="grid grid-cols-2 gap-2 text-center">
             {[
+              ["Omzet van mijn klanten", revenueTotal(data.leads)],
               ["Verdiend", e.earned],
               ["Uitbetaald", e.paid],
               ["Nog te krijgen", e.open],
@@ -168,6 +188,7 @@ function PartnerPortal() {
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {dealLabel(l.deal) ? `${dealLabel(l.deal)} · ` : ""}
+                    {l.revenue != null ? `Omzet ${amountLabel(l.revenue)} · ` : ""}
                     {l.admin_note || st.hint}
                   </p>
                   {pays.length > 0 && (
@@ -192,7 +213,7 @@ function PartnerPortal() {
       {tab === "doorgeven" &&
         (data.partner.active ? (
           <>
-            <IntakeLink uid={uid!} />
+            <IntakeLink link={link} code={data.partner.ref_code} />
             <LeadForm uid={uid!} onDone={() => setTab("resultaten")} />
           </>
         ) : (
@@ -201,12 +222,14 @@ function PartnerPortal() {
           </p>
         ))}
 
+      {tab === "materiaal" && <SalesMaterial name={data.partner.name} link={link} />}
+
       {tab === "vergoeding" && (
         <section className="space-y-3">
-          {(Object.keys(BRANDS) as Brand[]).map((b) => (
+          {(["project"] as const).map((b) => (
             <div key={b} className="rounded-3xl bg-card p-4 shadow-soft">
               <h2 className="text-lg">
-                {BRANDS[b].emoji} {BRANDS[b].name}
+                {BRANDS[b].emoji} Lespakketten
               </h2>
               <ul className="mt-2 space-y-2 text-sm">
                 {lines[b].map((c) => (
@@ -224,7 +247,7 @@ function PartnerPortal() {
             <h2 className="text-lg">Uitbetaling</h2>
             <p className="mt-2 whitespace-pre-wrap">
               {data.settings?.payout_note ||
-                "Hoe en wanneer we uitbetalen, staat hier zodra het bekend is. Bij elke klant zie je wat je ermee hebt verdiend en of het al is uitbetaald. Bij een maandabonnement of maandelijkse dienst komt er elke maand een regel bij."}
+                "Hoe en wanneer we uitbetalen, staat hier zodra het bekend is. Bij elke klant zie je wat je ermee hebt verdiend en of het al is uitbetaald. Bij een maandabonnement komt er elke maand een regel bij."}
             </p>
             <p className="mt-3 rounded-2xl bg-muted p-3 text-xs">
               Je werkt als zelfstandige, op commissiebasis. Je geeft je inkomsten zelf op bij de
@@ -290,30 +313,99 @@ function PartnerPortal() {
 }
 
 /**
- * The klantenzoeker's own intake link for schools: a school that does the intake through it lands
- * among their customers by itself (submit_school_intake, update-83).
+ * The klantenzoeker's own code and intake link for schools: a school that comes through the link, or
+ * types the code in the intake, lands among their customers by itself (submit_school_intake, update-86).
  */
-function IntakeLink({ uid }: { uid: string }) {
-  const link = `https://ceritaproject.nl/intake?via=${uid}`;
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      toast.success("Link gekopieerd 📋");
-    } catch {
-      toast.error("Kopiëren lukte niet. Houd de link ingedrukt om hem te kopiëren.");
-    }
-  }
+function IntakeLink({ link, code }: { link: string; code: string | null }) {
   return (
     <section className="space-y-2 rounded-3xl bg-secondary p-4 text-secondary-foreground">
-      <h2 className="text-lg">🔗 Jouw intakelink voor scholen</h2>
+      <h2 className="text-lg">🔗 Jouw code en link voor scholen</h2>
+      {code && (
+        <div className="flex flex-wrap items-center gap-2">
+          <code className="rounded-xl bg-background/70 px-3 py-1.5 font-mono text-xl tracking-wider">
+            {code}
+          </code>
+          <Button size="sm" variant="outline" className="rounded-full" onClick={() => void copyText(code, "Code gekopieerd 📋")}>
+            Kopieer code
+          </Button>
+        </div>
+      )}
       <p className="text-sm">
-        Stuur deze link naar een school of organisatie. Doen ze de intake, dan staan ze vanzelf bij
+        Stuur de link naar een school, of geef je code. Doen ze de intake, dan staan ze vanzelf bij
         jouw klanten. Zo hoef je niets over te typen.
       </p>
       <p className="break-all rounded-2xl bg-background/70 p-2 font-mono text-xs">{link}</p>
-      <Button size="sm" className="rounded-full" onClick={() => void copy()}>
+      <Button size="sm" className="rounded-full" onClick={() => void copyText(link, "Link gekopieerd 📋")}>
         Kopieer link
       </Button>
+    </section>
+  );
+}
+
+/** Everything to explain the lesson packages: what a licence is, the packages, a ready message and answers. No prices. */
+function SalesMaterial({ name, link }: { name: string; link: string }) {
+  const pitch = pitchMessage(name, link);
+  return (
+    <section className="space-y-3">
+      <div className="rounded-3xl bg-card p-4 shadow-soft">
+        <h2 className="text-lg">🔑 Wat is een licentie?</h2>
+        <ul className="mt-2 space-y-2 text-sm">
+          {LICENSE_EXPLAINED.map((x) => (
+            <li key={x.text}>
+              {x.emoji} {x.text}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="space-y-2">
+        <h2 className="text-lg">📦 De pakketten</h2>
+        {PACKAGES.map((p) => (
+          <div key={p.name} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
+            <p className="font-semibold">
+              {p.emoji} {p.name}
+            </p>
+            <p className="mt-1">{p.who}</p>
+            <p className="text-muted-foreground">{p.why}</p>
+          </div>
+        ))}
+        <p className="rounded-2xl bg-muted p-3 text-xs">
+          Prijzen noem je nooit zelf. Die bespreken wij in het gesprek, passend bij het pakket.
+        </p>
+      </div>
+      <div className="space-y-2 rounded-3xl bg-secondary p-4 text-secondary-foreground">
+        <h2 className="text-lg">✉️ Kant-en-klaar bericht</h2>
+        <p className="whitespace-pre-wrap rounded-2xl bg-background/70 p-3 text-sm">{pitch}</p>
+        <Button size="sm" className="rounded-full" onClick={() => void copyText(pitch, "Bericht gekopieerd 📋")}>
+          Kopieer bericht
+        </Button>
+      </div>
+      <div className="space-y-2">
+        <h2 className="text-lg">❓ Wat scholen vaak vragen</h2>
+        {SALES_FAQ.map((f) => (
+          <details key={f.q} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
+            <summary className="cursor-pointer font-semibold">{f.q}</summary>
+            <p className="mt-2 text-muted-foreground">{f.a}</p>
+          </details>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <a
+          href="https://ceritaproject.nl/voor-organisaties"
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-full border-2 border-primary px-4 py-2 text-sm font-semibold"
+        >
+          Pagina voor scholen
+        </a>
+        <a
+          href="https://ceritaproject.nl/lessen"
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-full border-2 border-primary px-4 py-2 text-sm font-semibold"
+        >
+          Gratis proeflessen
+        </a>
+      </div>
     </section>
   );
 }
@@ -332,7 +424,7 @@ const EMPTY: LeadInput = {
   consent: false,
 };
 
-/** Pass on a customer who wants to get to know CeritaProject or CeritaStudio. */
+/** Pass on a school or organisation that wants to get to know the lesson packages. */
 function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState<LeadInput>(EMPTY);
@@ -342,7 +434,7 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
     (k: keyof LeadInput) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       setF({ ...f, [k]: e.target.value });
-  const brand: Brand = isBrand(f.brand) ? f.brand : "project";
+  const brand = "project" as const;
   async function send() {
     const problem = leadProblem(f);
     if (problem) {
@@ -381,30 +473,9 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
   const field = "mt-1 w-full rounded-2xl border border-input bg-background px-3 py-2.5 text-sm";
   return (
     <section className="space-y-3 rounded-3xl bg-card p-4 shadow-soft">
-      <h2 className="text-lg">Klant doorgeven</h2>
-      <fieldset>
-        <legend className="text-sm font-semibold">Voor wie is deze klant? *</legend>
-        <div className="mt-1 grid grid-cols-2 gap-2">
-          {(Object.keys(BRANDS) as Brand[]).map((b) => (
-            <button
-              key={b}
-              type="button"
-              aria-pressed={brand === b}
-              onClick={() => setF({ ...f, brand: b, org_type: "" })}
-              className={`rounded-2xl border-2 p-3 text-left text-sm ${brand === b ? "border-primary bg-primary/10" : "border-input"}`}
-            >
-              <span className="block font-semibold">
-                {BRANDS[b].emoji} {BRANDS[b].name}
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                {b === "project" ? "School of organisatie" : "Website, app of dienst"}
-              </span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <h2 className="text-lg">School doorgeven</h2>
       <label className="block text-sm font-semibold">
-        Naam van de organisatie of het bedrijf *
+        Naam van de school of organisatie *
         <input
           className={field}
           value={f.organisation}
@@ -446,7 +517,7 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
             value={f.contact_role}
             onChange={set("contact_role")}
             maxLength={80}
-            placeholder={brand === "project" ? "Bijv. zorgcoördinator" : "Bijv. eigenaar"}
+            placeholder="Bijv. zorgcoördinator"
           />
         </label>
         <label className="block text-sm font-semibold">
@@ -488,11 +559,7 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
           value={f.notes}
           onChange={set("notes")}
           maxLength={1000}
-          placeholder={
-            brand === "project"
-              ? "Waar hebben jullie het over gehad?"
-              : "Wat zoeken ze? Bijv. een nieuwe website of een app"
-          }
+          placeholder="Waar hebben jullie het over gehad?"
         />
       </label>
       <label className="flex items-start gap-2 text-sm">

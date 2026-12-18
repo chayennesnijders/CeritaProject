@@ -15,6 +15,7 @@ import {
   LEAD_STATUS,
   leadStatus,
   orgTypeLabel,
+  revenueTotal,
   waNumber,
   type Brand,
   type LeadStatus,
@@ -362,14 +363,26 @@ function LeadCard({
   const qc = useQueryClient();
   const [status, setStatus] = useState(l.status);
   const [deal, setDeal] = useState(l.deal ?? "");
+  const [revenue, setRevenue] = useState(l.revenue != null ? String(l.revenue).replace(".", ",") : "");
   const [note, setNote] = useState(l.admin_note ?? "");
   const [amount, setAmount] = useState("");
   const [label, setLabel] = useState("");
   const refresh = () => qc.invalidateQueries({ queryKey: ["partners-admin"] });
   async function save() {
+    // "1.499,50" or "1499,50" (Dutch) and "1499.50" all mean the same amount.
+    const raw = revenue.trim().replace(/[€\s]/g, "");
+    const typed =
+      raw.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(raw)
+        ? raw.replace(/\./g, "").replace(",", ".")
+        : raw;
+    const value = typed === "" ? null : Number(typed);
+    if (value !== null && (!Number.isFinite(value) || value < 0)) {
+      toast.error("Vul bij omzet een geldig bedrag in, of laat het leeg.");
+      return;
+    }
     const { error } = await supabase
       .from("partner_leads")
-      .update({ status, deal: deal || null, admin_note: note.trim() || null })
+      .update({ status, deal: deal || null, revenue: value, admin_note: note.trim() || null })
       .eq("id", l.id);
     toast[error ? "error" : "success"](error ? "Opslaan lukte niet." : "Opgeslagen.");
     void refresh();
@@ -481,6 +494,16 @@ function LeadCard({
         placeholder="Korte notitie voor de klantenzoeker (mag leeg)"
         className={`${field} w-full`}
       />
+      <label className="flex items-center gap-2 text-xs">
+        <span className="shrink-0 font-semibold">💰 Omzet (wat de klant betaalt)</span>
+        <input
+          inputMode="decimal"
+          value={revenue}
+          onChange={(e) => setRevenue(e.target.value)}
+          placeholder="€, bijv. 1499"
+          className={`${field} w-full`}
+        />
+      </label>
       <Button size="sm" className="rounded-full" onClick={() => void save()}>
         Opslaan
       </Button>
@@ -540,7 +563,7 @@ function Partners({
   leads,
   payouts,
 }: {
-  partners: { user_id: string; name: string; active: boolean; created_at: string }[];
+  partners: { user_id: string; name: string; active: boolean; created_at: string; ref_code: string | null }[];
   leads: Lead[];
   payouts: Payout[];
 }) {
@@ -580,8 +603,10 @@ function Partners({
                 {!p.active && <span className="text-xs text-muted-foreground">(op pauze)</span>}
               </p>
               <p className="text-xs text-muted-foreground">
-                {mine.length} doorgegeven · {e.counts["licentie"] ?? 0} klanten · verdiend{" "}
-                {amountLabel(e.earned)} · nog te betalen {amountLabel(e.open)}
+                {p.ref_code && <span className="font-mono">{p.ref_code} · </span>}
+                {mine.length} doorgegeven · {e.counts["licentie"] ?? 0} klanten · omzet{" "}
+                {amountLabel(revenueTotal(mine))} · verdiend {amountLabel(e.earned)} · nog te betalen{" "}
+                {amountLabel(e.open)}
               </p>
             </div>
             <Button
@@ -663,7 +688,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
         voeg je per klant toe bij Klanten.
       </p>
       <div className="space-y-2">
-        <p className="font-semibold">💛 CeritaProject</p>
+        <p className="font-semibold">💛 Lespakketten (CeritaProject)</p>
         <label className="block">
           Per kennismakingsgesprek dat doorgaat (€)
           <input
@@ -688,27 +713,6 @@ function SettingsForm({ settings }: { settings: Settings }) {
             className={field}
             value={f.project_yearly}
             onChange={set("project_yearly")}
-            maxLength={200}
-          />
-        </label>
-      </div>
-      <div className="space-y-2">
-        <p className="font-semibold">🎨 CeritaStudio</p>
-        <label className="block">
-          Per deal (bijvoorbeeld een website of app)
-          <input
-            className={field}
-            value={f.studio_deal}
-            onChange={set("studio_deal")}
-            maxLength={200}
-          />
-        </label>
-        <label className="block">
-          Per maandelijkse dienst
-          <input
-            className={field}
-            value={f.studio_monthly}
-            onChange={set("studio_monthly")}
             maxLength={200}
           />
         </label>
