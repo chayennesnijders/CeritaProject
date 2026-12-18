@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import type { Database } from "@/integrations/supabase/types";
-import { dutchToday, makeCode, schoolYearEnd } from "@/lib/lessons";
+import { dutchToday, makeCode, schoolYearEnd, teacherLimitFor } from "@/lib/lessons";
 import { orgTypeLabel, waNumber } from "@/lib/partner";
 import {
   contactWayLabel,
@@ -115,6 +115,7 @@ function IntakeCard({ intake: i, via }: { intake: Intake; via: string | null }) 
         school: i.organisation,
         contact: `${i.contact_name} · ${i.email}`,
         valid_until: schoolYearEnd(dutchToday()),
+        max_teachers: teacherLimitFor(i.advice),
         code,
       });
       if (!error) {
@@ -125,7 +126,7 @@ function IntakeCard({ intake: i, via }: { intake: Intake; via: string | null }) 
         toast[ok.error ? "error" : "success"](
           ok.error
             ? `Code ${code} gemaakt, maar niet bij de intake bewaard.`
-            : `Schoolcode ${code} gemaakt (tot 31 juli). Stuur hem nu mee.`,
+            : `Schoolcode ${code} gemaakt (tot 31 juli, ${teacherLimitFor(i.advice)} docenten). Stuur hem nu mee.`,
         );
         void refresh();
         return;

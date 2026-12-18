@@ -42,3 +42,26 @@ export function schoolYearEnd(today: string): string {
   const [y, m] = today.split("-").map(Number) as [number, number];
   return `${m >= 8 ? y + 1 : y}-07-31`;
 }
+
+/** How many teachers a new school code lets in, per package from the intake advice. Admins can change it per code. */
+export const TEACHER_LIMITS = { start: 3, school: 10, breed: 50 } as const;
+export const DEFAULT_TEACHER_LIMIT = TEACHER_LIMITS.school;
+export const MAX_TEACHER_LIMIT = 500;
+
+/** The teacher limit for an intake advice ("start", "school", "breed"); anything else the default. */
+export function teacherLimitFor(advice: string | null | undefined): number {
+  return advice && advice in TEACHER_LIMITS
+    ? TEACHER_LIMITS[advice as keyof typeof TEACHER_LIMITS]
+    : DEFAULT_TEACHER_LIMIT;
+}
+
+/** A typed limit as a whole number from 1 to MAX_TEACHER_LIMIT, or null when it makes no sense. */
+export function parseTeacherLimit(input: string): number | null {
+  const n = Number(input.trim());
+  return Number.isInteger(n) && n >= 1 && n <= MAX_TEACHER_LIMIT ? n : null;
+}
+
+/** "3 van 10 docenten", with whether the code is full (become_teacher refuses new teachers then). */
+export function teacherSeats(used: number, max: number) {
+  return { label: `${used} van ${max} docenten`, full: used >= max, left: Math.max(0, max - used) };
+}

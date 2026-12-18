@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { dutchToday, licenseWorks, makeCode, mayDownload, normalizeCode, schoolYearEnd } from "./lessons";
+import {
+  DEFAULT_TEACHER_LIMIT,
+  dutchToday,
+  licenseWorks,
+  makeCode,
+  mayDownload,
+  normalizeCode,
+  parseTeacherLimit,
+  schoolYearEnd,
+  teacherLimitFor,
+  teacherSeats,
+} from "./lessons";
 
 describe("school codes", () => {
   it("accepts the code however it is typed", () => {
@@ -38,5 +49,27 @@ describe("licences", () => {
   });
   it("use the Dutch date", () => {
     expect(dutchToday(new Date("2026-11-06T23:30:00Z"))).toBe("2026-11-07");
+  });
+});
+
+describe("teachers per code", () => {
+  it("get a limit that fits the package", () => {
+    expect(teacherLimitFor("start")).toBe(3);
+    expect(teacherLimitFor("school")).toBe(10);
+    expect(teacherLimitFor("breed")).toBe(50);
+    expect(teacherLimitFor(null)).toBe(DEFAULT_TEACHER_LIMIT);
+    expect(teacherLimitFor("iets anders")).toBe(DEFAULT_TEACHER_LIMIT);
+  });
+  it("only accept a sensible typed limit", () => {
+    expect(parseTeacherLimit(" 12 ")).toBe(12);
+    expect(parseTeacherLimit("0")).toBeNull();
+    expect(parseTeacherLimit("2.5")).toBeNull();
+    expect(parseTeacherLimit("501")).toBeNull();
+    expect(parseTeacherLimit("")).toBeNull();
+  });
+  it("say when a code is full", () => {
+    expect(teacherSeats(3, 10)).toEqual({ label: "3 van 10 docenten", full: false, left: 7 });
+    expect(teacherSeats(10, 10).full).toBe(true);
+    expect(teacherSeats(12, 10).left).toBe(0);
   });
 });
