@@ -16,6 +16,8 @@ import {
   leadStatus,
   commissionFor,
   isSaleType,
+  marketOf,
+  MARKETS,
   orgTypeLabel,
   parseAmount,
   PAYOUT_STATE,
@@ -25,6 +27,7 @@ import {
   SALE_TYPES,
   salePercent,
   waNumber,
+  type Market,
   type SaleType,
   type Brand,
   type LeadStatus,
@@ -314,10 +317,10 @@ function Leads({
   settings: Settings;
 }) {
   const [filter, setFilter] = useState<string>("open");
-  const [brand, setBrand] = useState<"alle" | Brand>("alle");
+  const [market, setMarket] = useState<"alle" | Market>("alle");
   const shown = leads.filter(
     (l) =>
-      (brand === "alle" || l.brand === brand) &&
+      (market === "alle" || marketOf(l.org_type) === market) &&
       (filter === "open"
         ? !["licentie", "geen_interesse", "dubbel"].includes(l.status)
         : filter === "alle" || l.status === filter),
@@ -326,14 +329,15 @@ function Leads({
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
         <select
-          value={brand}
-          onChange={(e) => setBrand(e.target.value as "alle" | Brand)}
+          value={market}
+          onChange={(e) => setMarket(e.target.value as "alle" | Market)}
           className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
+          aria-label="Markt"
         >
-          <option value="alle">Beide merken</option>
-          {(Object.keys(BRANDS) as Brand[]).map((b) => (
-            <option key={b} value={b}>
-              {BRANDS[b].emoji} {BRANDS[b].name}
+          <option value="alle">Beide markten</option>
+          {(Object.keys(MARKETS) as Market[]).map((m) => (
+            <option key={m} value={m}>
+              {MARKETS[m].emoji} {MARKETS[m].label}
             </option>
           ))}
         </select>
@@ -480,7 +484,10 @@ function LeadCard({
         <div>
           <p className="font-semibold">{l.organisation}</p>
           <p className="text-xs text-muted-foreground">
-            {BRANDS[b].emoji} {brandName(l.brand)} · {orgTypeLabel(l.org_type)} · {l.city} · via{" "}
+            {l.brand === "project" && marketOf(l.org_type)
+              ? `${MARKETS[marketOf(l.org_type)!].emoji} ${MARKETS[marketOf(l.org_type)!].label}`
+              : `${BRANDS[b].emoji} ${brandName(l.brand)}`}{" "}
+            · {orgTypeLabel(l.org_type)} · {l.city} · via{" "}
             {partner} · {new Date(l.created_at).toLocaleDateString("nl-NL")}
           </p>
         </div>

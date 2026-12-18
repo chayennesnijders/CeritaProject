@@ -41,27 +41,60 @@ export const isBrand = (b: string): b is Brand => b in BRANDS;
 export const brandName = (b: string) => (isBrand(b) ? BRANDS[b].name : "CeritaProject");
 
 /**
- * Who a klantenzoeker may pass on, per brand: organisations and businesses, never young people,
- * parents or other private persons.
+ * The two markets for the lesson packages (update-88). The sales story differs: a school buys material
+ * for mentor lessons, a youth or welfare organisation looks for material for group activities.
+ */
+export const MARKETS = {
+  onderwijs: {
+    emoji: "🏫",
+    label: "Onderwijs",
+    who: "Scholen: basisschool, middelbare school, mbo, praktijkonderwijs en speciaal onderwijs",
+    pitch: "kant-en-klare lessen voor het mentoruur",
+    users: "mentoren en docenten",
+  },
+  welzijn: {
+    emoji: "🤝",
+    label: "Jeugd en welzijn",
+    who: "Jongerenwerk, jeugdzorg, praktijken, coaches, buurthuizen en verenigingen",
+    pitch: "kant-en-klare activiteiten voor groepen jongeren",
+    users: "begeleiders en jongerenwerkers",
+  },
+} as const;
+export type Market = keyof typeof MARKETS;
+export const isMarket = (m: string | null | undefined): m is Market => !!m && m in MARKETS;
+
+/**
+ * Who a klantenzoeker may pass on: organisations and businesses, never young people, parents or other
+ * private persons. Lesson-package customers belong to one of the two MARKETS.
  */
 export const ORG_TYPES = [
-  { id: "vo", label: "Middelbare school", brand: "project" },
-  { id: "mbo", label: "Mbo", brand: "project" },
-  { id: "hbo", label: "Hbo of universiteit", brand: "project" },
-  { id: "po", label: "Basisschool (groep 7/8)", brand: "project" },
-  { id: "gemeente", label: "Gemeente", brand: "project" },
-  { id: "jongerenwerk", label: "Jongerenwerk of buurthuis", brand: "project" },
-  { id: "zorg", label: "Jeugdzorg of hulpverlening", brand: "project" },
-  { id: "anders", label: "Andere organisatie", brand: "project" },
-  { id: "ondernemer", label: "Ondernemer of zzp'er", brand: "studio" },
-  { id: "mkb", label: "Mkb-bedrijf", brand: "studio" },
-  { id: "stichting", label: "Stichting of vereniging", brand: "studio" },
-  { id: "bedrijf", label: "Ander bedrijf of organisatie", brand: "studio" },
+  { id: "po", label: "Basisschool (groep 7/8)", brand: "project", market: "onderwijs" },
+  { id: "vo", label: "Middelbare school", brand: "project", market: "onderwijs" },
+  { id: "mbo", label: "Mbo", brand: "project", market: "onderwijs" },
+  { id: "pro", label: "Praktijkonderwijs", brand: "project", market: "onderwijs" },
+  { id: "so", label: "Speciaal onderwijs", brand: "project", market: "onderwijs" },
+  { id: "hbo", label: "Hbo of universiteit", brand: "project", market: "onderwijs" },
+  { id: "jongerenwerk", label: "Jongerenwerk", brand: "project", market: "welzijn" },
+  { id: "zorg", label: "Jeugdzorg of hulpverlening", brand: "project", market: "welzijn" },
+  { id: "praktijk", label: "Psychologen- of therapiepraktijk", brand: "project", market: "welzijn" },
+  { id: "coach", label: "Coach of begeleider", brand: "project", market: "welzijn" },
+  { id: "buurthuis", label: "Buurthuis of maatschappelijke organisatie", brand: "project", market: "welzijn" },
+  { id: "vereniging", label: "Sport- of jeugdvereniging", brand: "project", market: "welzijn" },
+  { id: "gemeente", label: "Gemeente", brand: "project", market: "welzijn" },
+  { id: "anders", label: "Andere organisatie", brand: "project", market: "welzijn" },
+  { id: "ondernemer", label: "Ondernemer of zzp'er", brand: "studio", market: null },
+  { id: "mkb", label: "Mkb-bedrijf", brand: "studio", market: null },
+  { id: "stichting", label: "Stichting of vereniging", brand: "studio", market: null },
+  { id: "bedrijf", label: "Ander bedrijf of organisatie", brand: "studio", market: null },
 ] as const;
 export type OrgType = (typeof ORG_TYPES)[number]["id"];
 export const orgTypesFor = (brand: Brand) => ORG_TYPES.filter((t) => t.brand === brand);
+export const orgTypesForMarket = (market: Market) => ORG_TYPES.filter((t) => t.market === market);
 export const orgTypeLabel = (id: string) =>
   ORG_TYPES.find((t) => t.id === id)?.label ?? "Organisatie";
+/** The market of a kind of organisation; null for CeritaStudio's old kinds or unknown ones. */
+export const marketOf = (orgType: string): Market | null =>
+  ORG_TYPES.find((t) => t.id === orgType)?.market ?? null;
 
 /** What was agreed with a customer (set by admins). */
 export const DEALS = {
@@ -324,8 +357,12 @@ export const PARTNER_TIPS = [
     text: "Ken je iemand die op een school, bij een gemeente of in het jongerenwerk werkt? Daar is de drempel het laagst. Vraag of ze open staan voor een korte kennismaking.",
   },
   {
+    title: "Ken je markt",
+    text: "Een school zoekt lessen voor het mentoruur. Jongerenwerk, jeugdzorg of een vereniging zoekt activiteiten voor groepen. Kies bij Materiaal de juiste markt, dan krijg je het goede verhaal.",
+  },
+  {
     title: "Zoek de juiste persoon",
-    text: "Op scholen zijn dat vaak de zorgcoördinator, de mentorcoördinator of de teamleider. Bij een gemeente: de beleidsmedewerker jeugd. Kijk op hun website of LinkedIn.",
+    text: "Op scholen zijn dat vaak de zorgcoördinator, de mentorcoördinator of de teamleider. In jongerenwerk en jeugdzorg: de teamleider of coördinator. Bij een praktijk: de eigenaar. Bij een gemeente: de beleidsmedewerker jeugd.",
   },
   {
     title: "Zo begin je het gesprek",
@@ -373,55 +410,107 @@ export function revenueTotal(leads: readonly { status: string; revenue?: number 
 }
 
 /**
- * Sales material for the lesson packages, shown in the portal under Materiaal. Never prices: those
- * follow in the conversation (PARTNER_RULES).
+ * Sales material for the lesson packages, shown in the portal under Materiaal, per market. Never
+ * prices: those follow in the conversation (PARTNER_RULES).
  */
-export const LICENSE_EXPLAINED = [
-  { emoji: "📚", text: "Een licentie geeft een school of organisatie de mentorlessen: dia's, een handleiding en werkbladen." },
-  { emoji: "🔑", text: "De school krijgt een schoolcode. Daarmee maken docenten een eigen leraar-account." },
-  { emoji: "👩‍🏫", text: "Per code mag een vast aantal docenten meedoen, passend bij het pakket." },
-  { emoji: "📱", text: "Jongeren kunnen ook de app gebruiken: veilig, in hun eigen leeftijdsgroep." },
-  { emoji: "📅", text: "Een licentie loopt per maand of per jaar (meestal tot 31 juli, het einde van het schooljaar)." },
-] as const;
+export function licenseExplained(market: Market) {
+  const m = MARKETS[market];
+  return [
+    {
+      emoji: "📚",
+      text:
+        market === "onderwijs"
+          ? "Een licentie geeft een school de mentorlessen: dia's, een handleiding en werkbladen."
+          : "Een licentie geeft een organisatie kant-en-klare activiteiten voor groepen: uitleg, gespreksvragen en werkbladen.",
+    },
+    {
+      emoji: "🔑",
+      text: `Ze krijgen een code. Daarmee maken de ${m.users} een eigen account.`,
+    },
+    { emoji: "👥", text: "Per code mag een vast aantal mensen meedoen, passend bij het pakket." },
+    { emoji: "📱", text: "Jongeren kunnen ook de app gebruiken: veilig, in hun eigen leeftijdsgroep." },
+    {
+      emoji: "📅",
+      text:
+        market === "onderwijs"
+          ? "Een licentie loopt per maand of per jaar (meestal tot 31 juli, het einde van het schooljaar)."
+          : "Een licentie loopt per maand of per jaar. Per maand is handig om eerst te proberen.",
+    },
+  ];
+}
 
+/** The packages; each with the market(s) it fits and how many people can join (see TEACHER_LIMITS). */
 export const PACKAGES = [
   {
+    id: "solo",
+    emoji: "🧑‍⚕️",
+    name: "Pakket voor een praktijk of coach",
+    who: "Eén of twee begeleiders, bijvoorbeeld een psychologenpraktijk.",
+    why: "Klein en passend: je betaalt niet voor plekken die je niet gebruikt.",
+    markets: ["welzijn"],
+  },
+  {
+    id: "start",
     emoji: "🌱",
     name: "Startpakket",
-    who: "Klein beginnen met één of twee mentoren.",
-    why: "Zo ervaart de school eerst zelf hoe het werkt.",
+    who: "Klein beginnen met een paar mentoren of begeleiders.",
+    why: "Zo ervaren ze eerst zelf hoe het werkt.",
+    markets: ["onderwijs", "welzijn"],
   },
   {
+    id: "school",
     emoji: "👥",
     name: "Pakket voor een team of afdeling",
-    who: "Een paar mentoren of één afdeling.",
+    who: "Een team, een afdeling of één locatie.",
     why: "Later uitbreiden kan altijd.",
+    markets: ["onderwijs", "welzijn"],
   },
   {
-    emoji: "🏫",
+    id: "breed",
+    emoji: "🏢",
     name: "Pakket voor de hele school of organisatie",
-    who: "Veel jongeren en meerdere teams.",
+    who: "Veel jongeren en meerdere teams of locaties, bijvoorbeeld tientallen jongerenwerkers.",
     why: "Samen kiezen welke klassen of groepen meedoen.",
+    markets: ["onderwijs", "welzijn"],
   },
 ] as const;
+export const packagesFor = (market: Market) =>
+  PACKAGES.filter((p) => (p.markets as readonly string[]).includes(market));
 
-/** Honest short answers to questions schools often ask. */
-export const SALES_FAQ = [
-  { q: "Wat kost het?", a: "Dat bespreken we in het gesprek, passend bij het pakket. Noem zelf geen prijs." },
-  { q: "Hoeveel tijd kost het de mentor?", a: "Elke les is kant-en-klaar, met dia's en een handleiding. Voorbereiden is kort." },
-  { q: "Is de app veilig voor jongeren?", a: "Ja. Jongeren zitten alleen bij hun eigen leeftijdsgroep, gemene woorden worden verborgen en er zijn coaches en moderatoren." },
-  { q: "Zien docenten wat jongeren in de app doen?", a: "Nee. Docenten zien alleen de lessen, nooit de berichten of profielen van jongeren." },
-  { q: "Kunnen we eerst proberen?", a: "Ja, er zijn gratis proeflessen op ceritaproject.nl/lessen." },
-] as const;
+/** Honest short answers to questions customers often ask, per market. */
+export function salesFaq(market: Market) {
+  const shared = [
+    { q: "Wat kost het?", a: "Dat bespreken we in het gesprek, passend bij het pakket. Noem zelf geen prijs." },
+    { q: "Is de app veilig voor jongeren?", a: "Ja. Jongeren zitten alleen bij hun eigen leeftijdsgroep, gemene woorden worden verborgen en er zijn coaches en moderatoren." },
+    { q: `Zien ${MARKETS[market].users} wat jongeren in de app doen?`, a: "Nee. Ze zien alleen de lessen en activiteiten, nooit de berichten of profielen van jongeren." },
+  ];
+  return market === "onderwijs"
+    ? [
+        ...shared,
+        { q: "Hoeveel tijd kost het de mentor?", a: "Elke les is kant-en-klaar, met dia's en een handleiding. Voorbereiden is kort." },
+        { q: "Past het in het mentoruur?", a: "Ja, een les duurt ongeveer een lesuur en sluit aan bij burgerschap en sociaal-emotionele ontwikkeling." },
+        { q: "Kunnen we eerst proberen?", a: "Ja, er zijn gratis proeflessen op ceritaproject.nl/lessen." },
+      ]
+    : [
+        ...shared,
+        { q: "Werkt het ook in een groep die niet elke week hetzelfde is?", a: "Ja. Elke activiteit staat op zichzelf, dus je kunt hem ook los gebruiken." },
+        { q: "We zijn maar met één of twee mensen. Is dat te klein?", a: "Nee, daar is het pakket voor een praktijk of coach voor. Zo betaal je niet voor plekken die je niet gebruikt." },
+        { q: "Kunnen we eerst proberen?", a: "Ja, er zijn gratis proeflessen op ceritaproject.nl/lessen." },
+      ];
+}
 
-/** A ready message a klantenzoeker can send to a school, with their own link. */
-export function pitchMessage(name: string, link: string) {
+/** A ready message a klantenzoeker can send, with their own link, in the words of the market. */
+export function pitchMessage(name: string, link: string, market: Market = "onderwijs") {
+  const what =
+    market === "onderwijs"
+      ? "kant-en-klare mentorlessen over gevoelens, pesten en zelfvertrouwen, met dia's en een handleiding, en een veilige app voor jongeren."
+      : "kant-en-klare activiteiten voor groepen jongeren over gevoelens, vriendschap en zelfvertrouwen, en een veilige app waar jongeren elkaar steunen.";
   return [
     "Hallo,",
     "",
-    `Mijn naam is ${name}. Ik werk samen met CeritaProject: mentorlessen over gevoelens, pesten en zelfvertrouwen, met dia's en een handleiding, en een veilige app voor jongeren.`,
+    `Mijn naam is ${name}. Ik werk samen met CeritaProject: ${what}`,
     "",
-    "Zou u open staan voor een kennismaking van twintig minuten? Via deze link beantwoordt u vijf korte vragen en krijgt u meteen een advies:",
+    "Zou u open staan voor een kennismaking van twintig minuten? Via deze link leest u in een paar minuten wat het u oplevert en krijgt u na vijf korte vragen meteen een advies:",
     link,
     "",
     "Hartelijke groet,",

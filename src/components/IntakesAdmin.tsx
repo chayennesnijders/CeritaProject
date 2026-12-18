@@ -5,8 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import type { Database } from "@/integrations/supabase/types";
 import { dutchToday, makeCode, schoolYearEnd, teacherLimitFor } from "@/lib/lessons";
-import { orgTypeLabel, waNumber } from "@/lib/partner";
+import { MARKETS, marketOf, orgTypeLabel, waNumber } from "@/lib/partner";
 import {
+  ADVICE_LABELS,
   contactWayLabel,
   intakeReply,
   intakeSummary,
@@ -153,7 +154,7 @@ function IntakeCard({ intake: i, via }: { intake: Intake; via: string | null }) 
         <div>
           <p className="font-semibold">{i.organisation}</p>
           <p className="text-xs text-muted-foreground">
-            {orgTypeLabel(i.org_type)} · {i.city} ·{" "}
+            {MARKETS[marketOf(i.org_type) ?? "welzijn"].emoji} {orgTypeLabel(i.org_type)} · {i.city} ·{" "}
             {new Date(i.created_at).toLocaleDateString("nl-NL")}
             {via ? ` · via ${via}` : ""}
           </p>
@@ -170,7 +171,7 @@ function IntakeCard({ intake: i, via }: { intake: Intake; via: string | null }) 
       <p className="rounded-2xl bg-secondary p-2 text-xs font-semibold text-secondary-foreground">
         Wil het liefst: {contactWayLabel(i.preferred)}
         {i.advice
-          ? ` · advies: ${i.advice === "breed" ? "hele school" : i.advice === "school" ? "team of afdeling" : "startpakket"}`
+          ? ` · advies: ${ADVICE_LABELS[i.advice] ?? i.advice}`
           : ""}
       </p>
       {i.notes && <p className="whitespace-pre-wrap text-xs">💬 {i.notes}</p>}

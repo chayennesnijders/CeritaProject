@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
+import { OrgTypeOptions } from "@/components/OrgTypeOptions";
+import { salesLinkFor } from "@/lib/sales-page";
 import {
   amountLabel,
   BRANDS,
@@ -16,10 +18,11 @@ import {
   isBrand,
   leadProblem,
   leadStatus,
-  LICENSE_EXPLAINED,
+  licenseExplained,
+  marketOf,
+  MARKETS,
   orgTypeLabel,
-  orgTypesFor,
-  PACKAGES,
+  packagesFor,
   PAYOUT_STATE,
   payoutState,
   percentLabel,
@@ -29,7 +32,8 @@ import {
   PARTNER_TIPS,
   pitchMessage,
   revenueTotal,
-  SALES_FAQ,
+  salesFaq,
+  type Market,
   whatsappLinks,
   type LeadInput,
 } from "@/lib/partner";
@@ -101,7 +105,9 @@ function PartnerPortal() {
   const e = earnings(data.payouts, data.leads);
   const wa = whatsappLinks(data.settings);
   const lines = commissionLines(data.settings);
-  const link = intakeLinkFor(data.partner.ref_code, uid!);
+  // The central sales page with their code; the old intake link only while no code exists yet.
+  const code = data.partner.ref_code;
+  const link = code ? salesLinkFor(code) : intakeLinkFor(null, uid!);
   const tabs: [Tab, string][] = [
     ["resultaten", "📊 Resultaat"],
     ["doorgeven", "➕ Doorgeven"],
@@ -187,7 +193,10 @@ function PartnerPortal() {
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{l.organisation}</p>
                       <p className="text-xs text-muted-foreground">
-                        {isBrand(l.brand) ? BRANDS[l.brand].emoji : "💛"} {brandName(l.brand)} ·{" "}
+                        {l.brand === "project"
+                          ? `${MARKETS[marketOf(l.org_type) ?? "welzijn"].emoji} ${MARKETS[marketOf(l.org_type) ?? "welzijn"].label}`
+                          : `${isBrand(l.brand) ? BRANDS[l.brand].emoji : "💛"} ${brandName(l.brand)}`}{" "}
+                        ·{" "}
                         {orgTypeLabel(l.org_type)} · {l.city}
                       </p>
                     </div>
@@ -243,7 +252,7 @@ function PartnerPortal() {
           </p>
         ))}
 
-      {tab === "materiaal" && <SalesMaterial name={data.partner.name} link={link} />}
+      {tab === "materiaal" && <SalesMaterial name={data.partner.name} code={code} fallback={link} />}
 
       {tab === "vergoeding" && (
         <section className="space-y-3">
@@ -340,7 +349,7 @@ function PartnerPortal() {
 function IntakeLink({ link, code }: { link: string; code: string | null }) {
   return (
     <section className="space-y-2 rounded-3xl bg-secondary p-4 text-secondary-foreground">
-      <h2 className="text-lg">🔗 Jouw code en link voor scholen</h2>
+      <h2 className="text-lg">🔗 Jouw code en link</h2>
       {code && (
         <div className="flex flex-wrap items-center gap-2">
           <code className="rounded-xl bg-background/70 px-3 py-1.5 font-mono text-xl tracking-wider">
@@ -352,8 +361,9 @@ function IntakeLink({ link, code }: { link: string; code: string | null }) {
         </div>
       )}
       <p className="text-sm">
-        Stuur de link naar een school, of geef je code. Doen ze de intake, dan staan ze vanzelf bij
-        jouw klanten. Zo hoef je niets over te typen.
+        Stuur de link naar een school of organisatie: dat is onze verkooppagina met jouw code erin.
+        Doen ze daarna de intake, dan staan ze vanzelf bij jouw klanten. Bellen ze liever? Dan
+        vullen ze je code in bij de intake.
       </p>
       <p className="break-all rounded-2xl bg-background/70 p-2 font-mono text-xs">{link}</p>
       <Button size="sm" className="rounded-full" onClick={() => void copyText(link, "Link gekopieerd 📋")}>
@@ -363,15 +373,45 @@ function IntakeLink({ link, code }: { link: string; code: string | null }) {
   );
 }
 
-/** Everything to explain the lesson packages: what a licence is, the packages, a ready message and answers. No prices. */
-function SalesMaterial({ name, link }: { name: string; link: string }) {
-  const pitch = pitchMessage(name, link);
+/**
+ * Everything to explain the lesson packages, per market (onderwijs or jeugd en welzijn): what a licence
+ * is, the packages that fit, a ready message and answers to common questions. No prices.
+ */
+function SalesMaterial({ name, code, fallback }: { name: string; code: string | null; fallback: string }) {
+  const [market, setMarket] = useState<Market>("onderwijs");
+  const m = MARKETS[market];
+  // Straight to the right entrance of the sales page: scholen or jongerenorganisaties.
+  const link = code ? salesLinkFor(code, market === "onderwijs" ? "scholen" : "jongerenwerk") : fallback;
+  const pitch = pitchMessage(name, link, market);
   return (
     <section className="space-y-3">
+      <div role="tablist" aria-label="Markt" className="grid grid-cols-2 gap-2">
+        {(Object.keys(MARKETS) as Market[]).map((k) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={market === k}
+            onClick={() => setMarket(k)}
+            className={`rounded-2xl border-2 p-3 text-left text-sm ${market === k ? "border-primary bg-primary/10" : "border-input"}`}
+          >
+            <span className="block font-semibold">
+              {MARKETS[k].emoji} {MARKETS[k].label}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="rounded-3xl bg-warm p-4 text-blush shadow-soft">
+        <p className="text-sm">
+          <b>Voor wie:</b> {m.who}.
+        </p>
+        <p className="mt-1 text-sm">
+          <b>Jouw verhaal:</b> {m.pitch}.
+        </p>
+      </div>
       <div className="rounded-3xl bg-card p-4 shadow-soft">
         <h2 className="text-lg">🔑 Wat is een licentie?</h2>
         <ul className="mt-2 space-y-2 text-sm">
-          {LICENSE_EXPLAINED.map((x) => (
+          {licenseExplained(market).map((x) => (
             <li key={x.text}>
               {x.emoji} {x.text}
             </li>
@@ -380,8 +420,8 @@ function SalesMaterial({ name, link }: { name: string; link: string }) {
       </div>
       <div className="space-y-2">
         <h2 className="text-lg">📦 De pakketten</h2>
-        {PACKAGES.map((p) => (
-          <div key={p.name} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
+        {packagesFor(market).map((p) => (
+          <div key={p.id} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
             <p className="font-semibold">
               {p.emoji} {p.name}
             </p>
@@ -401,8 +441,8 @@ function SalesMaterial({ name, link }: { name: string; link: string }) {
         </Button>
       </div>
       <div className="space-y-2">
-        <h2 className="text-lg">❓ Wat scholen vaak vragen</h2>
-        {SALES_FAQ.map((f) => (
+        <h2 className="text-lg">❓ Wat ze vaak vragen</h2>
+        {salesFaq(market).map((f) => (
           <details key={f.q} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
             <summary className="cursor-pointer font-semibold">{f.q}</summary>
             <p className="mt-2 text-muted-foreground">{f.a}</p>
@@ -416,7 +456,7 @@ function SalesMaterial({ name, link }: { name: string; link: string }) {
           rel="noreferrer"
           className="rounded-full border-2 border-primary px-4 py-2 text-sm font-semibold"
         >
-          Pagina voor scholen
+          Pagina voor organisaties
         </a>
         <a
           href="https://ceritaproject.nl/lessen"
@@ -508,12 +548,7 @@ function LeadForm({ uid, onDone }: { uid: string; onDone: () => void }) {
         <label className="block text-sm font-semibold">
           Soort *
           <select className={field} value={f.org_type} onChange={set("org_type")}>
-            <option value="">Kies…</option>
-            {orgTypesFor(brand).map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
+            <OrgTypeOptions />
           </select>
         </label>
         <label className="block text-sm font-semibold">

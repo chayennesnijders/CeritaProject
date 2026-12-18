@@ -13,8 +13,16 @@ export type IntakeQuestion = {
   options: { id: string; emoji: string; text: string }[];
 };
 
-/** Kinds of organisation for CeritaProject (the same list klantenzoekers use). */
+/** Kinds of organisation for CeritaProject (the same list klantenzoekers use), in two markets. */
 export const INTAKE_ORG_TYPES = ORG_TYPES.filter((t) => t.brand === "project");
+
+/** A label for an advice id, for Beheer. */
+export const ADVICE_LABELS: Record<string, string> = {
+  solo: "praktijk of coach",
+  start: "startpakket",
+  school: "team of afdeling",
+  breed: "hele school of organisatie",
+};
 
 export const INTAKE_QUESTIONS: IntakeQuestion[] = [
   {
@@ -44,7 +52,7 @@ export const INTAKE_QUESTIONS: IntakeQuestion[] = [
     id: "inzet",
     question: "Hoe wilt u CeritaProject gebruiken?",
     options: [
-      { id: "lessen", emoji: "🧑‍🏫", text: "Mentorlessen in de klas" },
+      { id: "lessen", emoji: "🧑‍🏫", text: "Lessen in de klas of activiteiten in een groep" },
       { id: "app", emoji: "📱", text: "De app voor onze jongeren" },
       { id: "beide", emoji: "✨", text: "Allebei" },
       { id: "weet", emoji: "🤔", text: "Weet ik nog niet" },
@@ -54,7 +62,8 @@ export const INTAKE_QUESTIONS: IntakeQuestion[] = [
     id: "wie",
     question: "Wie gaat ermee werken?",
     options: [
-      { id: "een", emoji: "🙋", text: "Eén of twee mentoren" },
+      { id: "solo", emoji: "🧑‍⚕️", text: "Alleen ik, of met één collega (bijv. een praktijk)" },
+      { id: "een", emoji: "🙋", text: "Een paar mentoren of begeleiders" },
       { id: "team", emoji: "👥", text: "Een team of afdeling" },
       { id: "alle", emoji: "🏫", text: "De hele school of organisatie" },
     ],
@@ -98,7 +107,7 @@ export function intakeSummary(a: IntakeAnswers | null | undefined) {
 }
 
 export type IntakeAdvice = {
-  id: "start" | "school" | "breed";
+  id: "solo" | "start" | "school" | "breed";
   title: string;
   text: string;
   includes: string[];
@@ -113,11 +122,22 @@ export function intakeAdvice(a: IntakeAnswers): IntakeAdvice {
   const app = use !== "lessen";
   const includes = [
     ...(lessons
-      ? ["Mentorlessen met dia's, handleiding en werkbladen", "Leraar-accounts met een schoolcode"]
+      ? [
+          "Lessen en groepsactiviteiten met dia's, handleiding en werkbladen",
+          "Eigen accounts voor mentoren of begeleiders, met één code",
+        ]
       : []),
     ...(app ? ["De app voor jongeren, in hun eigen leeftijdsgroep"] : []),
     "Hulp bij het starten",
   ];
+  // One or two users (a practice or a coach): a small package, so nobody pays for unused places.
+  if (who === "solo")
+    return {
+      id: "solo",
+      title: "Pakket voor een praktijk of coach",
+      text: "Voor één of twee begeleiders. Klein en passend: u betaalt niet voor plekken die u niet gebruikt.",
+      includes,
+    };
   if (who === "alle" || size === "xl" || (size === "l" && who !== "een"))
     return {
       id: "breed",
@@ -135,7 +155,7 @@ export function intakeAdvice(a: IntakeAnswers): IntakeAdvice {
   return {
     id: "start",
     title: "Startpakket",
-    text: "Klein beginnen met één of twee mentoren. Zo ervaart u eerst zelf hoe het werkt.",
+    text: "Klein beginnen met een paar mentoren of begeleiders. Zo ervaart u eerst zelf hoe het werkt.",
     includes,
   };
 }

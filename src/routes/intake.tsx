@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { SiteLayout } from "@/components/SiteLayout";
+import { OrgTypeOptions } from "@/components/OrgTypeOptions";
 import { supabase } from "@/integrations/supabase/client";
 import { normalizeRefCode } from "@/lib/partner";
 import {
   CONTACT_WAYS,
-  INTAKE_ORG_TYPES,
   INTAKE_QUESTIONS,
   intakeAdvice,
   intakeProblem,
@@ -343,12 +343,7 @@ function ContactForm({
         <label className="block text-sm font-semibold">
           Soort *
           <select className={field} value={c.org_type} onChange={set("org_type")}>
-            <option value="">Kies…</option>
-            {INTAKE_ORG_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
+            <OrgTypeOptions />
           </select>
         </label>
         <label className="block text-sm font-semibold">
