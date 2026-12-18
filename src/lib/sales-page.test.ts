@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { marketOf, orgTypesForMarket } from "./partner";
-import { AUDIENCES, FREE_TRIAL_COUNT, SALES_BRAND, audienceById, audienceFaq, audiencePackages, intakeHref, salesLinkFor } from "./sales-page";
+import { AUDIENCES, FREE_TRIAL_COUNT, PLAYBOOK, SALES_BRAND, audienceById, campaignNumbers, salesMessage, audienceFaq, audiencePackages, intakeHref, salesLinkFor } from "./sales-page";
 
 describe("the central sales page", () => {
   it("has one entrance per audience", () => {
@@ -48,5 +48,34 @@ describe("the central sales page", () => {
     expect(marketOf("pro")).toBe("onderwijs");
     expect(marketOf("mkb")).toBeNull();
     expect(orgTypesForMarket("onderwijs").map((t) => t.id)).toEqual(["po", "vo", "mbo", "pro", "so", "hbo"]);
+  });
+});
+
+describe("the sales campaign", () => {
+  it("has a ready message for every audience, with the link and no price", () => {
+    for (const a of AUDIENCES) {
+      const m = salesMessage(a.id, "Sara", "https://x.nl/?code=SARA-7K2P");
+      expect(m.startsWith("Goedemiddag,")).toBe(true);
+      expect(m).toContain("Meer informatie: https://x.nl/?code=SARA-7K2P");
+      expect(m).toContain("CeritaStudio");
+      expect(m.endsWith("Sara")).toBe(true);
+      expect(m).not.toMatch(/€|euro/i);
+    }
+  });
+  it("has seven playbook steps", () => {
+    expect(PLAYBOOK).toHaveLength(7);
+  });
+  it("counts the campaign numbers from leads, partners and trial sign-ups", () => {
+    const n = campaignNumbers({
+      partners: [{ active: true }, { active: false }],
+      leads: [
+        { status: "nieuw", brand: "project" },
+        { status: "afspraak", brand: "project" },
+        { status: "licentie", brand: "project" },
+        { status: "licentie", brand: "studio" },
+      ],
+      trials: 4,
+    });
+    expect(n).toEqual({ partners: 1, benaderd: 3, proeflessen: 4, demo: 2, klanten: 1 });
   });
 });

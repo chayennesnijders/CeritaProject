@@ -6,7 +6,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { OrgTypeOptions } from "@/components/OrgTypeOptions";
-import { salesLinkFor } from "@/lib/sales-page";
+import {
+  AUDIENCES,
+  PLAYBOOK,
+  SALES_MESSAGE,
+  salesLinkFor,
+  salesMessage,
+  type AudienceId,
+} from "@/lib/sales-page";
+import { useServerFn } from "@tanstack/react-start";
+import { partnerDemoCatalog, partnerDemoFile } from "@/lib/lessons.functions";
 import {
   amountLabel,
   BRANDS,
@@ -30,7 +39,6 @@ import {
   isSaleType,
   PARTNER_RULES,
   PARTNER_TIPS,
-  pitchMessage,
   revenueTotal,
   salesFaq,
   type Market,
@@ -373,18 +381,185 @@ function IntakeLink({ link, code }: { link: string; code: string | null }) {
   );
 }
 
+type MaterialScreen = "menu" | "handleiding" | "berichten" | "demo" | "uitleg";
+
 /**
- * Everything to explain the lesson packages, per market (onderwijs or jeugd en welzijn): what a licence
- * is, the packages that fit, a ready message and answers to common questions. No prices.
+ * Materiaal: four big buttons, each to its own screen: the Partner Playbook, a ready message per
+ * audience, the lesson demo to show in a conversation, and the explanation per market. No prices.
  */
 function SalesMaterial({ name, code, fallback }: { name: string; code: string | null; fallback: string }) {
-  const [market, setMarket] = useState<Market>("onderwijs");
-  const m = MARKETS[market];
-  // Straight to the right entrance of the sales page: scholen or jongerenorganisaties.
-  const link = code ? salesLinkFor(code, market === "onderwijs" ? "scholen" : "jongerenwerk") : fallback;
-  const pitch = pitchMessage(name, link, market);
+  const [screen, setScreen] = useState<MaterialScreen>("menu");
+  const menu: [MaterialScreen, string, string][] = [
+    ["handleiding", "📘 Handleiding", "Zo pak je het aan, in 7 stappen"],
+    ["berichten", "✉️ Berichten", "Een kant-en-klaar bericht per doelgroep"],
+    ["demo", "🎬 Demo", "Laat de lessen zien in een gesprek"],
+    ["uitleg", "📦 Uitleg", "Licentie, pakketten en vragen"],
+  ];
+  if (screen === "menu")
+    return (
+      <section className="grid grid-cols-2 gap-2">
+        {menu.map(([id, label, hint]) => (
+          <button
+            key={id}
+            onClick={() => setScreen(id)}
+            className="rounded-3xl bg-card p-4 text-left shadow-soft transition hover:bg-secondary"
+          >
+            <span className="block text-lg font-semibold">{label}</span>
+            <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>
+          </button>
+        ))}
+      </section>
+    );
   return (
     <section className="space-y-3">
+      <button onClick={() => setScreen("menu")} className="rounded-full border border-input px-3 py-1.5 text-sm">
+        ← Materiaal
+      </button>
+      {screen === "handleiding" && <Playbook />}
+      {screen === "berichten" && <Messages name={name} code={code} fallback={fallback} />}
+      {screen === "demo" && <Demo />}
+      {screen === "uitleg" && <Explanation />}
+    </section>
+  );
+}
+
+function Playbook() {
+  return (
+    <>
+      <div className="rounded-3xl bg-warm p-4 text-blush shadow-soft">
+        <p className="text-lg font-semibold">{SALES_MESSAGE.line}</p>
+        <p className="mt-1 text-sm">{SALES_MESSAGE.sub}</p>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {SALES_MESSAGE.points.map((p) => (
+          <div key={p.title} className="rounded-3xl bg-card p-3 text-sm shadow-soft">
+            <p className="font-semibold">
+              {p.emoji} {p.title}
+            </p>
+            <p className="text-muted-foreground">{p.text}</p>
+          </div>
+        ))}
+      </div>
+      <p className="rounded-2xl bg-muted p-3 text-xs">{SALES_MESSAGE.trial}</p>
+      <h2 className="text-lg">📘 Partner Playbook</h2>
+      <ol className="space-y-2">
+        {PLAYBOOK.map((s, i) => (
+          <li key={s.title} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
+            <p className="font-semibold">
+              {i + 1}. {s.emoji} {s.title}
+            </p>
+            <p className="mt-1 text-muted-foreground">{s.text}</p>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function Messages({ name, code, fallback }: { name: string; code: string | null; fallback: string }) {
+  const [who, setWho] = useState<AudienceId>("scholen");
+  const link = code ? salesLinkFor(code, who) : fallback;
+  const message = salesMessage(who, name, link);
+  return (
+    <>
+      <div role="tablist" aria-label="Doelgroep" className="grid grid-cols-2 gap-2">
+        {AUDIENCES.map((a) => (
+          <button
+            key={a.id}
+            role="tab"
+            aria-selected={who === a.id}
+            onClick={() => setWho(a.id)}
+            className={`rounded-2xl border-2 p-2 text-left text-sm font-semibold ${who === a.id ? "border-primary bg-primary/10" : "border-input"}`}
+          >
+            {a.emoji} {a.label}
+          </button>
+        ))}
+      </div>
+      <p className="whitespace-pre-wrap rounded-3xl bg-card p-4 text-sm shadow-soft">{message}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button className="rounded-full" onClick={() => void copyText(message, "Bericht gekopieerd 📋")}>
+          Kopieer bericht
+        </Button>
+        <Button variant="outline" className="rounded-full" onClick={() => void copyText(link, "Link gekopieerd 📋")}>
+          Kopieer alleen de link
+        </Button>
+      </div>
+      <p className="rounded-2xl bg-muted p-3 text-xs">
+        Pas het bericht gerust aan. Zeg eerlijk dat je namens CeritaStudio contact opneemt, noem geen
+        prijzen en beloof geen resultaten.
+      </p>
+    </>
+  );
+}
+
+/** The lesson demo: every lesson, to open and show in a conversation. Nothing is downloaded or counted. */
+function Demo() {
+  const catalogFn = useServerFn(partnerDemoCatalog);
+  const fileFn = useServerFn(partnerDemoFile);
+  const [busy, setBusy] = useState<string | null>(null);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["partner-demo"],
+    queryFn: () => catalogFn(),
+  });
+  async function open(fileId: string) {
+    // Open the tab right away (phones block tabs opened after waiting), then point it at the file.
+    const tab = window.open("", "_blank");
+    setBusy(fileId);
+    try {
+      const { url } = await fileFn({ data: { fileId } });
+      if (tab) tab.location.href = url;
+      else window.location.href = url;
+    } catch (e) {
+      tab?.close();
+      toast.error(e instanceof Error ? e.message : "Openen lukte niet.");
+    } finally {
+      setBusy(null);
+    }
+  }
+  if (isLoading) return <p className="text-sm text-muted-foreground">Lessen laden…</p>;
+  if (error || !data)
+    return <p className="rounded-3xl bg-card p-4 text-sm shadow-soft">De demo laden lukte niet. Probeer het zo nog eens.</p>;
+  return (
+    <>
+      <p className="rounded-3xl bg-secondary p-4 text-sm text-secondary-foreground">
+        🎬 Hier zie je alle lessen, zoals een school ze krijgt. Open een les om hem te laten zien in
+        een gesprek. Downloaden en doorsturen mag niet: verwijs voor zelf proberen naar de gratis
+        proeflessen.
+      </p>
+      {data.lessons.map((l) => (
+        <article key={l.id} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
+          <p className="font-semibold">
+            {l.emoji} {l.title}
+            {l.isFree && (
+              <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[11px] text-secondary-foreground">Gratis proefles</span>
+            )}
+          </p>
+          {l.summary && <p className="mt-1 text-muted-foreground">{l.summary}</p>}
+          <div className="mt-2 flex flex-wrap gap-2">
+            {l.files.map((f) => (
+              <button
+                key={f.id}
+                onClick={() => void open(f.id)}
+                disabled={busy === f.id}
+                className="rounded-full border border-input px-3 py-1.5 text-xs font-semibold disabled:opacity-60"
+              >
+                {busy === f.id ? "Openen…" : `👀 ${f.label}`}
+              </button>
+            ))}
+            {l.files.length === 0 && <span className="text-xs text-muted-foreground">Bestanden volgen nog.</span>}
+          </div>
+        </article>
+      ))}
+      {data.lessons.length === 0 && <p className="text-sm text-muted-foreground">Er staan nog geen lessen klaar.</p>}
+    </>
+  );
+}
+
+function Explanation() {
+  const [market, setMarket] = useState<Market>("onderwijs");
+  const m = MARKETS[market];
+  return (
+    <>
       <div role="tablist" aria-label="Markt" className="grid grid-cols-2 gap-2">
         {(Object.keys(MARKETS) as Market[]).map((k) => (
           <button
@@ -392,22 +567,15 @@ function SalesMaterial({ name, code, fallback }: { name: string; code: string | 
             role="tab"
             aria-selected={market === k}
             onClick={() => setMarket(k)}
-            className={`rounded-2xl border-2 p-3 text-left text-sm ${market === k ? "border-primary bg-primary/10" : "border-input"}`}
+            className={`rounded-2xl border-2 p-3 text-left text-sm font-semibold ${market === k ? "border-primary bg-primary/10" : "border-input"}`}
           >
-            <span className="block font-semibold">
-              {MARKETS[k].emoji} {MARKETS[k].label}
-            </span>
+            {MARKETS[k].emoji} {MARKETS[k].label}
           </button>
         ))}
       </div>
-      <div className="rounded-3xl bg-warm p-4 text-blush shadow-soft">
-        <p className="text-sm">
-          <b>Voor wie:</b> {m.who}.
-        </p>
-        <p className="mt-1 text-sm">
-          <b>Jouw verhaal:</b> {m.pitch}.
-        </p>
-      </div>
+      <p className="rounded-3xl bg-warm p-4 text-sm text-blush shadow-soft">
+        <b>Voor wie:</b> {m.who}. <b>Jouw verhaal:</b> {m.pitch}.
+      </p>
       <div className="rounded-3xl bg-card p-4 shadow-soft">
         <h2 className="text-lg">🔑 Wat is een licentie?</h2>
         <ul className="mt-2 space-y-2 text-sm">
@@ -418,56 +586,24 @@ function SalesMaterial({ name, code, fallback }: { name: string; code: string | 
           ))}
         </ul>
       </div>
-      <div className="space-y-2">
-        <h2 className="text-lg">📦 De pakketten</h2>
-        {packagesFor(market).map((p) => (
-          <div key={p.id} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
-            <p className="font-semibold">
-              {p.emoji} {p.name}
-            </p>
-            <p className="mt-1">{p.who}</p>
-            <p className="text-muted-foreground">{p.why}</p>
-          </div>
-        ))}
-        <p className="rounded-2xl bg-muted p-3 text-xs">
-          Prijzen noem je nooit zelf. Die bespreken wij in het gesprek, passend bij het pakket.
-        </p>
-      </div>
-      <div className="space-y-2 rounded-3xl bg-secondary p-4 text-secondary-foreground">
-        <h2 className="text-lg">✉️ Kant-en-klaar bericht</h2>
-        <p className="whitespace-pre-wrap rounded-2xl bg-background/70 p-3 text-sm">{pitch}</p>
-        <Button size="sm" className="rounded-full" onClick={() => void copyText(pitch, "Bericht gekopieerd 📋")}>
-          Kopieer bericht
-        </Button>
-      </div>
-      <div className="space-y-2">
-        <h2 className="text-lg">❓ Wat ze vaak vragen</h2>
-        {salesFaq(market).map((f) => (
-          <details key={f.q} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
-            <summary className="cursor-pointer font-semibold">{f.q}</summary>
-            <p className="mt-2 text-muted-foreground">{f.a}</p>
-          </details>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <a
-          href="https://ceritaproject.nl/voor-organisaties"
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-full border-2 border-primary px-4 py-2 text-sm font-semibold"
-        >
-          Pagina voor organisaties
-        </a>
-        <a
-          href="https://ceritaproject.nl/lessen"
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-full border-2 border-primary px-4 py-2 text-sm font-semibold"
-        >
-          Gratis proeflessen
-        </a>
-      </div>
-    </section>
+      <h2 className="text-lg">📦 De pakketten</h2>
+      {packagesFor(market).map((p) => (
+        <div key={p.id} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
+          <p className="font-semibold">
+            {p.emoji} {p.name}
+          </p>
+          <p className="mt-1">{p.who}</p>
+        </div>
+      ))}
+      <p className="rounded-2xl bg-muted p-3 text-xs">Prijzen noem je nooit zelf. Die bespreken wij in het gesprek.</p>
+      <h2 className="text-lg">❓ Wat ze vaak vragen</h2>
+      {salesFaq(market).map((f) => (
+        <details key={f.q} className="rounded-3xl bg-card p-4 text-sm shadow-soft">
+          <summary className="cursor-pointer font-semibold">{f.q}</summary>
+          <p className="mt-2 text-muted-foreground">{f.a}</p>
+        </details>
+      ))}
+    </>
   );
 }
 

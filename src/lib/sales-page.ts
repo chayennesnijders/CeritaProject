@@ -184,3 +184,103 @@ export function salesLinkFor(code: string | null | undefined, audience?: Audienc
   const s = q.toString();
   return `https://ceritaproject.nl/voor-organisaties${s ? `?${s}` : ""}`;
 }
+
+/** The central message and the three selling points (shown to klantenzoekers under Materiaal). */
+export const SALES_MESSAGE = {
+  line: "Lessen die aansluiten bij de leefwereld van jongeren.",
+  sub: "Niet alleen theorie, maar herkenbare onderwerpen die jongeren echt bezighouden.",
+  points: [
+    { emoji: "⚡", title: "Direct inzetbaar", text: "Presentaties, werkbladen en handleidingen staan klaar." },
+    { emoji: "🆕", title: "Actueel", text: "Elke maand vier nieuwe lessen." },
+    { emoji: "🫶", title: "Samen met jongeren", text: "Hun leefwereld en ideeën bepalen mee welke onderwerpen aan bod komen." },
+  ],
+  trial: `De ${FREE_TRIAL_COUNT} gratis proeflessen zijn de kennismaking. Een betaalde licentie geeft toegang tot het doorlopende lesaanbod.`,
+} as const;
+
+/** The CeritaStudio Partner Playbook: seven steps from choosing a market to the commission. */
+export const PLAYBOOK = [
+  { emoji: "🎯", title: "Kies je markt", text: "Onderwijs, jongerenorganisaties, professionals of jeugdzorg en welzijn." },
+  { emoji: "🔎", title: "Zoek organisaties", text: "Via hun website, openbare contactgegevens en je professionele netwerk. Nooit via jongeren of ouders." },
+  { emoji: "🧾", title: "Claim je klant", text: "Stuur je eigen link: wie via jouw link de intake doet, staat meteen bij jou. Zegt iemand in een gesprek ja? Geef hem dan meteen door bij Doorgeven. Wie het eerst doorgeeft, krijgt de klant." },
+  { emoji: "✉️", title: "Benader de organisatie", text: "Gebruik het bericht dat bij hen past (hieronder) en je eigen link. Zeg eerlijk dat je namens CeritaStudio contact opneemt." },
+  { emoji: "🎬", title: "Laat het zien", text: `Wijs op de ${FREE_TRIAL_COUNT} gratis proeflessen en de verkooppagina. In een gesprek laat je de lessen zien met de demo.` },
+  { emoji: "📈", title: "Volg je klant", text: "In je portaal zie je de status: doorgegeven, afspraak gepland, gesprek gehad, klant geworden." },
+  { emoji: "💶", title: "Ontvang je commissie", text: "Na een verkoop die de school echt heeft betaald, verwerken wij je commissie volgens de partnervoorwaarden." },
+] as const;
+
+/** A ready message per audience, with the klantenzoeker's own link. No prices, no promised effects. */
+export function salesMessage(audience: AudienceId, name: string, link: string) {
+  const intro: Record<AudienceId, string[]> = {
+    scholen: [
+      "Ik wil jullie graag kennis laten maken met CeritaStudio.",
+      "",
+      "CeritaStudio ontwikkelt actuele, interactieve lessen die aansluiten bij de leefwereld van jongeren. Denk aan onderwerpen zoals zelfvertrouwen, groepsdruk, sociale media, relaties en mentale gezondheid.",
+      "",
+      "Docenten krijgen toegang tot kant-en-klare lessen met presentaties, werkbladen en handleidingen.",
+      "",
+      `Er zijn op dit moment ${FREE_TRIAL_COUNT} gratis proeflessen voor verschillende leeftijdsgroepen.`,
+      "",
+      "Zouden jullie het interessant vinden om vrijblijvend kennis te maken met het lesplatform?",
+    ],
+    jongerenwerk: [
+      "Ik kwam jullie organisatie tegen en wil graag CeritaStudio onder de aandacht brengen.",
+      "",
+      "CeritaStudio ontwikkelt interactieve lessen en activiteiten voor professionals die met jongeren werken. De onderwerpen sluiten aan bij wat jongeren echt meemaken, zoals groepsdruk, eenzaamheid, identiteit, vriendschappen en zelfvertrouwen.",
+      "",
+      "Het materiaal kan worden ingezet tijdens groepsbijeenkomsten, workshops en andere begeleidingsactiviteiten.",
+      "",
+      `Er zijn ${FREE_TRIAL_COUNT} gratis proeflessen om het platform vrijblijvend te ontdekken.`,
+      "",
+      "Zou dit interessant kunnen zijn voor jullie organisatie?",
+    ],
+    professionals: [
+      "Graag breng ik CeritaStudio onder jullie aandacht.",
+      "",
+      "CeritaStudio biedt professionals die met jongeren werken actuele lessen en reflectiemateriaal over onderwerpen die aansluiten bij de leefwereld van jongeren.",
+      "",
+      "Het materiaal bestaat uit presentaties, opdrachten en handleidingen voor begeleiders, en kan aanvullend worden ingezet binnen passende begeleiding.",
+      "",
+      `Er zijn ${FREE_TRIAL_COUNT} gratis proeflessen beschikbaar.`,
+      "",
+      "Misschien is dit een interessante aanvulling op jullie werk.",
+    ],
+    jeugdzorg: [
+      "Graag breng ik CeritaStudio onder jullie aandacht.",
+      "",
+      "CeritaStudio ontwikkelt interactief materiaal voor begeleiders die jongeren helpen in hun persoonlijke en sociale ontwikkeling, over onderwerpen zoals zelfvertrouwen, vriendschappen, identiteit en mentale gezondheid.",
+      "",
+      "Het materiaal bestaat uit presentaties, opdrachten en handleidingen, en kan één op één of in een groep worden ingezet.",
+      "",
+      `Er zijn ${FREE_TRIAL_COUNT} gratis proeflessen om het vrijblijvend te ontdekken.`,
+      "",
+      "Zou dit interessant kunnen zijn voor jullie organisatie?",
+    ],
+  };
+  return ["Goedemiddag,", "", ...intro[audience], "", `Meer informatie: ${link}`, "", "Hartelijke groet,", name].join("\n");
+}
+
+/** The pilot campaign targets the owner watches each week (experimental, not promised). */
+export const CAMPAIGN_TARGETS = [
+  { id: "partners", emoji: "💼", label: "Actieve partners", target: 5 },
+  { id: "benaderd", emoji: "📨", label: "Organisaties doorgegeven", target: 50 },
+  { id: "proeflessen", emoji: "🎁", label: "Proeflesaanvragen", target: 10 },
+  { id: "demo", emoji: "🎬", label: "Kennismakingen", target: 8 },
+  { id: "klanten", emoji: "🎉", label: "Betalende organisaties", target: 5 },
+] as const;
+export type CampaignId = (typeof CAMPAIGN_TARGETS)[number]["id"];
+
+/** The campaign numbers from the data the admin already loads. */
+export function campaignNumbers(d: {
+  partners: readonly { active: boolean }[];
+  leads: readonly { status: string; brand: string }[];
+  trials: number;
+}): Record<CampaignId, number> {
+  const leads = d.leads.filter((l) => l.brand === "project");
+  return {
+    partners: d.partners.filter((p) => p.active).length,
+    benaderd: leads.length,
+    proeflessen: d.trials,
+    demo: leads.filter((l) => ["afspraak", "gesprek_gehad", "licentie"].includes(l.status)).length,
+    klanten: leads.filter((l) => l.status === "licentie").length,
+  };
+}
