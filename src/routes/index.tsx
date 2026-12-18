@@ -2,7 +2,7 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { isNativeApp } from "@/lib/install";
 import { SiteCard, SiteHero, SiteLayout, SiteSection, StoreButtons } from "@/components/SiteLayout";
-import { APP_URL } from "@/lib/site";
+import { APP_URL, APP_LIVE, WAITLIST_PATH } from "@/lib/site";
 
 /** In the App Store / Play Store app the website is not shown: "/" goes straight to the app. */
 const inNativeApp = () => typeof navigator !== "undefined" && isNativeApp(navigator.userAgent);
@@ -45,10 +45,15 @@ function Home() {
         emoji="💛"
         title="Jouw verhaal mag er zijn."
         text="CeritaProject is een veilige plek voor jongeren van 13 tot 27 jaar. Lees echte verhalen van leeftijdsgenoten, deel wat jij meemaakt en ontdek dat je niet de enige bent."
-        primary={{ label: "Open de app", href: `${APP_URL}/auth` }}
+        primary={
+          APP_LIVE
+            ? { label: "Open de app", href: `${APP_URL}/auth` }
+            : { label: "Zet je op de wachtlijst", href: WAITLIST_PATH }
+        }
         secondary={{ label: "Wat is CeritaProject?", href: "#wat" }}
       />
 
+      {APP_LIVE && (
       <section
         aria-labelledby="app-is-er"
         className="mt-6 flex flex-col gap-4 rounded-[2rem] border-2 border-primary bg-secondary p-6 text-secondary-foreground sm:flex-row sm:items-center sm:justify-between"
@@ -61,6 +66,7 @@ function Home() {
         </div>
         <StoreButtons />
       </section>
+      )}
 
       <SiteSection
         title="Waar ben je naar op zoek?"
@@ -70,7 +76,7 @@ function Home() {
           <SiteCard
             emoji="🙋"
             title="Ik ben jongere"
-            text="Wat je in de app kunt doen, hoe we het veilig houden en hoe je begint. Gratis."
+            text="Wat je in de app kunt doen, hoe we het veilig houden en hoe je op de wachtlijst komt. Gratis."
             to="/voor-jongeren"
           />
           <SiteCard
@@ -82,13 +88,13 @@ function Home() {
           <SiteCard
             emoji="🏫"
             title="Ik werk bij een school of organisatie"
-            text="Mentorlessen, leraar-accounts en de app voor uw jongeren, met een licentie."
+            text="CeritaStudio: lessen en materiaal voor iedereen die jongeren begeleidt. Probeer 3 lessen gratis."
             to="/voor-organisaties"
           />
           <SiteCard
             emoji="💼"
             title="Ik wil vanuit huis verdienen"
-            text="Zoek klanten voor CeritaProject en CeritaStudio en verdien commissie, in je eigen tijd. Doe de test!"
+            text="Zoek scholen en organisaties voor de lespakketten van CeritaStudio en verdien commissie, in je eigen tijd. Doe de test!"
             to="/klantenzoeker"
           />
         </div>

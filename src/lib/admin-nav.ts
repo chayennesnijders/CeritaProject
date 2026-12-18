@@ -23,6 +23,7 @@ export const ADMIN_PAGES = {
   ambassadeurs: { emoji: "💖", label: "Ambassadeurs" },
   klantenzoekers: { emoji: "💼", label: "Klantenzoekers" },
   intakes: { emoji: "🏫", label: "Intakes scholen" },
+  proeflessen: { emoji: "🎁", label: "Proeflessen" },
   livegang: { emoji: "🚀", label: "Livegang" },
   logboek: { emoji: "🗒️", label: "Logboek" },
   team: { emoji: "🧑‍🤝‍🧑", label: "Team" },
@@ -33,7 +34,7 @@ export const ADMIN_GROUPS: { title: string; pages: AdminPage[] }[] = [
   { title: "Moderatie", pages: ["inbox", "berichten", "vragen"] },
   { title: "Inhoud", pages: ["verhalen", "luisteren", "muziek", "thema", "agenda", "buddy"] },
   { title: "Community", pages: ["groepen", "nieuws"] },
-  { title: "Organisatie", pages: ["testers", "ambassadeurs", "klantenzoekers", "intakes", "ouders", "lessen", "overzicht", "impact", "livegang", "logboek", "team"] },
+  { title: "Organisatie", pages: ["testers", "ambassadeurs", "klantenzoekers", "intakes", "proeflessen", "ouders", "lessen", "overzicht", "impact", "livegang", "logboek", "team"] },
 ];
 
 /** The groups with only the pages this person may open (empty groups left out). */

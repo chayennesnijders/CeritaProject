@@ -169,6 +169,12 @@ export function intakeHref(code?: string | null) {
   return c ? `/intake?code=${c}` : "/intake";
 }
 
+/** The free trial lessons, with the klantenzoeker's code so the trial sign-up remembers it. */
+export function lessonsHref(code?: string | null) {
+  const c = normalizeRefCode(code);
+  return c ? `/lessen?ref=${c}` : "/lessen";
+}
+
 /** The sales page a klantenzoeker shares: always with their code, never their account id. */
 export function salesLinkFor(code: string | null | undefined, audience?: AudienceId) {
   const q = new URLSearchParams();

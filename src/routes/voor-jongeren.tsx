@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { isNativeApp } from "@/lib/install";
 import { SiteCard, SiteHero, SiteLayout, SiteSection, StoreButtons } from "@/components/SiteLayout";
 import { HELP_LINES } from "@/lib/legal";
-import { loginFor } from "@/lib/site";
+import { loginFor, APP_LIVE, WAITLIST_PATH } from "@/lib/site";
 
 export const Route = createFileRoute("/voor-jongeren")({
   head: () => ({
@@ -28,8 +28,12 @@ function ForYoungPeople() {
       <SiteHero
         emoji="🙋"
         title="Een plek waar je jezelf mag zijn"
-        text="Voor jongeren van 13 tot 27 jaar. Lees verhalen die je herkent, praat met leeftijdsgenoten of houd gewoon je eigen dagboek bij. Gratis en zonder advertenties."
-        primary={{ label: "Maak een account", href: loginFor("jongere") }}
+        text="CeritaProject is een app voor jongeren van 13 tot 27 jaar. Lees verhalen die je herkent, praat met leeftijdsgenoten of houd gewoon je eigen dagboek bij. Gratis en zonder advertenties. De app komt er bijna aan: zet je nu op de wachtlijst!"
+        primary={
+          APP_LIVE
+            ? { label: "Maak een account", href: loginFor("jongere") }
+            : { label: "Zet je op de wachtlijst", href: WAITLIST_PATH }
+        }
       />
 
       <SiteSection title="Wat kun je doen?">
@@ -83,21 +87,39 @@ function ForYoungPeople() {
       </SiteSection>
 
       <SiteSection title="Hoe begin je?">
-        <StoreButtons className="mb-5" />
-        <ol className="max-w-2xl list-inside list-decimal space-y-2">
-          {!native && <li>Download de app gratis in de App Store of Google Play.</li>}
-          <li>Maak een account met je e-mailadres en je echte geboortedatum.</li>
-          <li>
-            Bevestig je e-mailadres met de link in de mail. Ben je jonger dan 16? Dan vragen we of
-            je ouders ervan weten.
-          </li>
-        </ol>
-        <a
-          href={loginFor("jongere")}
-          className="mt-5 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
-        >
-          Maak een account
-        </a>
+        {APP_LIVE ? (
+          <>
+            <StoreButtons className="mb-5" />
+            <ol className="max-w-2xl list-inside list-decimal space-y-2">
+              {!native && <li>Download de app gratis in de App Store of Google Play.</li>}
+              <li>Maak een account met je e-mailadres en je echte geboortedatum.</li>
+              <li>
+                Bevestig je e-mailadres met de link in de mail. Ben je jonger dan 16? Dan vragen we
+                of je ouders ervan weten.
+              </li>
+            </ol>
+            <a
+              href={loginFor("jongere")}
+              className="mt-5 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
+            >
+              Maak een account
+            </a>
+          </>
+        ) : (
+          <>
+            <ol className="max-w-2xl list-inside list-decimal space-y-2">
+              <li>Zet je op de wachtlijst. Dat duurt maar even.</li>
+              <li>Zodra de app er is, krijg je als een van de eersten bericht.</li>
+              <li>Dan download je de app gratis en maak je je account.</li>
+            </ol>
+            <a
+              href={WAITLIST_PATH}
+              className="mt-5 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
+            >
+              Zet je op de wachtlijst
+            </a>
+          </>
+        )}
       </SiteSection>
 
       <SiteSection
