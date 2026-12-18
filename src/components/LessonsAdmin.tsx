@@ -7,7 +7,15 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { dutchToday, makeCode, schoolYearEnd } from "@/lib/lessons";
+import {
+  DEFAULT_TEACHER_LIMIT,
+  MAX_TEACHER_LIMIT,
+  dutchToday,
+  makeCode,
+  parseTeacherLimit,
+  schoolYearEnd,
+  teacherSeats,
+} from "@/lib/lessons";
 
 type Lesson = Database["public"]["Tables"]["lessons"]["Row"];
 type LessonFile = Database["public"]["Tables"]["lesson_files"]["Row"];
@@ -20,14 +28,15 @@ export function LessonsAdmin() {
   const { data, isLoading } = useQuery({
     queryKey: ["lessons-admin"],
     queryFn: async () => {
-      const [l, f, s, d] = await Promise.all([
+      const [l, f, s, d, t] = await Promise.all([
         supabase.from("lessons").select("*").order("sort").order("created_at"),
         supabase.from("lesson_files").select("*").order("sort"),
         supabase.from("school_licenses").select("*").order("created_at", { ascending: false }),
         supabase.from("lesson_downloads").select("lesson_id, license_id"),
+        supabase.rpc("admin_license_teachers"),
       ]);
       if (l.error) throw l.error;
-      return { lessons: l.data ?? [], files: f.data ?? [], licenses: s.data ?? [], downloads: d.data ?? [] };
+      return { lessons: l.data ?? [], files: f.data ?? [], licenses: s.data ?? [], downloads: d.data ?? [], teachers: t.data ?? [] };
     },
   });
   if (isLoading) return <p className="text-sm text-muted-foreground">Laden…</p>;
@@ -45,7 +54,7 @@ export function LessonsAdmin() {
         per groep een eigen les en kies bij "Voor wie" de juiste groep.
       </p>
       <Lessons lessons={data.lessons} files={data.files} downloads={data.downloads} />
-      <Licenses licenses={data.licenses} downloads={data.downloads} />
+      <Licenses licenses={data.licenses} downloads={data.downloads} teachers={data.teachers} />
     </div>
   );
 }
@@ -287,12 +296,23 @@ function LessonEditor({ lesson, files }: { lesson: Lesson; files: LessonFile[] }
   );
 }
 
-function Licenses({ licenses, downloads }: { licenses: License[]; downloads: { license_id: string | null }[] }) {
+type LicenseTeacher = { user_id: string; license_id: string; name: string; created_at: string };
+
+function Licenses({
+  licenses,
+  downloads,
+  teachers,
+}: {
+  licenses: License[];
+  downloads: { license_id: string | null }[];
+  teachers: LicenseTeacher[];
+}) {
   const qc = useQueryClient();
   const today = dutchToday();
   const [school, setSchool] = useState("");
   const [contact, setContact] = useState("");
   const [until, setUntil] = useState(schoolYearEnd(today));
+  const [max, setMax] = useState(String(DEFAULT_TEACHER_LIMIT));
   const [confirm, setConfirm] = useState<string | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["lessons-admin"] });
 
@@ -301,13 +321,25 @@ function Licenses({ licenses, downloads }: { licenses: License[]; downloads: { l
       toast.error("Vul de naam van de school in.");
       return;
     }
+    const maxTeachers = parseTeacherLimit(max);
+    if (!maxTeachers) {
+      toast.error(`Kies 1 tot ${MAX_TEACHER_LIMIT} docenten.`);
+      return;
+    }
     for (let tries = 0; tries < 3; tries++) {
       const code = makeCode(crypto.getRandomValues(new Uint8Array(8)));
-      const { error } = await supabase.from("school_licenses").insert({ school: school.trim(), contact: contact.trim(), valid_until: until, code });
+      const { error } = await supabase.from("school_licenses").insert({
+        school: school.trim(),
+        contact: contact.trim(),
+        valid_until: until,
+        max_teachers: maxTeachers,
+        code,
+      });
       if (!error) {
         toast.success(`Code gemaakt: ${code}`);
         setSchool("");
         setContact("");
+        setMax(String(DEFAULT_TEACHER_LIMIT));
         refresh();
         return;
       }
@@ -321,6 +353,25 @@ function Licenses({ licenses, downloads }: { licenses: License[]; downloads: { l
   async function setActive(l: License, active: boolean) {
     const { error } = await supabase.from("school_licenses").update({ active }).eq("id", l.id);
     if (error) toast.error(error.message);
+    refresh();
+  }
+  async function setLimit(l: License, typed: string) {
+    const maxTeachers = parseTeacherLimit(typed);
+    if (!maxTeachers) {
+      toast.error(`Kies 1 tot ${MAX_TEACHER_LIMIT} docenten.`);
+      return;
+    }
+    if (maxTeachers === l.max_teachers) return;
+    const { error } = await supabase.from("school_licenses").update({ max_teachers: maxTeachers }).eq("id", l.id);
+    if (error) toast.error(error.message);
+    else toast.success(`Nu ${maxTeachers} plekken voor docenten`);
+    refresh();
+  }
+  async function unlink(t: LicenseTeacher) {
+    const { error } = await supabase.rpc("admin_unlink_teacher", { _user: t.user_id });
+    setConfirm(null);
+    if (error) toast.error("Loskoppelen lukte niet.");
+    else toast.success(`${t.name} is losgekoppeld. Er is weer een plek vrij.`);
     refresh();
   }
   async function remove(l: License) {
@@ -342,10 +393,14 @@ function Licenses({ licenses, downloads }: { licenses: License[]; downloads: { l
         <input className={input} placeholder="Contactpersoon of e-mail (alleen voor jou)" value={contact} maxLength={200} onChange={(e) => setContact(e.target.value)} />
         <label className="flex items-center gap-2"><span className="text-xs text-muted-foreground">Geldig tot en met</span>
           <input type="date" className="h-10 rounded-xl border border-input bg-background px-2" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+        <label className="flex items-center gap-2"><span className="text-xs text-muted-foreground">Hoeveel docenten mogen erin?</span>
+          <input type="number" inputMode="numeric" min={1} max={MAX_TEACHER_LIMIT} className="h-10 w-20 rounded-xl border border-input bg-background px-2" value={max} onChange={(e) => setMax(e.target.value)} /></label>
         <Button className="rounded-full" onClick={() => void add()}>Code maken</Button>
       </div>
       {licenses.map((l) => {
         const works = l.active && l.valid_until >= today;
+        const mine = teachers.filter((t) => t.license_id === l.id);
+        const seats = teacherSeats(mine.length, l.max_teachers);
         return (
           <div key={l.id} className="space-y-2 rounded-3xl bg-card p-4 text-sm shadow-soft">
             <div className="flex flex-wrap items-center gap-2">
@@ -367,6 +422,43 @@ function Licenses({ licenses, downloads }: { licenses: License[]; downloads: { l
               </span>
             </div>
             {l.contact && <p className="text-xs text-muted-foreground">{l.contact}</p>}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${seats.full ? "bg-[#fde8e8] text-[#8a1c1c]" : "bg-muted text-muted-foreground"}`}>
+                👩‍🏫 {seats.label}{seats.full ? " · vol" : ""}
+              </span>
+              <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                Plekken
+                <input
+                  key={l.max_teachers}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAX_TEACHER_LIMIT}
+                  defaultValue={l.max_teachers}
+                  className="h-8 w-16 rounded-lg border border-input bg-background px-2 text-sm text-foreground"
+                  onBlur={(e) => void setLimit(l, e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                />
+              </label>
+            </div>
+            {mine.length > 0 && (
+              <ul className="space-y-1">
+                {mine.map((t) => (
+                  <li key={t.user_id} className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="min-w-0 flex-1 truncate">{t.name}</span>
+                    {confirm === `t-${t.user_id}` ? (
+                      <span className="flex items-center gap-2">
+                        Loskoppelen?
+                        <Button size="sm" variant="destructive" className="h-7 rounded-full" onClick={() => void unlink(t)}>Ja</Button>
+                        <Button size="sm" variant="outline" className="h-7 rounded-full" onClick={() => setConfirm(null)}>Nee</Button>
+                      </span>
+                    ) : (
+                      <button onClick={() => setConfirm(`t-${t.user_id}`)} className="text-muted-foreground underline">Loskoppelen</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="flex flex-wrap items-center gap-4">
               <label className="flex items-center gap-2"><Switch checked={l.active} onCheckedChange={(v) => void setActive(l, v)} /> Aan</label>
               {confirm === l.id ? (

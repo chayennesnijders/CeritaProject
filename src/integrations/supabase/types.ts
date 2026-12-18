@@ -380,6 +380,7 @@ export type Database = {
           valid_until: string
           active: boolean
           note: string
+          max_teachers: number
           created_at: string
         }
         Insert: {
@@ -390,6 +391,7 @@ export type Database = {
           valid_until: string
           active?: boolean
           note?: string
+          max_teachers?: number
           created_at?: string
         }
         Update: {
@@ -400,6 +402,7 @@ export type Database = {
           valid_until?: string
           active?: boolean
           note?: string
+          max_teachers?: number
           created_at?: string
         }
         Relationships: []
@@ -2770,6 +2773,11 @@ export type Database = {
       event_counts: { Args: never; Returns: { event_id: string; going: number }[] }
       become_parent: { Args: never; Returns: undefined }
       become_teacher: { Args: { _code: string }; Returns: string }
+      admin_license_teachers: {
+        Args: never
+        Returns: { user_id: string; license_id: string; name: string; created_at: string }[]
+      }
+      admin_unlink_teacher: { Args: { _user: string }; Returns: undefined }
       become_partner: { Args: { _code: string }; Returns: string }
       submit_school_intake: {
         Args: { _organisation: string; _org_type: string; _city: string; _contact_name: string; _contact_role: string; _email: string; _phone: string; _preferred: string; _answers: Json; _advice: string; _notes: string; _via: string | null; _privacy: boolean }
