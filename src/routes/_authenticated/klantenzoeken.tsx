@@ -20,6 +20,11 @@ import {
   orgTypeLabel,
   orgTypesFor,
   PACKAGES,
+  PAYOUT_STATE,
+  payoutState,
+  percentLabel,
+  SALE_TYPES,
+  isSaleType,
   PARTNER_RULES,
   PARTNER_TIPS,
   pitchMessage,
@@ -151,11 +156,15 @@ function PartnerPortal() {
           <div className="grid grid-cols-2 gap-2 text-center">
             {[
               ["Omzet van mijn klanten", revenueTotal(data.leads)],
+              ["Onderweg (school betaalt nog)", e.pending],
               ["Verdiend", e.earned],
               ["Uitbetaald", e.paid],
-              ["Nog te krijgen", e.open],
-            ].map(([label, n]) => (
-              <div key={label} className="rounded-3xl bg-secondary p-3 text-secondary-foreground">
+              [e.open < 0 ? "Te verrekenen" : "Nog te krijgen", e.open],
+            ].map(([label, n], i) => (
+              <div
+                key={label}
+                className={`rounded-3xl bg-secondary p-3 text-secondary-foreground ${i === 4 ? "col-span-2" : ""}`}
+              >
                 <p className="font-display text-lg">{amountLabel(n as number)}</p>
                 <p className="text-[11px] font-semibold">{label}</p>
               </div>
@@ -188,19 +197,31 @@ function PartnerPortal() {
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {dealLabel(l.deal) ? `${dealLabel(l.deal)} · ` : ""}
+                    {isSaleType(l.sale_type) ? `${SALE_TYPES[l.sale_type].emoji} ${SALE_TYPES[l.sale_type].label} · ` : ""}
                     {l.revenue != null ? `Omzet ${amountLabel(l.revenue)} · ` : ""}
                     {l.admin_note || st.hint}
                   </p>
                   {pays.length > 0 && (
                     <ul className="mt-2 space-y-1 text-xs">
-                      {pays.map((p) => (
-                        <li key={p.id} className="flex justify-between gap-2">
-                          <span>💶 {p.label}</span>
-                          <span className="font-semibold">
-                            {amountLabel(p.amount)} {p.paid_at ? "✓" : "· volgt"}
-                          </span>
-                        </li>
-                      ))}
+                      {pays.map((p) => {
+                        const ps = PAYOUT_STATE[payoutState(p)];
+                        return (
+                          <li key={p.id} className="flex justify-between gap-2">
+                            <span className={p.cancelled_at ? "line-through" : ""}>
+                              💶 {p.label}
+                              {p.base_amount != null && p.percent != null
+                                ? ` · ${percentLabel(p.percent)} van ${amountLabel(p.base_amount)}`
+                                : ""}
+                            </span>
+                            <span className="shrink-0 text-right font-semibold">
+                              {amountLabel(p.amount)} {ps.emoji}
+                              <span className="block text-[10px] font-normal text-muted-foreground">
+                                {ps.label}
+                              </span>
+                            </span>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </article>
@@ -247,7 +268,7 @@ function PartnerPortal() {
             <h2 className="text-lg">Uitbetaling</h2>
             <p className="mt-2 whitespace-pre-wrap">
               {data.settings?.payout_note ||
-                "Hoe en wanneer we uitbetalen, staat hier zodra het bekend is. Bij elke klant zie je wat je ermee hebt verdiend en of het al is uitbetaald. Bij een maandabonnement komt er elke maand een regel bij."}
+                "Hoe en wanneer we uitbetalen, staat hier zodra het bekend is. Bij elke klant zie je wat je ermee verdient. Een commissie telt pas als de school heeft betaald (⏳ → ✅). Zegt een school op of krijgt ze geld terug, dan vervalt die commissie (✖️). Bij een maandabonnement komt er elke maand een regel bij."}
             </p>
             <p className="mt-3 rounded-2xl bg-muted p-3 text-xs">
               Je werkt als zelfstandige, op commissiebasis. Je geeft je inkomsten zelf op bij de

@@ -48,7 +48,8 @@ function PartnerPage() {
               <p className="mt-1 text-sm">{BRANDS[b].what}</p>
               <p className="mt-2 text-sm text-muted-foreground">Voor: {BRANDS[b].who}.</p>
               <p className="mt-3 rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
-                💶 Commissie op maandabonnementen en jaarabonnementen.
+                💶 10% als jij de school aanbrengt en wij verkopen. 20% als jij zelf verkoopt. Je
+                verdient zodra de school heeft betaald.
               </p>
             </div>
           ))}
