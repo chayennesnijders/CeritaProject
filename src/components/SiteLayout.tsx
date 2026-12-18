@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { HELP_LINES, ORG } from "@/lib/legal";
 import { useEffect, useState } from "react";
 import { isNativeApp, platformOf } from "@/lib/install";
-import { APP_URL, SITE_NAV, storeLinks } from "@/lib/site";
+import { APP_LIVE, APP_URL, SITE_NAV, storeLinks } from "@/lib/site";
 
 /**
  * The public website (ceritaproject.nl): one calm layout for everyone, readable without an account.
@@ -40,14 +40,18 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
-          <a
-            href={`${APP_URL}/auth`}
-            className="ml-auto rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground md:ml-2"
-          >
-            Inloggen
-          </a>
+          {/* No login button while the app is not open yet (APP_LIVE); teachers, klantenzoekers and the
+              team still reach app.ceritaproject.nl/auth through their own links. */}
+          {APP_LIVE && (
+            <a
+              href={`${APP_URL}/auth`}
+              className="ml-auto rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground md:ml-2"
+            >
+              Inloggen
+            </a>
+          )}
           {/* <details> opens and closes without JavaScript, and screen readers announce it as a toggle. */}
-          <details className="relative md:hidden">
+          <details className={`relative md:hidden ${APP_LIVE ? "" : "ml-auto"}`}>
             <summary className="grid size-11 cursor-pointer list-none place-items-center rounded-full border border-input [&::-webkit-details-marker]:hidden">
               <span aria-hidden>☰</span>
               <span className="sr-only">Menu</span>
