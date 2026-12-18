@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteCard, SiteHero, SiteLayout, SiteSection } from "@/components/SiteLayout";
 import { ORG } from "@/lib/legal";
-import { ABOUT_STORY, APP_URL } from "@/lib/site";
+import { ABOUT_STORY, APP_URL, APP_LIVE, WAITLIST_PATH } from "@/lib/site";
 
 export const Route = createFileRoute("/over-ons")({
   head: () => ({
@@ -130,10 +130,10 @@ function About() {
               Stuur een bericht
             </a>
             <a
-              href={`${APP_URL}/auth`}
+              href={APP_LIVE ? `${APP_URL}/auth` : WAITLIST_PATH}
               className="rounded-full border-2 border-primary px-6 py-3 font-semibold text-primary"
             >
-              Open de app
+              {APP_LIVE ? "Open de app" : "Zet je op de wachtlijst"}
             </a>
           </div>
         </div>

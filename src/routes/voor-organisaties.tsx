@@ -10,6 +10,7 @@ import {
   audienceFaq,
   audiencePackages,
   intakeHref,
+  lessonsHref,
   type Audience,
   type AudienceId,
 } from "@/lib/sales-page";
@@ -67,7 +68,7 @@ function Entrances({ code }: { code?: string }) {
         emoji="📚"
         title={SALES_BRAND.name}
         text={`${SALES_BRAND.tagline} ${SALES_BRAND.intro}`}
-        primary={{ label: `Probeer ${FREE_TRIAL_COUNT} lessen gratis`, href: "/lessen" }}
+        primary={{ label: `Probeer ${FREE_TRIAL_COUNT} lessen gratis`, href: lessonsHref(code) }}
         secondary={{ label: "Doe de intake (2 minuten)", href: intakeHref(code) }}
       />
       <SiteSection title={`Voor wie is ${SALES_BRAND.name}?`}>
@@ -96,7 +97,7 @@ function Entrances({ code }: { code?: string }) {
             {FREE_TRIAL_COUNT} gratis proeflessen, zonder aankoopverplichting.
           </p>
           <a
-            href="/lessen"
+            href={lessonsHref(code)}
             className="mt-3 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
           >
             Bekijk de proeflessen
@@ -132,7 +133,7 @@ function AudienceScreen({ a, code }: { a: Audience; code?: string }) {
         title={a.title}
         text={a.text}
         primary={{ label: "Doe de intake (2 minuten)", href: intakeHref(code) }}
-        secondary={{ label: `Probeer ${FREE_TRIAL_COUNT} lessen gratis`, href: "/lessen" }}
+        secondary={{ label: `Probeer ${FREE_TRIAL_COUNT} lessen gratis`, href: lessonsHref(code) }}
       />
       {a.note && (
         <p className="mt-4 max-w-2xl rounded-2xl bg-muted p-4 text-sm">ℹ️ {a.note}</p>

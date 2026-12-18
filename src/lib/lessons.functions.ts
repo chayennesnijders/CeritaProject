@@ -74,7 +74,12 @@ async function catalog({ db, license, works }: Licensed) {
 }
 
 /** A short-lived download link for one file, if the lesson is free or the licence works. */
-async function download({ db, license, works, preview }: Licensed, fileId: string, inline = false) {
+async function download(
+  { db, license, works, preview }: Licensed,
+  fileId: string,
+  inline = false,
+  trial?: { id: string | null },
+) {
   const { data: file } = await db
     .from("lesson_files")
     .select("id, path, label, lesson:lessons(id, is_free, published)")
@@ -83,12 +88,23 @@ async function download({ db, license, works, preview }: Licensed, fileId: strin
   const lesson = file?.lesson as { id: string; is_free: boolean; published: boolean } | null | undefined;
   if (!file || !lesson || !mayDownload(lesson, works))
     throw new Error("Voor deze les heb je een schoolcode nodig.");
+  // On /lessen a free trial lesson without a working code needs the e-mail sign-up first (update-89),
+  // so the owner knows who tried the lessons.
+  let trialSignup: string | null = null;
+  if (trial && !works && !preview) {
+    const { data: signup } = trial.id
+      ? await db.from("trial_signups").select("id").eq("id", trial.id).maybeSingle()
+      : { data: null };
+    if (!signup) throw new Error("Vul eerst je e-mailadres in, dan kun je de proeflessen downloaden.");
+    trialSignup = signup.id;
+  }
   const name = `${file.label.replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "les"}${/\.[a-z0-9]+$/i.exec(file.path)?.[0] ?? ""}`;
   const { data: signed, error } = await db.storage
     .from("lessons")
     .createSignedUrl(file.path, 300, inline ? undefined : { download: name });
   if (error || !signed) throw new Error("Openen lukte niet. Probeer het zo nog eens.");
   if (!preview) await db.from("lesson_downloads").insert({ lesson_id: lesson.id, file_id: file.id, license_id: works ? (license?.id ?? null) : null });
+  if (trialSignup) await db.from("trial_downloads").insert({ signup_id: trialSignup, lesson_id: lesson.id, file_id: file.id });
   return { url: signed.signedUrl };
 }
 
@@ -107,8 +123,12 @@ export const lessonCatalog = createServerFn({ method: "POST" })
 
 /** A download link for one lesson file, with a school code. */
 export const lessonDownload = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => codeInput.extend({ fileId: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => download(await licenseFor(data.code), data.fileId));
+  .inputValidator((d: unknown) =>
+    codeInput.extend({ fileId: z.string().uuid(), trialId: z.string().uuid().optional() }).parse(d),
+  )
+  .handler(async ({ data }) =>
+    download(await licenseFor(data.code), data.fileId, false, { id: data.trialId ?? null }),
+  );
 
 /** The lessons for a logged-in teacher, through the school their account is linked to. */
 export const teacherCatalog = createServerFn({ method: "POST" })

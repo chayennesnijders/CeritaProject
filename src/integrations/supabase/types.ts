@@ -407,6 +407,18 @@ export type Database = {
         }
         Relationships: []
       }
+      trial_signups: {
+        Row: { id: string; email: string; name: string | null; organisation: string | null; org_type: string | null; contact_ok: boolean; ref_code: string | null; status: string; admin_note: string | null; created_at: string }
+        Insert: { id?: string; email: string; name?: string | null; organisation?: string | null; org_type?: string | null; contact_ok?: boolean; ref_code?: string | null; status?: string; admin_note?: string | null; created_at?: string }
+        Update: { id?: string; email?: string; name?: string | null; organisation?: string | null; org_type?: string | null; contact_ok?: boolean; ref_code?: string | null; status?: string; admin_note?: string | null; created_at?: string }
+        Relationships: []
+      }
+      trial_downloads: {
+        Row: { id: number; signup_id: string; lesson_id: string | null; file_id: string | null; created_at: string }
+        Insert: { id?: number; signup_id: string; lesson_id?: string | null; file_id?: string | null; created_at?: string }
+        Update: { id?: number; signup_id?: string; lesson_id?: string | null; file_id?: string | null; created_at?: string }
+        Relationships: []
+      }
       lesson_downloads: {
         Row: {
           id: number
@@ -2773,6 +2785,10 @@ export type Database = {
       event_counts: { Args: never; Returns: { event_id: string; going: number }[] }
       become_parent: { Args: never; Returns: undefined }
       become_teacher: { Args: { _code: string }; Returns: string }
+      trial_signup: {
+        Args: { _email: string; _name: string; _organisation: string; _org_type: string; _contact_ok: boolean; _ref: string | null }
+        Returns: string
+      }
       admin_license_teachers: {
         Args: never
         Returns: { user_id: string; license_id: string; name: string; created_at: string }[]

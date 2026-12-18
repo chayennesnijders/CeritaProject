@@ -3,6 +3,15 @@
 /** Where logging in and the app are, also when the site is opened on ceritaproject.nl. */
 export const APP_URL = "https://app.ceritaproject.nl";
 
+/**
+ * Is the app open for everyone yet? While false, the website sends young people to the waitlist
+ * instead of the login screen and shows no store buttons. Switch to true at launch.
+ */
+export const APP_LIVE = false;
+
+/** Where young people sign up while the app is not open yet. */
+export const WAITLIST_PATH = "/wachtlijst";
+
 /** The Android app in Google Play. */
 export const PLAY_URL = "https://play.google.com/store/apps/details?id=com.ceritaproject.mijnapp";
 
