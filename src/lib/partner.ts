@@ -95,6 +95,8 @@ export function amountLabel(n: number | null | undefined) {
 
 export type PartnerSettings = {
   per_appointment: number | null;
+  lead_percent?: number | null;
+  self_percent?: number | null;
   project_monthly: string | null;
   project_yearly: string | null;
   studio_deal: string | null;
@@ -103,21 +105,75 @@ export type PartnerSettings = {
 
 const text = (t: string | null | undefined) => (t && t.trim() ? t.trim() : "volgt binnenkort");
 
-/** What the commission is, per brand, from partner_settings. Empty ones say "volgt binnenkort". */
+/**
+ * Who made the sale (partner_leads.sale_type, set by admins, update-87): the klantenzoeker brought the
+ * customer in and we sold ("lead", 10%), or they sold it themselves ("zelf", 20%).
+ */
+export const SALE_TYPES = {
+  lead: {
+    emoji: "🤝",
+    label: "Lead aangebracht",
+    hint: "Jij bracht de klant aan, wij deden de verkoop",
+    defaultPercent: 10,
+  },
+  zelf: {
+    emoji: "🏆",
+    label: "Zelf verkocht",
+    hint: "Jij hebt de verkoop zelf rond gemaakt",
+    defaultPercent: 20,
+  },
+} as const;
+export type SaleType = keyof typeof SALE_TYPES;
+export const isSaleType = (t: string | null | undefined): t is SaleType => !!t && t in SALE_TYPES;
+
+/** The percentage for a kind of sale, from partner_settings (10% and 20% until changed). */
+export function salePercent(type: SaleType, s?: Pick<PartnerSettings, "lead_percent" | "self_percent"> | null) {
+  const set = type === "lead" ? s?.lead_percent : s?.self_percent;
+  return set ?? SALE_TYPES[type].defaultPercent;
+}
+
+/** The commission on what the school paid, rounded to cents (the database does the same). */
+export function commissionFor(base: number, percent: number) {
+  return Math.round(base * percent) / 100;
+}
+
+/**
+ * An amount as people type it: "1.499,50", "1499,50", "1499.50", "€ 1.499" all work. Null when it is
+ * empty or no amount of 0 or more.
+ */
+export function parseAmount(input: string): number | null {
+  const raw = input.trim().replace(/[€\s]/g, "");
+  if (!raw) return null;
+  const plain =
+    raw.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(raw)
+      ? raw.replace(/\./g, "").replace(",", ".")
+      : raw;
+  const n = Number(plain);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+}
+
+/** "10%", "12,5%". */
+export const percentLabel = (n: number) => `${String(n).replace(".", ",")}%`;
+
+/** What the commission is, from partner_settings. Empty amounts say "volgt binnenkort". */
 export function commissionLines(s: PartnerSettings | null | undefined) {
   return {
     project: [
+      {
+        emoji: SALE_TYPES.lead.emoji,
+        label: `${SALE_TYPES.lead.label}: ${SALE_TYPES.lead.hint.toLowerCase()}`,
+        value: `${percentLabel(salePercent("lead", s))} van wat de school betaalt`,
+      },
+      {
+        emoji: SALE_TYPES.zelf.emoji,
+        label: `${SALE_TYPES.zelf.label}: ${SALE_TYPES.zelf.hint.toLowerCase()}`,
+        value: `${percentLabel(salePercent("zelf", s))} van wat de school betaalt`,
+      },
       {
         emoji: "📅",
         label: "Per kennismakingsgesprek dat doorgaat",
         value: amountLabel(s?.per_appointment),
       },
-      {
-        emoji: "🗓️",
-        label: "Per licentie met een maandabonnement",
-        value: text(s?.project_monthly),
-      },
-      { emoji: "📆", label: "Per licentie met een jaarabonnement", value: text(s?.project_yearly) },
     ],
     studio: [
       {
@@ -130,21 +186,55 @@ export function commissionLines(s: PartnerSettings | null | undefined) {
   };
 }
 
-/** Totals for the portal from the payout lines: earned, paid out and still to come, plus lead counts. */
-export function earnings(
-  payouts: readonly { amount: number; paid_at: string | null }[],
-  leads: readonly { status: string }[] = [],
-) {
+export type PayoutLine = {
+  amount: number;
+  paid_at: string | null;
+  school_paid_at?: string | null;
+  cancelled_at?: string | null;
+};
+
+/**
+ * Where a commission line stands: it only counts once the school has paid ("definitief"), can then be
+ * paid out ("uitbetaald"), and a cancellation or refund makes it "vervallen".
+ */
+export const PAYOUT_STATE = {
+  wacht: { emoji: "⏳", label: "Wacht op betaling school" },
+  definitief: { emoji: "✅", label: "Definitief" },
+  uitbetaald: { emoji: "💸", label: "Uitbetaald" },
+  vervallen: { emoji: "✖️", label: "Vervallen" },
+} as const;
+export type PayoutState = keyof typeof PAYOUT_STATE;
+export function payoutState(p: PayoutLine): PayoutState {
+  if (p.cancelled_at) return "vervallen";
+  if (p.paid_at) return "uitbetaald";
+  return p.school_paid_at ? "definitief" : "wacht";
+}
+
+/**
+ * Totals for the portal: earned (only lines the school paid for and that did not lapse), on the way
+ * (waiting for the school), paid out, and what is still to come. Paid out and later cancelled makes
+ * `open` negative: that is settled with the next payout.
+ */
+export function earnings(payouts: readonly PayoutLine[], leads: readonly { status: string }[] = []) {
   let earned = 0;
   let paid = 0;
+  let pending = 0;
   for (const p of payouts) {
-    earned += p.amount;
     if (p.paid_at) paid += p.amount;
+    if (p.cancelled_at) continue;
+    if (p.school_paid_at) earned += p.amount;
+    else pending += p.amount;
   }
   const counts: Record<string, number> = {};
   for (const l of leads) counts[l.status] = (counts[l.status] ?? 0) + 1;
   const round = (n: number) => Math.round(n * 100) / 100;
-  return { earned: round(earned), paid: round(paid), open: round(earned - paid), counts };
+  return {
+    earned: round(earned),
+    paid: round(paid),
+    open: round(earned - paid),
+    pending: round(pending),
+    counts,
+  };
 }
 
 /** The WhatsApp group link and a chat link to the owner, only when they look right. */
@@ -265,7 +355,10 @@ export function normalizeRefCode(input: string | null | undefined): string | nul
   return plain.length === 8 ? `${plain.slice(0, 4)}-${plain.slice(4)}` : null;
 }
 
-/** The intake link a klantenzoeker shares; with their code when they have one. */
+/**
+ * The intake link a klantenzoeker shares: always with their code, never their account id. Only while a
+ * code is missing (before update-86 ran) the old ?via= link is the fallback.
+ */
 export function intakeLinkFor(refCode: string | null | undefined, uid: string) {
   const code = normalizeRefCode(refCode);
   return code

@@ -14,9 +14,18 @@ import {
   isBrand,
   LEAD_STATUS,
   leadStatus,
+  commissionFor,
+  isSaleType,
   orgTypeLabel,
+  parseAmount,
+  PAYOUT_STATE,
+  payoutState,
+  percentLabel,
   revenueTotal,
+  SALE_TYPES,
+  salePercent,
   waNumber,
+  type SaleType,
   type Brand,
   type LeadStatus,
 } from "@/lib/partner";
@@ -104,7 +113,9 @@ export function PartnersAdmin() {
         ))}
       </div>
       {view === "aanmeldingen" && <Applications apps={data.apps} />}
-      {view === "klanten" && <Leads leads={data.leads} payouts={data.payouts} nameOf={nameOf} />}
+      {view === "klanten" && (
+        <Leads leads={data.leads} payouts={data.payouts} nameOf={nameOf} settings={data.settings} />
+      )}
       {view === "klantenzoekers" && (
         <Partners partners={data.partners} leads={data.leads} payouts={data.payouts} />
       )}
@@ -295,10 +306,12 @@ function Leads({
   leads,
   payouts,
   nameOf,
+  settings,
 }: {
   leads: Lead[];
   payouts: Payout[];
   nameOf: (id: string) => string;
+  settings: Settings;
 }) {
   const [filter, setFilter] = useState<string>("open");
   const [brand, setBrand] = useState<"alle" | Brand>("alle");
@@ -345,6 +358,7 @@ function Leads({
           lead={l}
           payouts={payouts.filter((p) => p.lead_id === l.id)}
           partner={nameOf(l.partner_id)}
+          settings={settings}
         />
       ))}
     </div>
@@ -355,66 +369,106 @@ function LeadCard({
   lead: l,
   payouts,
   partner,
+  settings,
 }: {
   lead: Lead;
   payouts: Payout[];
   partner: string;
+  settings: Settings;
 }) {
   const qc = useQueryClient();
   const [status, setStatus] = useState(l.status);
   const [deal, setDeal] = useState(l.deal ?? "");
+  const [saleType, setSaleType] = useState(l.sale_type ?? "");
+  const [base, setBase] = useState("");
+  const [cancelling, setCancelling] = useState<string | null>(null);
   const [revenue, setRevenue] = useState(l.revenue != null ? String(l.revenue).replace(".", ",") : "");
   const [note, setNote] = useState(l.admin_note ?? "");
-  const [amount, setAmount] = useState("");
+  const [fixed, setFixed] = useState(false);
   const [label, setLabel] = useState("");
   const refresh = () => qc.invalidateQueries({ queryKey: ["partners-admin"] });
   async function save() {
-    // "1.499,50" or "1499,50" (Dutch) and "1499.50" all mean the same amount.
-    const raw = revenue.trim().replace(/[€\s]/g, "");
-    const typed =
-      raw.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(raw)
-        ? raw.replace(/\./g, "").replace(",", ".")
-        : raw;
-    const value = typed === "" ? null : Number(typed);
-    if (value !== null && (!Number.isFinite(value) || value < 0)) {
+    const value = revenue.trim() === "" ? null : (parseAmount(revenue) ?? NaN);
+    if (value !== null && Number.isNaN(value)) {
       toast.error("Vul bij omzet een geldig bedrag in, of laat het leeg.");
       return;
     }
     const { error } = await supabase
       .from("partner_leads")
-      .update({ status, deal: deal || null, revenue: value, admin_note: note.trim() || null })
+      .update({
+        status,
+        deal: deal || null,
+        sale_type: saleType || null,
+        revenue: value,
+        admin_note: note.trim() || null,
+      })
       .eq("id", l.id);
     toast[error ? "error" : "success"](error ? "Opslaan lukte niet." : "Opgeslagen.");
     void refresh();
   }
+  const percent = isSaleType(saleType) ? salePercent(saleType, settings) : null;
+  const baseValue = parseAmount(base);
+  const preview = percent != null && baseValue != null ? commissionFor(baseValue, percent) : null;
   async function addPayout() {
-    const value = Number(amount.replace(",", "."));
-    if (!Number.isFinite(value) || value < 0 || amount.trim() === "") {
-      toast.error("Vul een geldig bedrag in.");
+    if (fixed) {
+      // A fixed amount, such as the bonus for an appointment that took place: counts straight away.
+      if (baseValue == null || label.trim().length < 2) {
+        toast.error("Vul het bedrag in en schrijf erbij waarvoor het is, bijvoorbeeld ‘Gesprek gehad’.");
+        return;
+      }
+      const { error } = await supabase.from("partner_payouts").insert({
+        lead_id: l.id,
+        amount: baseValue,
+        label: label.trim(),
+        school_paid_at: new Date().toISOString(),
+      });
+      toast[error ? "error" : "success"](error ? "Toevoegen lukte niet." : "Toegevoegd.");
+      if (!error) {
+        setBase("");
+        setLabel("");
+      }
+      void refresh();
       return;
     }
-    if (label.trim().length < 2) {
-      toast.error("Schrijf erbij waarvoor het is, bijvoorbeeld ‘Maand 1’ of ‘Deal website’.");
+    if (percent == null) {
+      toast.error("Kies eerst wie heeft verkocht: lead aangebracht (10%) of zelf verkocht (20%).");
       return;
     }
-    const { error } = await supabase
-      .from("partner_payouts")
-      .insert({ lead_id: l.id, amount: value, label: label.trim() });
+    if (baseValue == null) {
+      toast.error("Vul in wat de school heeft betaald of gaat betalen.");
+      return;
+    }
+    const name =
+      label.trim() || (l.deal === "maand" ? `Maand ${payouts.length + 1}` : "Jaarlicentie");
+    if (name.length < 2) {
+      toast.error("Schrijf erbij waarvoor het is, bijvoorbeeld ‘Maand 1’ of ‘Jaarlicentie’.");
+      return;
+    }
+    // The database works out the amount from base_amount × percent (update-87).
+    const { error } = await supabase.from("partner_payouts").insert({
+      lead_id: l.id,
+      amount: preview ?? 0,
+      base_amount: baseValue,
+      percent,
+      label: name,
+    });
+    if (!error && saleType !== (l.sale_type ?? ""))
+      await supabase.from("partner_leads").update({ sale_type: saleType }).eq("id", l.id);
     toast[error ? "error" : "success"](
-      error ? "Toevoegen lukte niet." : "Toegevoegd. De klantenzoeker ziet het meteen.",
+      error
+        ? "Toevoegen lukte niet."
+        : "Toegevoegd. Hij telt mee zodra je ‘School heeft betaald’ aantikt.",
     );
     if (!error) {
-      setAmount("");
+      setBase("");
       setLabel("");
     }
     void refresh();
   }
-  async function markPaid(p: Payout) {
-    const { error } = await supabase
-      .from("partner_payouts")
-      .update({ paid_at: p.paid_at ? null : new Date().toISOString() })
-      .eq("id", p.id);
-    if (error) toast.error("Dat lukte niet.");
+  async function patchPayout(p: Payout, patch: Partial<Payout>, ok: string) {
+    const { error } = await supabase.from("partner_payouts").update(patch).eq("id", p.id);
+    toast[error ? "error" : "success"](error ? "Dat lukte niet." : ok);
+    setCancelling(null);
     void refresh();
   }
   const st = leadStatus(l.status);
@@ -487,6 +541,19 @@ function LeadCard({
             ))}
         </select>
       </div>
+      <select
+        value={saleType}
+        onChange={(e) => setSaleType(e.target.value)}
+        className={`${field} w-full`}
+        aria-label="Wie heeft verkocht"
+      >
+        <option value="">Wie heeft verkocht? Nog niet bekend</option>
+        {(Object.keys(SALE_TYPES) as SaleType[]).map((k) => (
+          <option key={k} value={k}>
+            {SALE_TYPES[k].emoji} {SALE_TYPES[k].label} ({percentLabel(salePercent(k, settings))})
+          </option>
+        ))}
+      </select>
       <input
         value={note}
         onChange={(e) => setNote(e.target.value)}
@@ -513,35 +580,104 @@ function LeadCard({
         {payouts.length === 0 && (
           <p className="text-xs text-muted-foreground">Nog niets toegevoegd.</p>
         )}
-        {payouts.map((p) => (
-          <div key={p.id} className="flex items-center justify-between gap-2 text-xs">
-            <span>
-              {p.label} · <b>{amountLabel(p.amount)}</b>
-            </span>
-            <button
-              onClick={() => void markPaid(p)}
-              className="rounded-full border border-input px-2 py-1"
-            >
-              {p.paid_at
-                ? `✓ Betaald ${new Date(p.paid_at).toLocaleDateString("nl-NL")}`
-                : "Markeer als betaald"}
-            </button>
-          </div>
-        ))}
-        <div className="grid grid-cols-[1fr_6rem_auto] gap-2">
+        {payouts.map((p) => {
+          const ps = PAYOUT_STATE[payoutState(p)];
+          const now = new Date().toISOString();
+          return (
+            <div key={p.id} className="space-y-1 rounded-2xl bg-muted/50 p-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className={p.cancelled_at ? "line-through" : ""}>
+                  {p.label} · <b>{amountLabel(p.amount)}</b>
+                  {p.base_amount != null && p.percent != null
+                    ? ` (${percentLabel(p.percent)} van ${amountLabel(p.base_amount)})`
+                    : ""}
+                </span>
+                <span className="font-semibold">
+                  {ps.emoji} {ps.label}
+                </span>
+              </div>
+              {p.cancel_note && <p className="text-muted-foreground">Reden: {p.cancel_note}</p>}
+              {cancelling === p.id ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {p.paid_at
+                    ? "Al uitbetaald: dit bedrag wordt verrekend. Vervallen?"
+                    : "Annulering of terugbetaling? Vervallen?"}
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    className="h-7 rounded-full"
+                    onClick={() =>
+                      void patchPayout(
+                        p,
+                        { cancelled_at: now, cancel_note: l.deal === "maand" ? "Opgezegd" : "Geannuleerd of terugbetaald" },
+                        "Op vervallen gezet.",
+                      )
+                    }
+                  >
+                    Ja
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-7 rounded-full" onClick={() => setCancelling(null)}>
+                    Nee
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {p.cancelled_at ? (
+                    <button
+                      onClick={() => void patchPayout(p, { cancelled_at: null, cancel_note: null }, "Hersteld.")}
+                      className="rounded-full border border-input px-2 py-1"
+                    >
+                      Herstellen
+                    </button>
+                  ) : (
+                    <>
+                      {!p.school_paid_at && (
+                        <button
+                          onClick={() => void patchPayout(p, { school_paid_at: now }, "Top! Nu telt de commissie.")}
+                          className="rounded-full bg-primary px-2 py-1 font-semibold text-primary-foreground"
+                        >
+                          School heeft betaald
+                        </button>
+                      )}
+                      {p.school_paid_at && (
+                        <button
+                          onClick={() =>
+                            void patchPayout(p, { paid_at: p.paid_at ? null : now }, p.paid_at ? "Teruggezet." : "Gemarkeerd als uitbetaald.")
+                          }
+                          className="rounded-full border border-input px-2 py-1"
+                        >
+                          {p.paid_at
+                            ? `✓ Uitbetaald ${new Date(p.paid_at).toLocaleDateString("nl-NL")}`
+                            : "Markeer als uitbetaald"}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => setCancelling(p.id)}
+                        className="rounded-full border border-input px-2 py-1 text-muted-foreground"
+                      >
+                        Vervallen
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+        <div className="grid grid-cols-[1fr_7rem_auto] gap-2">
           <input
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             maxLength={120}
-            placeholder="Bijv. Maand 1, Jaarlicentie"
+            placeholder={l.deal === "maand" ? `Maand ${payouts.length + 1}` : "Jaarlicentie"}
             className={field}
           />
           <input
             inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="€"
-            aria-label="Bedrag in euro"
+            value={base}
+            onChange={(e) => setBase(e.target.value)}
+            placeholder={fixed ? "Bedrag €" : "School betaalt €"}
+            aria-label={fixed ? "Vast bedrag in euro" : "Wat de school betaalt, in euro"}
             className={field}
           />
           <Button
@@ -553,6 +689,19 @@ function LeadCard({
             +
           </Button>
         </div>
+        <label className="flex items-center gap-2 text-xs">
+          <input type="checkbox" checked={fixed} onChange={(e) => setFixed(e.target.checked)} />
+          Vast bedrag, bijvoorbeeld voor een gesprek dat doorging
+        </label>
+        <p className="text-xs text-muted-foreground">
+          {fixed
+            ? "Een vast bedrag telt meteen mee."
+            : percent == null
+            ? "Kies hierboven wie heeft verkocht, dan rekent de app de commissie uit."
+            : preview != null
+              ? `Commissie: ${amountLabel(preview)} (${percentLabel(percent)}). Telt pas mee als de school heeft betaald.`
+              : `Commissie: ${percentLabel(percent)} van wat de school betaalt.`}
+        </p>
       </div>
     </article>
   );
@@ -605,8 +754,8 @@ function Partners({
               <p className="text-xs text-muted-foreground">
                 {p.ref_code && <span className="font-mono">{p.ref_code} · </span>}
                 {mine.length} doorgegeven · {e.counts["licentie"] ?? 0} klanten · omzet{" "}
-                {amountLabel(revenueTotal(mine))} · verdiend {amountLabel(e.earned)} · nog te betalen{" "}
-                {amountLabel(e.open)}
+                {amountLabel(revenueTotal(mine))} · verdiend {amountLabel(e.earned)} · onderweg{" "}
+                {amountLabel(e.pending)} · nog te betalen {amountLabel(e.open)}
               </p>
             </div>
             <Button
@@ -630,8 +779,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
     settings?.per_appointment == null ? "" : String(settings.per_appointment),
   );
   const [f, setF] = useState({
-    project_monthly: settings?.project_monthly ?? "",
-    project_yearly: settings?.project_yearly ?? "",
+    lead_percent: String(settings?.lead_percent ?? 10).replace(".", ","),
+    self_percent: String(settings?.self_percent ?? 20).replace(".", ","),
     studio_deal: settings?.studio_deal ?? "",
     studio_monthly: settings?.studio_monthly ?? "",
     payout_note: settings?.payout_note ?? "",
@@ -660,12 +809,18 @@ function SettingsForm({ settings }: { settings: Settings }) {
       return;
     }
     const t = (v: string) => v.trim() || null;
+    const leadPct = parseAmount(f.lead_percent);
+    const selfPct = parseAmount(f.self_percent);
+    if (leadPct == null || selfPct == null || leadPct > 100 || selfPct > 100) {
+      toast.error("Vul bij beide percentages een getal van 0 tot 100 in.");
+      return;
+    }
     const { error } = await supabase
       .from("partner_settings")
       .update({
         per_appointment: a,
-        project_monthly: t(f.project_monthly),
-        project_yearly: t(f.project_yearly),
+        lead_percent: leadPct,
+        self_percent: selfPct,
         studio_deal: t(f.studio_deal),
         studio_monthly: t(f.studio_monthly),
         payout_note: t(f.payout_note),
@@ -683,9 +838,9 @@ function SettingsForm({ settings }: { settings: Settings }) {
   return (
     <div className="space-y-4 rounded-3xl bg-card p-4 text-sm shadow-soft">
       <p className="text-xs text-muted-foreground">
-        Schrijf de commissie zoals klantenzoekers hem lezen, bijvoorbeeld ‘10% van de eerste 12
-        maanden’ of ‘€ 50 per jaarlicentie’. Leeg = ‘volgt binnenkort’. Wat iemand echt verdient,
-        voeg je per klant toe bij Klanten.
+        Het percentage gaat over wat de school betaalt. Per klant kies je bij Klanten wie heeft
+        verkocht; de app rekent de commissie dan zelf uit. Een commissie telt pas mee als de school
+        heeft betaald.
       </p>
       <div className="space-y-2">
         <p className="font-semibold">💛 Lespakketten (CeritaProject)</p>
@@ -699,22 +854,12 @@ function SettingsForm({ settings }: { settings: Settings }) {
           />
         </label>
         <label className="block">
-          Per licentie met een maandabonnement
-          <input
-            className={field}
-            value={f.project_monthly}
-            onChange={set("project_monthly")}
-            maxLength={200}
-          />
+          {SALE_TYPES.lead.emoji} {SALE_TYPES.lead.label} (%)
+          <input inputMode="decimal" className={field} value={f.lead_percent} onChange={set("lead_percent")} />
         </label>
         <label className="block">
-          Per licentie met een jaarabonnement
-          <input
-            className={field}
-            value={f.project_yearly}
-            onChange={set("project_yearly")}
-            maxLength={200}
-          />
+          {SALE_TYPES.zelf.emoji} {SALE_TYPES.zelf.label} (%)
+          <input inputMode="decimal" className={field} value={f.self_percent} onChange={set("self_percent")} />
         </label>
       </div>
       <label className="block">
