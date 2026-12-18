@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { Database } from "@/integrations/supabase/types";
 import { dutchToday, makeCode, schoolYearEnd, teacherLimitFor } from "@/lib/lessons";
 import { MARKETS, marketOf, orgTypeLabel, waNumber } from "@/lib/partner";
+import { wayLabel } from "@/lib/assignments";
 import {
   ADVICE_LABELS,
   contactWayLabel,
@@ -169,7 +170,10 @@ function IntakeCard({ intake: i, via }: { intake: Intake; via: string | null }) 
         {i.phone ? ` · ${i.phone}` : ""}
       </p>
       <p className="rounded-2xl bg-secondary p-2 text-xs font-semibold text-secondary-foreground">
-        Wil het liefst: {contactWayLabel(i.preferred)}
+        Wil het liefst:{" "}
+        {i.contact_ways?.length ? i.contact_ways.map(wayLabel).join(" · ") : contactWayLabel(i.preferred)}
+        {i.province ? ` · ${i.province}` : ""}
+        {i.share_ok ? " · partner mag benaderen ✓" : ""}
         {i.advice
           ? ` · advies: ${ADVICE_LABELS[i.advice] ?? i.advice}`
           : ""}

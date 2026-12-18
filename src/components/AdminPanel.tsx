@@ -44,6 +44,7 @@ import { AmbassadorsAdmin } from "@/components/AmbassadorsAdmin";
 import { PartnersAdmin } from "@/components/PartnersAdmin";
 import { IntakesAdmin } from "@/components/IntakesAdmin";
 import { TrialsAdmin } from "@/components/TrialsAdmin";
+import { AssignmentsAdmin } from "@/components/AssignmentsAdmin";
 import { DedupeStoryPhotos } from "@/components/DedupeStoryPhotos";
 import { StoryPhotoBank } from "@/components/StoryPhotoBank";
 
@@ -64,6 +65,7 @@ const TABS = [
   { id: "klantenzoekers", label: "Klantenzoekers" },
   { id: "intakes", label: "Intakes scholen" },
   { id: "proeflessen", label: "Proeflessen" },
+  { id: "opdrachten", label: "Opdrachten" },
   { id: "overzicht", label: "Overzicht" },
   { id: "inbox", label: "Inbox" },
   { id: "verhalen", label: "Verhalen" },
@@ -238,6 +240,7 @@ export function AdminPanel() {
       {tab === "klantenzoekers" && <PartnersAdmin />}
       {tab === "intakes" && <IntakesAdmin />}
       {tab === "proeflessen" && <TrialsAdmin />}
+      {tab === "opdrachten" && <AssignmentsAdmin />}
       {tab === "vragen" && (
         <div className="space-y-4">
           <CoachesAdmin />

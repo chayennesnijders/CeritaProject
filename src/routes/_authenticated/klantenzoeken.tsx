@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { OrgTypeOptions } from "@/components/OrgTypeOptions";
+import { PartnerAssignments } from "@/components/PartnerAssignments";
 import {
   AUDIENCES,
   PLAYBOOK,
@@ -51,7 +52,7 @@ export const Route = createFileRoute("/_authenticated/klantenzoeken")({
   component: PartnerPortal,
 });
 
-type Tab = "resultaten" | "doorgeven" | "materiaal" | "vergoeding" | "samen";
+type Tab = "resultaten" | "opdrachten" | "doorgeven" | "materiaal" | "vergoeding" | "samen";
 
 async function copyText(text: string, done: string) {
   try {
@@ -118,6 +119,7 @@ function PartnerPortal() {
   const link = code ? salesLinkFor(code) : intakeLinkFor(null, uid!);
   const tabs: [Tab, string][] = [
     ["resultaten", "📊 Resultaat"],
+    ["opdrachten", "📋 Opdrachten"],
     ["doorgeven", "➕ Doorgeven"],
     ["materiaal", "📦 Materiaal"],
     ["vergoeding", "💶 Geld"],
@@ -138,7 +140,7 @@ function PartnerPortal() {
       <div
         role="tablist"
         aria-label="Portaal"
-        className="grid grid-cols-5 gap-1 rounded-full bg-muted p-1 text-[11px] font-semibold"
+        className="grid grid-cols-3 gap-1 rounded-3xl bg-muted p-1 text-xs font-semibold"
       >
         {tabs.map(([id, label]) => (
           <button
@@ -257,6 +259,15 @@ function PartnerPortal() {
         ) : (
           <p className="rounded-3xl bg-card p-4 text-sm shadow-soft">
             Je account staat op pauze, dus doorgeven kan nu niet.
+          </p>
+        ))}
+
+      {tab === "opdrachten" &&
+        (data.partner.active ? (
+          <PartnerAssignments uid={uid!} settings={data.settings} />
+        ) : (
+          <p className="rounded-3xl bg-card p-4 text-sm shadow-soft">
+            Je account staat op pauze, dus je krijgt nu geen opdrachten.
           </p>
         ))}
 

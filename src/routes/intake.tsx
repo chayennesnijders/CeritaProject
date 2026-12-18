@@ -5,7 +5,12 @@ import { OrgTypeOptions } from "@/components/OrgTypeOptions";
 import { supabase } from "@/integrations/supabase/client";
 import { normalizeRefCode } from "@/lib/partner";
 import {
-  CONTACT_WAYS,
+  CONTACT_WAYS as MEET_WAYS,
+  needsPhone,
+  preferredFromWays,
+  PROVINCES,
+} from "@/lib/assignments";
+import {
   INTAKE_QUESTIONS,
   intakeAdvice,
   intakeProblem,
@@ -269,6 +274,12 @@ function ContactForm({
     privacy: false,
   });
   const [ref, setRef] = useState(code ?? "");
+  // How the school wants to get to know us (one or more), its province, and whether a klantenzoeker
+  // may get in touch (update-90: then it can become an assignment).
+  const [ways, setWays] = useState<string[]>(["email"]);
+  const [province, setProvince] = useState("");
+  const [shareOk, setShareOk] = useState(false);
+  const toggleWay = (w: string) => setWays(ways.includes(w) ? ways.filter((x) => x !== w) : [...ways, w]);
   const [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -279,7 +290,12 @@ function ContactForm({
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    const problem = intakeProblem(c);
+    if (!ways.length) {
+      setError("Kies hoe u graag kennismaakt.");
+      return;
+    }
+    const preferred = preferredFromWays(ways);
+    const problem = intakeProblem({ ...c, preferred });
     if (problem) {
       setError(problem);
       return;
@@ -302,13 +318,16 @@ function ContactForm({
       _contact_role: c.contact_role,
       _email: c.email,
       _phone: c.phone,
-      _preferred: c.preferred,
+      _preferred: preferred,
       _answers: answers,
       _advice: advice.id,
       _notes: c.notes,
       _via: via ?? null,
       _privacy: c.privacy,
       _ref: normalizeRefCode(ref),
+      _contact_ways: ways,
+      _province: province || null,
+      _share_ok: shareOk,
     });
     setBusy(false);
     if (error) {
@@ -389,22 +408,26 @@ function ContactForm({
         </label>
       </div>
       <fieldset>
-        <legend className="text-sm font-semibold">Hoe krijgt u het liefst bericht? *</legend>
+        <legend className="text-sm font-semibold">
+          Hoe wilt u graag kennismaken? *{" "}
+          <span className="font-normal text-muted-foreground">(meer kiezen mag)</span>
+        </legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
-          {CONTACT_WAYS.map((w) => (
+          {MEET_WAYS.map((w) => (
             <button
               key={w.id}
               type="button"
-              aria-pressed={c.preferred === w.id}
-              onClick={() => setC({ ...c, preferred: w.id })}
-              className={`rounded-2xl border-2 p-3 text-left text-sm font-semibold ${c.preferred === w.id ? "border-primary bg-primary/10" : "border-input"}`}
+              aria-pressed={ways.includes(w.id)}
+              onClick={() => toggleWay(w.id)}
+              className={`rounded-2xl border-2 p-3 text-left text-sm font-semibold ${ways.includes(w.id) ? "border-primary bg-primary/10" : "border-input"}`}
             >
+              {ways.includes(w.id) ? "✓ " : ""}
               {w.emoji} {w.label}
             </button>
           ))}
         </div>
       </fieldset>
-      {c.preferred !== "mail" && (
+      {needsPhone(ways) && (
         <label className="block text-sm font-semibold">
           Telefoonnummer *
           <input
@@ -417,6 +440,17 @@ function ContactForm({
           />
         </label>
       )}
+      <label className="block text-sm font-semibold">
+        Provincie <span className="font-normal text-muted-foreground">(mag leeg)</span>
+        <select className={field} value={province} onChange={(e) => setProvince(e.target.value)}>
+          <option value="">Kies…</option>
+          {PROVINCES.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+      </label>
       {!via && (
         <label className="block text-sm font-semibold">
           Code van uw contactpersoon{" "}
@@ -450,6 +484,21 @@ function ContactForm({
         className="absolute -left-[9999px] h-0 w-0 opacity-0"
         name="website"
       />
+      {!via && !normalizeRefCode(ref) && (
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={shareOk}
+            onChange={(e) => setShareOk(e.target.checked)}
+            className="mt-1 size-5 shrink-0"
+          />
+          <span>
+            Een partner van CeritaStudio mag mij benaderen op de manier die ik hierboven koos. We
+            geven uw naam en contactgegevens alleen door aan die ene partner.{" "}
+            <span className="text-muted-foreground">(mag leeg: dan nemen wij zelf contact op)</span>
+          </span>
+        </label>
+      )}
       <label className="flex items-start gap-3 text-sm">
         <input
           type="checkbox"
@@ -462,7 +511,7 @@ function ContactForm({
           <Link to="/privacy" className="underline">
             privacyverklaring
           </Link>{" "}
-          gelezen. CeritaProject gebruikt deze gegevens alleen om contact met ons op te nemen over
+          gelezen. CeritaStudio gebruikt deze gegevens alleen om contact met u op te nemen over
           deze intake. *
         </span>
       </label>
