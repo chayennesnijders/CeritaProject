@@ -143,3 +143,29 @@ export const teacherFile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ fileId: z.string().uuid(), open: z.boolean().optional() }).parse(d))
   .handler(async ({ data, context }) => download(await licenseForTeacher(context.userId), data.fileId, !!data.open));
+
+/**
+ * The demo for klantenzoekers: an active partner (partners.active) sees every lesson as a preview, to
+ * show it in a sales conversation. Files only open to view; nothing is logged as a download.
+ */
+async function licenseForPartnerDemo(userId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [{ data: partner }, { data: admin }] = await Promise.all([
+    supabaseAdmin.from("partners").select("active").eq("user_id", userId).maybeSingle(),
+    supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle(),
+  ]);
+  if (!partner?.active && !admin) throw new Error("De demo is er voor actieve klantenzoekers.");
+  const preview = { id: null, school: "Demo voor klantenzoekers", active: true, valid_until: schoolYearEnd(dutchToday()) };
+  return { db: supabaseAdmin, license: preview, works: true, preview: true };
+}
+
+/** Every lesson for the partner demo. */
+export const partnerDemoCatalog = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => catalog(await licenseForPartnerDemo(context.userId)));
+
+/** Open one lesson file to view in the partner demo (never as a download). */
+export const partnerDemoFile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ fileId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => download(await licenseForPartnerDemo(context.userId), data.fileId, true));

@@ -349,7 +349,9 @@ export const PARTNER_RULES = [
   "Je benadert alleen scholen en organisaties. Nooit jongeren of ouders zelf.",
   "Je geeft alleen iemand door die weet dat CeritaStudio contact opneemt.",
   "Je belooft geen prijzen, kortingen of afspraken. Dat doen wij zelf in het gesprek.",
-  "Je bent eerlijk over wie je bent: iemand die op commissiebasis kennismakingen regelt.",
+  "Je bent eerlijk over wie je bent: iemand die namens CeritaStudio op commissiebasis kennismakingen regelt.",
+  "Je belooft geen resultaten of effecten van de lessen die nog niet zijn aangetoond.",
+  "Je commissie gaat over de licentieomzet die echt is ontvangen, zonder btw, kortingen en terugbetalingen.",
   "Je gaat zorgvuldig om met de gegevens van je contactpersonen en deelt ze met niemand anders.",
   "Je stuurt geen spam: geen massamails en geen berichten aan mensen die nee hebben gezegd.",
 ] as const;

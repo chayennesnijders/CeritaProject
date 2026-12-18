@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { CAMPAIGN_TARGETS, campaignNumbers, type CampaignId } from "@/lib/sales-page";
 import { approvePartner } from "@/lib/partner.functions";
 import {
   amountLabel,
@@ -70,6 +71,8 @@ export function PartnersAdmin() {
           .limit(2000),
         supabase.from("partner_settings").select("*").maybeSingle(),
       ]);
+      // Trial sign-ups for the campaign numbers (update-89); 0 while that update is not in yet.
+      const t = await supabase.from("trial_signups").select("id", { count: "exact", head: true });
       if (a.error) throw a.error;
       if (pay.error) throw pay.error;
       return {
@@ -78,6 +81,7 @@ export function PartnersAdmin() {
         leads: l.data ?? [],
         payouts: pay.data ?? [],
         settings: s.data,
+        trials: t.count ?? 0,
       };
     },
   });
@@ -100,8 +104,11 @@ export function PartnersAdmin() {
   return (
     <section className="space-y-3">
       <h2 className="text-lg">💼 Klantenzoekers</h2>
+      <Campaign
+        numbers={campaignNumbers({ partners: data.partners, leads: data.leads, trials: data.trials })}
+      />
       <p className="text-xs text-muted-foreground">
-        Mensen die vanuit huis klanten zoeken voor CeritaProject en CeritaStudio, op commissiebasis.
+        Mensen die vanuit huis scholen en organisaties zoeken voor de lespakketten van CeritaStudio, op commissiebasis.
         Ze melden zich aan op ceritaproject.nl/klantenzoeker en doen daar eerst de test.
       </p>
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 text-xs font-semibold sm:grid-cols-4">
@@ -909,6 +916,33 @@ function SettingsForm({ settings }: { settings: Settings }) {
       <Button className="w-full rounded-full" onClick={() => void save()}>
         Opslaan
       </Button>
+    </div>
+  );
+}
+
+/** The pilot campaign: the five numbers to watch each week, against the first targets. */
+function Campaign({ numbers }: { numbers: Record<CampaignId, number> }) {
+  return (
+    <div className="space-y-2 rounded-3xl bg-warm p-4 text-blush shadow-soft">
+      <p className="font-semibold">🚀 Pilotcampagne: 30 dagen</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {CAMPAIGN_TARGETS.map((t) => {
+          const n = numbers[t.id];
+          const done = n >= t.target;
+          return (
+            <div key={t.id} className="rounded-2xl bg-background/80 p-2 text-center text-foreground">
+              <p className="font-display text-xl">
+                {n}
+                <span className="text-sm text-muted-foreground"> / {t.target}</span>
+              </p>
+              <p className="text-[11px] font-semibold">
+                {t.emoji} {t.label} {done ? "✅" : ""}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-[11px] opacity-80">Streefcijfers om van te leren, geen beloftes.</p>
     </div>
   );
 }
