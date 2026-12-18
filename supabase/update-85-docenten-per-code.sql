@@ -40,7 +40,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.teachers WHERE user_id = auth.uid() AND license_id = lic.id) THEN
     SELECT count(*) INTO taken FROM public.teachers WHERE license_id = lic.id;
     IF taken >= lic.max_teachers THEN
-      RAISE EXCEPTION 'Deze schoolcode is vol: er doen al % docenten mee. Vraag je school om meer plekken.', lic.max_teachers;
+      RAISE EXCEPTION 'Deze schoolcode is vol. Vraag je school om meer plekken.';
     END IF;
   END IF;
   INSERT INTO public.teachers (user_id, license_id) VALUES (auth.uid(), lic.id)
