@@ -13,13 +13,13 @@ import { lessonsByLevel } from "@/lib/teacher";
 export const Route = createFileRoute("/lessen")({
   head: () => ({
     meta: [
-      { title: "Lessen voor mentoren — CeritaProject" },
+      { title: "Lessen — CeritaStudio" },
       {
         name: "description",
         content:
           "Kant-en-klare mentorlessen over welzijn: dia's, handleiding en werkbladen. Je geeft ze zelf, zonder voorbereiding van uren.",
       },
-      { property: "og:title", content: "Lessen voor mentoren — CeritaProject" },
+      { property: "og:title", content: "Lessen — CeritaStudio" },
       { property: "og:image", content: "https://app.ceritaproject.nl/icon-512.png" },
     ],
   }),
@@ -102,7 +102,7 @@ function LessonsPage() {
           <Riti size={100} expression="blij" />
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-primary">
-              CeritaProject voor scholen
+              CeritaStudio
             </p>
             <h1 className="text-3xl leading-tight sm:text-4xl">Lessen voor mentoren</h1>
           </div>

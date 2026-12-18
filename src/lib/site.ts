@@ -26,7 +26,7 @@ export function storeLinks(p: { platform: "ios" | "android" | "other"; native: b
 export const SITE_NAV = [
   { to: "/voor-jongeren", emoji: "🙋", label: "Jongeren" },
   { to: "/voor-ouders", emoji: "👨‍👩‍👧", label: "Ouders" },
-  { to: "/voor-organisaties", emoji: "🏫", label: "Scholen en organisaties" },
+  { to: "/voor-organisaties", emoji: "📚", label: "CeritaStudio lessen" },
   { to: "/klantenzoeker", emoji: "💼", label: "Werken vanuit huis" },
   { to: "/over-ons", emoji: "💛", label: "Over ons" },
 ] as const;

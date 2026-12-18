@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { marketOf, orgTypesForMarket } from "./partner";
-import { AUDIENCES, audienceById, audienceFaq, audiencePackages, intakeHref, salesLinkFor } from "./sales-page";
+import { AUDIENCES, FREE_TRIAL_COUNT, SALES_BRAND, audienceById, audienceFaq, audiencePackages, intakeHref, salesLinkFor } from "./sales-page";
 
 describe("the central sales page", () => {
   it("has one entrance per audience", () => {
-    expect(AUDIENCES.map((a) => a.id)).toEqual(["scholen", "jongerenwerk", "professionals"]);
+    expect(AUDIENCES.map((a) => a.id)).toEqual(["scholen", "jongerenwerk", "professionals", "jeugdzorg"]);
+    expect(AUDIENCES.map((a) => a.focus)).toEqual([
+      "Mentorlessen en burgerschap",
+      "Workshops en groepsactiviteiten",
+      "Coaches en psychologen",
+      "Begeleiding en ontwikkeling",
+    ]);
     expect(audienceById("professionals")?.market).toBe("welzijn");
     expect(audienceById("iets")).toBeNull();
   });
@@ -12,6 +18,7 @@ describe("the central sales page", () => {
     const ids = (id: string) => audiencePackages(audienceById(id)!).map((p) => p.id);
     expect(ids("professionals")).toEqual(["solo", "start"]);
     expect(ids("jongerenwerk")).not.toContain("solo");
+    expect(ids("jeugdzorg")).not.toContain("solo");
     expect(ids("scholen")).not.toContain("solo");
   });
   it("tells primary schools they only get the lessons", () => {
@@ -24,6 +31,11 @@ describe("the central sales page", () => {
       "https://ceritaproject.nl/voor-organisaties?voor=scholen&code=SARA-7K2P",
     );
     expect(salesLinkFor(null)).toBe("https://ceritaproject.nl/voor-organisaties");
+  });
+  it("sells the lesson material on its own, with the app as an extra", () => {
+    for (const a of AUDIENCES) expect(a.gets.at(-1)?.title).toMatch(/Optioneel/);
+    expect(SALES_BRAND.name).toBe("CeritaStudio");
+    expect(AUDIENCES[0]!.steps[0]![1]).toContain(`${FREE_TRIAL_COUNT} gratis proeflessen`);
   });
   it("never shows a price", () => {
     for (const a of AUDIENCES) {

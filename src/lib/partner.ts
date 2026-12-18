@@ -14,17 +14,21 @@ export const PARTNER_PAGES = ["/home", "/klantenzoeken", "/profiel"] as const;
 export const partnerMayOpen = (path: string) =>
   PARTNER_PAGES.some((p) => path === p || path.startsWith(`${p}/`));
 
-/** The two brands a klantenzoeker can earn with. */
+/**
+ * The brands in partner_leads.brand. 'project' is the lesson packages, sold under the name CeritaStudio
+ * (the CeritaProject app is an optional extra); 'studio' is the old websites-and-apps deals, which
+ * klantenzoekers no longer sell (update-86) but older leads still carry.
+ */
 export const BRANDS = {
   project: {
-    emoji: "💛",
-    name: "CeritaProject",
-    what: "Licenties voor scholen en organisaties: een maand- of jaarabonnement op de lessen en de app.",
-    who: "Scholen, gemeenten, jongerenwerk en hulpverlening",
+    emoji: "📚",
+    name: "CeritaStudio",
+    what: "Lespakketten met een licentie per maand of per jaar, voor iedereen die jongeren begeleidt. De CeritaProject-app kan erbij.",
+    who: "Scholen, jongerenorganisaties, jeugdzorg en professionals",
   },
   studio: {
     emoji: "🎨",
-    name: "CeritaStudio",
+    name: "Websites en apps (oud)",
     what: "Deals voor ondernemers en organisaties, zoals een website of app en maandelijkse diensten.",
     who: "Ondernemers, bedrijven, stichtingen en verenigingen",
   },
@@ -38,7 +42,7 @@ export const PARTNER_BRANDS = ["project"] as const satisfies readonly Brand[];
 export const isPartnerBrand = (b: string): b is (typeof PARTNER_BRANDS)[number] =>
   (PARTNER_BRANDS as readonly string[]).includes(b);
 export const isBrand = (b: string): b is Brand => b in BRANDS;
-export const brandName = (b: string) => (isBrand(b) ? BRANDS[b].name : "CeritaProject");
+export const brandName = (b: string) => (isBrand(b) ? BRANDS[b].name : "CeritaStudio");
 
 /**
  * The two markets for the lesson packages (update-88). The sales story differs: a school buys material
@@ -343,7 +347,7 @@ export function applicationProblem(a: ApplicationInput): string | null {
 /** The rules every klantenzoeker agrees to. Shown on the website and in the portal. */
 export const PARTNER_RULES = [
   "Je benadert alleen scholen en organisaties. Nooit jongeren of ouders zelf.",
-  "Je geeft alleen iemand door die weet dat CeritaProject contact opneemt.",
+  "Je geeft alleen iemand door die weet dat CeritaStudio contact opneemt.",
   "Je belooft geen prijzen, kortingen of afspraken. Dat doen wij zelf in het gesprek.",
   "Je bent eerlijk over wie je bent: iemand die op commissiebasis kennismakingen regelt.",
   "Je gaat zorgvuldig om met de gegevens van je contactpersonen en deelt ze met niemand anders.",
@@ -366,7 +370,7 @@ export const PARTNER_TIPS = [
   },
   {
     title: "Zo begin je het gesprek",
-    text: "Voor een school: ‘Ik werk samen met CeritaProject, een veilige app en lessen over mentaal welzijn voor jongeren. Zou u open staan voor een kennismaking van twintig minuten?’ Kort en eerlijk werkt het best.",
+    text: "Voor een school: ‘Ik werk samen met CeritaStudio: actueel lesmateriaal over de leefwereld van jongeren. Zou u open staan voor een kennismaking van twintig minuten?’ Kort en eerlijk werkt het best.",
   },
   {
     title: "Vertel wat het oplevert",
@@ -428,7 +432,10 @@ export function licenseExplained(market: Market) {
       text: `Ze krijgen een code. Daarmee maken de ${m.users} een eigen account.`,
     },
     { emoji: "👥", text: "Per code mag een vast aantal mensen meedoen, passend bij het pakket." },
-    { emoji: "📱", text: "Jongeren kunnen ook de app gebruiken: veilig, in hun eigen leeftijdsgroep." },
+    {
+      emoji: "📱",
+      text: "Het lesmateriaal werkt op zichzelf. De CeritaProject-app voor jongeren kan erbij, maar hoeft niet.",
+    },
     {
       emoji: "📅",
       text:
@@ -481,6 +488,7 @@ export const packagesFor = (market: Market) =>
 export function salesFaq(market: Market) {
   const shared = [
     { q: "Wat kost het?", a: "Dat bespreken we in het gesprek, passend bij het pakket. Noem zelf geen prijs." },
+    { q: "Moeten we de app voor jongeren ook nemen?", a: "Nee. Het lesmateriaal werkt op zichzelf. De CeritaProject-app kan erbij als dat past." },
     { q: "Is de app veilig voor jongeren?", a: "Ja. Jongeren zitten alleen bij hun eigen leeftijdsgroep, gemene woorden worden verborgen en er zijn coaches en moderatoren." },
     { q: `Zien ${MARKETS[market].users} wat jongeren in de app doen?`, a: "Nee. Ze zien alleen de lessen en activiteiten, nooit de berichten of profielen van jongeren." },
   ];
@@ -503,12 +511,12 @@ export function salesFaq(market: Market) {
 export function pitchMessage(name: string, link: string, market: Market = "onderwijs") {
   const what =
     market === "onderwijs"
-      ? "kant-en-klare mentorlessen over gevoelens, pesten en zelfvertrouwen, met dia's en een handleiding, en een veilige app voor jongeren."
-      : "kant-en-klare activiteiten voor groepen jongeren over gevoelens, vriendschap en zelfvertrouwen, en een veilige app waar jongeren elkaar steunen.";
+      ? "actuele, interactieve lessen die aansluiten bij de leefwereld van jongeren. Voor het mentoruur en burgerschap, met dia's en een handleiding."
+      : "actueel, interactief materiaal voor workshops en groepsactiviteiten met jongeren, over gevoelens, vriendschap en zelfvertrouwen.";
   return [
     "Hallo,",
     "",
-    `Mijn naam is ${name}. Ik werk samen met CeritaProject: ${what}`,
+    `Mijn naam is ${name}. Ik werk samen met CeritaStudio: ${what}`,
     "",
     "Zou u open staan voor een kennismaking van twintig minuten? Via deze link leest u in een paar minuten wat het u oplevert en krijgt u na vijf korte vragen meteen een advies:",
     link,
