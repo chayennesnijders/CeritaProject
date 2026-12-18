@@ -19,7 +19,11 @@ import {
   PROVINCES,
   REACH,
   prefsProblem,
+  ANSWER_HOURS,
+  CONTACT_DAYS,
+  timeLeft,
   wayLabel,
+  type AssignmentStats,
   type Prefs,
   type Reach,
 } from "@/lib/assignments";
@@ -33,12 +37,14 @@ export function PartnerAssignments({ uid, settings }: { uid: string; settings: P
   const { data, isLoading, error } = useQuery({
     queryKey: ["partner-assignments", uid],
     queryFn: async () => {
-      const [p, a] = await Promise.all([
-        supabase.from("partner_prefs").select("*").eq("user_id", uid).maybeSingle(),
-        supabase.rpc("my_assignments"),
-      ]);
+      // my_assignments() first tidies up (24 hours, 3 days), then the numbers are up to date.
+      const a = await supabase.rpc("my_assignments");
       if (a.error) throw a.error;
-      return { prefs: p.data, list: a.data ?? [] };
+      const [p, st] = await Promise.all([
+        supabase.from("partner_prefs").select("*").eq("user_id", uid).maybeSingle(),
+        supabase.rpc("my_assignment_stats"),
+      ]);
+      return { prefs: p.data, list: a.data ?? [], stats: st.data?.[0] ?? null };
     },
   });
   if (isLoading) return <p className="text-sm text-muted-foreground">Opdrachten laden…</p>;
@@ -62,6 +68,7 @@ export function PartnerAssignments({ uid, settings }: { uid: string; settings: P
   const p = data.prefs;
   return (
     <section className="space-y-3">
+      <PauseSwitch uid={uid} paused={!!p.paused} />
       <div className="rounded-3xl bg-secondary p-4 text-sm text-secondary-foreground">
         <div className="flex items-start justify-between gap-2">
           <p className="font-semibold">⚙️ Mijn verkoopvoorkeuren</p>
@@ -86,6 +93,8 @@ export function PartnerAssignments({ uid, settings }: { uid: string; settings: P
       {open.map((a) => (
         <OpenCard key={a.id} a={a} uid={uid} settings={settings} />
       ))}
+
+      {data.stats && data.stats.invited > 0 && <MyNumbers s={data.stats} />}
 
       {mine.length > 0 && (
         <>
@@ -118,9 +127,12 @@ export function PartnerAssignments({ uid, settings }: { uid: string; settings: P
                 )}
               </p>
               {a.question && <p className="text-xs text-muted-foreground">💬 {a.question}</p>}
-              <p className="text-xs text-muted-foreground">
-                Deze school staat ook bij je klanten. Neem contact op zoals zij het willen.
-              </p>
+              <FollowUp
+                id={a.id}
+                uid={uid}
+                contactedAt={a.contacted_at}
+                before={a.contact_before}
+              />
             </article>
           ))}
         </>
@@ -131,6 +143,7 @@ export function PartnerAssignments({ uid, settings }: { uid: string; settings: P
 
 type Row = {
   id: string;
+  answer_before: string;
   brand: string;
   org_type: string;
   city: string;
@@ -191,7 +204,8 @@ function OpenCard({ a, uid, settings }: { a: Row; uid: string; settings: Partner
         </Button>
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Wie het eerst aanneemt, krijgt hem. Daarna zie je de naam en contactgegevens.
+        ⏰ Reageer binnen {ANSWER_HOURS} uur ({timeLeft(a.answer_before)}), anders gaat hij naar iemand
+        anders. Wie het eerst aanneemt, krijgt hem. Daarna zie je de naam en contactgegevens.
       </p>
     </article>
   );
@@ -328,5 +342,113 @@ function PrefsForm({
         )}
       </div>
     </section>
+  );
+}
+
+/** "Even niet beschikbaar": no new invitations while paused, the account and assignments stay. */
+function PauseSwitch({ uid, paused }: { uid: string; paused: boolean }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  async function flip() {
+    setBusy(true);
+    const { error } = await supabase
+      .from("partner_prefs")
+      .update({ paused: !paused, updated_at: new Date().toISOString() })
+      .eq("user_id", uid);
+    setBusy(false);
+    if (error) toast.error("Dat lukte niet.");
+    else toast.success(paused ? "Welkom terug! Je krijgt weer opdrachten." : "Oké, je krijgt even geen nieuwe opdrachten.");
+    void qc.invalidateQueries({ queryKey: ["partner-assignments", uid] });
+  }
+  return (
+    <button
+      onClick={() => void flip()}
+      disabled={busy}
+      className={`flex w-full items-center justify-between rounded-3xl p-4 text-left text-sm font-semibold shadow-soft ${paused ? "bg-muted" : "bg-card"}`}
+    >
+      <span>
+        {paused ? "⏸️ Je staat op pauze" : "🟢 Je bent beschikbaar"}
+        <span className="block text-xs font-normal text-muted-foreground">
+          {paused
+            ? "Je krijgt geen nieuwe opdrachten. Tik om weer beschikbaar te zijn."
+            : "Even geen tijd? Tik om op pauze te gaan. Je account blijft gewoon."}
+        </span>
+      </span>
+      <span className="rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground">
+        {paused ? "Weer aan" : "Pauze"}
+      </span>
+    </button>
+  );
+}
+
+/** After accepting: get in touch within CONTACT_DAYS days and tap the button, or it goes back to the pool. */
+function FollowUp({
+  id,
+  uid,
+  contactedAt,
+  before,
+}: {
+  id: string;
+  uid: string;
+  contactedAt: string | null;
+  before: string | null;
+}) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  if (contactedAt)
+    return (
+      <p className="text-xs text-muted-foreground">
+        ✅ Contact opgenomen op {new Date(contactedAt).toLocaleDateString("nl-NL")}. Deze school staat
+        bij je klanten.
+      </p>
+    );
+  async function done() {
+    setBusy(true);
+    const { error } = await supabase.rpc("mark_assignment_contacted", { _id: id });
+    setBusy(false);
+    if (error) toast.error(error.message || "Dat lukte niet.");
+    else toast.success("Top! De opdracht blijft van jou.");
+    void qc.invalidateQueries({ queryKey: ["partner-assignments", uid] });
+  }
+  return (
+    <div className="space-y-2 rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
+      <p>
+        ⏰ Neem binnen {CONTACT_DAYS} dagen contact op{before ? ` (${timeLeft(before)})` : ""}, zoals zij
+        het willen. Tik daarna hieronder, anders gaat de opdracht terug naar de pool.
+      </p>
+      <Button size="sm" className="rounded-full" disabled={busy} onClick={() => void done()}>
+        Ik heb contact opgenomen
+      </Button>
+    </div>
+  );
+}
+
+/** My own numbers, so I can see how I am doing. */
+function MyNumbers({ s }: { s: AssignmentStats }) {
+  const items: [string, number][] = [
+    ["Uitnodigingen", s.invited],
+    ["Aangenomen", s.accepted],
+    ["Gesprekken", s.conversations],
+    ["Klanten", s.customers],
+  ];
+  return (
+    <div className="space-y-2">
+      <h2 className="text-lg">📈 Mijn opdrachten in cijfers</h2>
+      <div className="grid grid-cols-4 gap-2 text-center">
+        {items.map(([label, n]) => (
+          <div key={label} className="rounded-3xl bg-card p-2 shadow-soft">
+            <p className="font-display text-xl">{n}</p>
+            <p className="text-[10px] font-semibold text-muted-foreground">{label}</p>
+          </div>
+        ))}
+      </div>
+      {(s.lapsed > 0 || s.returned > 0) && (
+        <p className="text-xs text-muted-foreground">
+          {s.lapsed > 0 ? `${s.lapsed}× niet op tijd gereageerd. ` : ""}
+          {s.returned > 0 ? `${s.returned}× teruggegeven omdat er geen contact was. ` : ""}
+          Wie snel reageert en contact opneemt, is eerder aan de beurt.
+        </p>
+      )}
+    </div>
   );
 }

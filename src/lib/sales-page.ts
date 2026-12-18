@@ -262,8 +262,8 @@ export function salesMessage(audience: AudienceId, name: string, link: string) {
 /** The pilot campaign targets the owner watches each week (experimental, not promised). */
 export const CAMPAIGN_TARGETS = [
   { id: "partners", emoji: "💼", label: "Actieve partners", target: 5 },
-  { id: "benaderd", emoji: "📨", label: "Organisaties doorgegeven", target: 50 },
-  { id: "proeflessen", emoji: "🎁", label: "Proeflesaanvragen", target: 10 },
+  { id: "opdrachten", emoji: "📋", label: "Opdrachten aangemaakt", target: 20 },
+  { id: "aangenomen", emoji: "🤝", label: "Opdrachten aangenomen", target: 10 },
   { id: "demo", emoji: "🎬", label: "Kennismakingen", target: 8 },
   { id: "klanten", emoji: "🎉", label: "Betalende organisaties", target: 5 },
 ] as const;
@@ -273,13 +273,14 @@ export type CampaignId = (typeof CAMPAIGN_TARGETS)[number]["id"];
 export function campaignNumbers(d: {
   partners: readonly { active: boolean }[];
   leads: readonly { status: string; brand: string }[];
-  trials: number;
+  assignments: readonly { status: string; assigned_at?: string | null }[];
+  accepted: number;
 }): Record<CampaignId, number> {
   const leads = d.leads.filter((l) => l.brand === "project");
   return {
     partners: d.partners.filter((p) => p.active).length,
-    benaderd: leads.length,
-    proeflessen: d.trials,
+    opdrachten: d.assignments.length,
+    aangenomen: d.accepted,
     demo: leads.filter((l) => ["afspraak", "gesprek_gehad", "licentie"].includes(l.status)).length,
     klanten: leads.filter((l) => l.status === "licentie").length,
   };

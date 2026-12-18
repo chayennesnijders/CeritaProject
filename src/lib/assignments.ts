@@ -65,6 +65,7 @@ export const CAPACITY = [
 ] as const;
 
 export type Prefs = {
+  paused?: boolean;
   ways: string[];
   reach: string;
   province: string | null;
@@ -114,6 +115,60 @@ export const INVITE_STATUS = {
   uitgenodigd: "⏳ Uitgenodigd",
   geaccepteerd: "✅ Aangenomen",
   afgewezen: "🙅 Niet voor mij",
-  vervallen: "⌛ Vervallen",
+  vervallen: "⌛ Niet op tijd gereageerd",
+  teruggegeven: "↩️ Teruggegeven (geen contact)",
 } as const;
+
+/** How long a klantenzoeker has to answer an invitation, and to get in touch after accepting (update-91). */
+export const ANSWER_HOURS = 24;
+export const CONTACT_DAYS = 3;
+
+/** "nog 5 uur", "nog 2 dagen", "nog een paar minuten" or "verlopen", for a deadline. */
+export function timeLeft(deadline: string | Date, now = new Date()) {
+  const ms = new Date(deadline).getTime() - now.getTime();
+  if (ms <= 0) return "verlopen";
+  const hours = Math.floor(ms / 3_600_000);
+  if (hours >= 48) return `nog ${Math.floor(hours / 24)} dagen`;
+  if (hours >= 1) return `nog ${hours} uur`;
+  return "nog een paar minuten";
+}
+
+export type AssignmentStats = {
+  invited: number;
+  accepted: number;
+  declined: number;
+  lapsed: number;
+  returned: number;
+  conversations: number;
+  customers: number;
+};
+
+/**
+ * Per klantenzoeker, from the invitations, assignments and leads an admin loads: the same numbers as
+ * my_assignment_stats() in the database. To look after the network, not to judge people.
+ */
+export function performance(
+  partnerId: string,
+  invites: readonly { assignment_id: string; partner_id: string; status: string }[],
+  assignments: readonly { id: string; partner_id: string | null; lead_id: string | null }[],
+  leads: readonly { id: string; status: string }[],
+): AssignmentStats {
+  const mine = invites.filter((i) => i.partner_id === partnerId);
+  const leadStatus = (assignmentId: string) => {
+    const a = assignments.find((x) => x.id === assignmentId && x.partner_id === partnerId);
+    return a?.lead_id ? leads.find((l) => l.id === a.lead_id)?.status : undefined;
+  };
+  const accepted = mine.filter((i) => i.status === "geaccepteerd");
+  return {
+    invited: mine.length,
+    accepted: accepted.length,
+    declined: mine.filter((i) => i.status === "afgewezen").length,
+    lapsed: mine.filter((i) => i.status === "vervallen").length,
+    returned: mine.filter((i) => i.status === "teruggegeven").length,
+    conversations: accepted.filter((i) =>
+      ["afspraak", "gesprek_gehad", "licentie"].includes(leadStatus(i.assignment_id) ?? ""),
+    ).length,
+    customers: accepted.filter((i) => leadStatus(i.assignment_id) === "licentie").length,
+  };
+}
 export const inviteStatus = (s: string) => INVITE_STATUS[s as keyof typeof INVITE_STATUS] ?? s;

@@ -10,7 +10,10 @@ import {
   ASSIGNMENT_STATUS,
   assignmentStatus,
   CONTACT_WAYS,
+  CONTACT_DAYS,
   inviteStatus,
+  performance,
+  timeLeft,
   PROVINCES,
   wayLabel,
 } from "@/lib/assignments";
@@ -28,14 +31,25 @@ export function AssignmentsAdmin() {
   const { data, error } = useQuery({
     queryKey: ["assignments-admin"],
     queryFn: async () => {
-      const [a, i, p, pr] = await Promise.all([
+      // First tidy up: invitations older than 24 hours lapse, assignments without contact after 3
+      // days go back to the pool, open ones look for new klantenzoekers.
+      await supabase.rpc("sweep_assignments");
+      const [a, i, p, pr, l] = await Promise.all([
         supabase.from("assignments").select("*").order("created_at", { ascending: false }).limit(500),
         supabase.from("assignment_invites").select("*").limit(3000),
         supabase.from("partners").select("user_id, name, active"),
-        supabase.from("partner_prefs").select("user_id"),
+        supabase.from("partner_prefs").select("user_id, paused"),
+        supabase.from("partner_leads").select("id, status"),
       ]);
       if (a.error) throw a.error;
-      return { list: a.data ?? [], invites: i.data ?? [], partners: p.data ?? [], withPrefs: (pr.data ?? []).length };
+      return {
+        list: a.data ?? [],
+        invites: i.data ?? [],
+        partners: p.data ?? [],
+        prefs: pr.data ?? [],
+        withPrefs: (pr.data ?? []).length,
+        leads: l.data ?? [],
+      };
     },
   });
   if (error)
@@ -53,7 +67,8 @@ export function AssignmentsAdmin() {
       <h2 className="text-lg">📋 Opdrachten</h2>
       <p className="text-xs text-muted-foreground">
         Scholen die in de intake ‘een partner mag mij benaderen’ aanvinken, worden een opdracht. Hooguit
-        3 passende klantenzoekers krijgen een uitnodiging; wie het eerst aanneemt, krijgt hem.{" "}
+        3 passende klantenzoekers krijgen een uitnodiging en hebben 24 uur om te reageren; wie het eerst
+        aanneemt, krijgt hem en moet binnen 3 dagen contact opnemen.{" "}
         {data.withPrefs} van de {data.partners.filter((p) => p.active).length} actieve klantenzoekers
         hebben hun voorkeuren ingesteld.
       </p>
@@ -81,6 +96,30 @@ export function AssignmentsAdmin() {
         </Button>
       </div>
       {adding && <NewAssignment onDone={() => setAdding(false)} />}
+      <details className="rounded-3xl bg-card p-4 text-sm shadow-soft">
+        <summary className="cursor-pointer font-semibold">📈 Prestaties per klantenzoeker</summary>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Om je netwerk goed te houden, niet om mensen af te rekenen. Wie opdrachten liet teruggaan of de
+          laatste 30 dagen al veel kreeg, komt later aan de beurt.
+        </p>
+        <div className="mt-2 space-y-1">
+          {data.partners
+            .filter((p) => p.active)
+            .map((p) => {
+              const s = performance(p.user_id, data.invites, data.list, data.leads);
+              const paused = data.prefs.find((x) => x.user_id === p.user_id)?.paused;
+              return (
+                <p key={p.user_id} className="text-xs">
+                  <b>{p.name}</b>
+                  {paused ? " ⏸️" : ""}: {s.invited} uitnodigingen · {s.accepted} aangenomen ·{" "}
+                  {s.conversations} gesprekken · {s.customers} klanten
+                  {s.lapsed ? ` · ${s.lapsed}× te laat` : ""}
+                  {s.returned ? ` · ${s.returned}× teruggegeven` : ""}
+                </p>
+              );
+            })}
+        </div>
+      </details>
       {shown.length === 0 && <p className="text-sm text-muted-foreground">Niets in deze lijst.</p>}
       {shown.map((a) => (
         <AssignmentCard
@@ -135,6 +174,13 @@ function AssignmentCard({
         👤 {a.contact_name} · {a.email ?? ""} {a.phone ?? ""}
       </p>
       {a.question && <p className="text-xs text-muted-foreground">💬 {a.question}</p>}
+      {a.status === "toegewezen" && (
+        <p className="text-xs">
+          {a.contacted_at
+            ? `✅ Contact opgenomen op ${new Date(a.contacted_at).toLocaleDateString("nl-NL")}`
+            : `⏰ Nog geen contact (${a.assigned_at ? timeLeft(new Date(new Date(a.assigned_at).getTime() + CONTACT_DAYS * 86_400_000)) : ""})`}
+        </p>
+      )}
       <ul className="space-y-0.5 text-xs">
         {invites.length === 0 && <li className="text-muted-foreground">Nog geen passende klantenzoeker gevonden.</li>}
         {invites.map((i) => (

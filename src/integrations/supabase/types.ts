@@ -408,15 +408,15 @@ export type Database = {
         Relationships: []
       }
       partner_prefs: {
-        Row: { user_id: string; ways: string[]; reach: string; province: string | null; capacity: number | null; brands: string[]; updated_at: string }
-        Insert: { user_id: string; ways?: string[]; reach?: string; province?: string | null; capacity?: number | null; brands?: string[]; updated_at?: string }
-        Update: { user_id?: string; ways?: string[]; reach?: string; province?: string | null; capacity?: number | null; brands?: string[]; updated_at?: string }
+        Row: { user_id: string; ways: string[]; reach: string; province: string | null; capacity: number | null; brands: string[]; updated_at: string; paused: boolean }
+        Insert: { user_id: string; ways?: string[]; reach?: string; province?: string | null; capacity?: number | null; brands?: string[]; updated_at?: string; paused?: boolean }
+        Update: { user_id?: string; ways?: string[]; reach?: string; province?: string | null; capacity?: number | null; brands?: string[]; updated_at?: string; paused?: boolean }
         Relationships: []
       }
       assignments: {
-        Row: { id: string; brand: string; organisation: string; org_type: string; city: string; province: string | null; contact_ways: string[]; question: string | null; contact_name: string; contact_role: string | null; email: string | null; phone: string | null; intake_id: string | null; status: string; partner_id: string | null; lead_id: string | null; created_at: string; assigned_at: string | null }
-        Insert: { id?: string; brand?: string; organisation: string; org_type: string; city: string; province?: string | null; contact_ways: string[]; question?: string | null; contact_name: string; contact_role?: string | null; email?: string | null; phone?: string | null; intake_id?: string | null; status?: string; partner_id?: string | null; lead_id?: string | null; created_at?: string; assigned_at?: string | null }
-        Update: { id?: string; brand?: string; organisation?: string; org_type?: string; city?: string; province?: string | null; contact_ways?: string[]; question?: string | null; contact_name?: string; contact_role?: string | null; email?: string | null; phone?: string | null; intake_id?: string | null; status?: string; partner_id?: string | null; lead_id?: string | null; created_at?: string; assigned_at?: string | null }
+        Row: { id: string; brand: string; organisation: string; org_type: string; city: string; province: string | null; contact_ways: string[]; question: string | null; contact_name: string; contact_role: string | null; email: string | null; phone: string | null; intake_id: string | null; status: string; partner_id: string | null; lead_id: string | null; created_at: string; assigned_at: string | null; contacted_at: string | null }
+        Insert: { id?: string; brand?: string; organisation: string; org_type: string; city: string; province?: string | null; contact_ways: string[]; question?: string | null; contact_name: string; contact_role?: string | null; email?: string | null; phone?: string | null; intake_id?: string | null; status?: string; partner_id?: string | null; lead_id?: string | null; created_at?: string; assigned_at?: string | null; contacted_at?: string | null }
+        Update: { id?: string; brand?: string; organisation?: string; org_type?: string; city?: string; province?: string | null; contact_ways?: string[]; question?: string | null; contact_name?: string; contact_role?: string | null; email?: string | null; phone?: string | null; intake_id?: string | null; status?: string; partner_id?: string | null; lead_id?: string | null; created_at?: string; assigned_at?: string | null; contacted_at?: string | null }
         Relationships: []
       }
       assignment_invites: {
@@ -2805,9 +2805,15 @@ export type Database = {
       become_teacher: { Args: { _code: string }; Returns: string }
       my_assignments: {
         Args: never
-        Returns: { id: string; brand: string; invite_status: string; invited_at: string; status: string; mine: boolean; org_type: string; city: string; province: string | null; contact_ways: string[]; question: string | null; organisation: string | null; contact_name: string | null; contact_role: string | null; email: string | null; phone: string | null; lead_id: string | null }[]
+        Returns: { id: string; brand: string; invite_status: string; invited_at: string; status: string; mine: boolean; org_type: string; city: string; province: string | null; contact_ways: string[]; question: string | null; organisation: string | null; contact_name: string | null; contact_role: string | null; email: string | null; phone: string | null; lead_id: string | null; answer_before: string; contact_before: string | null; contacted_at: string | null }[]
       }
       accept_assignment: { Args: { _id: string }; Returns: string }
+      mark_assignment_contacted: { Args: { _id: string }; Returns: undefined }
+      sweep_assignments: { Args: never; Returns: undefined }
+      my_assignment_stats: {
+        Args: never
+        Returns: { invited: number; accepted: number; declined: number; lapsed: number; returned: number; conversations: number; customers: number }[]
+      }
       decline_assignment: { Args: { _id: string }; Returns: undefined }
       admin_rematch_assignment: { Args: { _id: string }; Returns: number }
       trial_signup: {
