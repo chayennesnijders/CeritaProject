@@ -56,6 +56,13 @@ function AuthPage() {
   // A klantenzoeker comes from the approval mail with their code (?rol=klantenzoeker&code=…); the code is
   // remembered so the next step (BirthdateGate) can fill it in, also after logging in instead of signing up.
   const partnerInvite = rol === "klantenzoeker";
+  // CeritaStudio (/studio → ?rol=studio&kant=org|talent): organisations and young people of 18–27.
+  const studioInvite = rol === "studio";
+  const [studioSide] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const k = new URLSearchParams(window.location.search).get("kant");
+    return k === "org" || k === "talent" ? k : null;
+  });
   const [partnerCode] = useState(() => {
     if (typeof window === "undefined" || !partnerInvite) return "";
     const c = new URLSearchParams(window.location.search).get("code") ?? "";
@@ -67,12 +74,12 @@ function AuthPage() {
     return c;
   });
   // A coach signs up like a young person (with a birthdate); an admin then makes the account a coach.
-  const [who, setWho] = useState<"jongere" | "ouder" | "leraar" | "coach" | "klantenzoeker">(
-    teacherInvite ? "leraar" : partnerInvite ? "klantenzoeker" : rol === "ouder" ? "ouder" : "jongere",
+  const [who, setWho] = useState<"jongere" | "ouder" | "leraar" | "coach" | "klantenzoeker" | "studio">(
+    teacherInvite ? "leraar" : partnerInvite ? "klantenzoeker" : studioInvite ? "studio" : rol === "ouder" ? "ouder" : "jongere",
   );
   // Someone coming from an invite link usually has no account yet, so start on "aanmelden".
   const [mode, setMode] = useState<"in" | "up" | "forgot" | "resend">(
-    teacherInvite || partnerInvite || rol === "ouder" || rol === "jongere" ? "up" : "in",
+    teacherInvite || partnerInvite || studioInvite || rol === "ouder" || rol === "jongere" ? "up" : "in",
   );
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -140,7 +147,7 @@ function AuthPage() {
       }
       if (mode === "up") {
         const parent = who === "ouder";
-        const teacher = who === "leraar" || who === "klantenzoeker";
+        const teacher = who === "leraar" || who === "klantenzoeker" || who === "studio";
         if (!parent && !teacher && !ageTrue) { setError("Vink aan dat je geboortedatum klopt."); return; }
         if (!parent && !teacher && ageGroupFor(new Date(birthdate)) === "too_young") { setError("CeritaProject is voor jongeren vanaf 13 jaar. Ben je jonger? Praat met de Kindertelefoon: 0800-0432."); return; }
         const { data, error } = await supabase.auth.signUp({
@@ -154,6 +161,8 @@ function AuthPage() {
               ? { display_name: name, wants_parent: true }
               : who === "klantenzoeker"
                 ? { display_name: name, wants_partner: true, partner_code: partnerCode }
+                : who === "studio"
+                  ? { display_name: name, wants_studio: studioSide ?? true }
                 : teacher
                   ? { display_name: name, wants_teacher: true }
                   : { display_name: name, birthdate },
@@ -304,6 +313,7 @@ function AuthPage() {
                       ["leraar", "🏫 leraar, trainer of jongerenwerker"],
                       ["coach", "🎓 coach in de app"],
                       ...(partnerInvite ? ([["klantenzoeker", "💼 klantenzoeker"]] as const) : []),
+                      ...(studioInvite ? ([["studio", "✨ CeritaStudio"]] as const) : []),
                     ] as const).map(([id, label]) => (
                       <button
                         key={id}
@@ -324,6 +334,12 @@ function AuthPage() {
                     Je maakt een account als klantenzoeker. Na het aanmelden vul je de code uit je mail in (als die nog
                     niet is ingevuld). Je ziet dan je eigen portaal met tips, je resultaten en je vergoedingen en niets
                     van de jongeren in de app.
+                  </p>
+                )}
+                {who === "studio" && (
+                  <p className="animate-in fade-in rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
+                    Je maakt een account voor CeritaStudio, als organisatie of als jongere van 18 tot en met 27. Na het
+                    aanmelden kies je wie je bent en vul je je profiel in. Je ziet niets van de jongeren-app.
                   </p>
                 )}
                 {who === "leraar" && (

@@ -22,7 +22,7 @@ export const partnerMayOpen = (path: string) =>
 export const BRANDS = {
   project: {
     emoji: "📚",
-    name: "CeritaStudio",
+    name: "CeritaStudio Lessen",
     what: "Lespakketten met een licentie per maand of per jaar, voor iedereen die jongeren begeleidt. De CeritaProject-app kan erbij.",
     who: "Scholen, jongerenorganisaties, jeugdzorg en professionals",
   },
@@ -42,7 +42,7 @@ export const PARTNER_BRANDS = ["project"] as const satisfies readonly Brand[];
 export const isPartnerBrand = (b: string): b is (typeof PARTNER_BRANDS)[number] =>
   (PARTNER_BRANDS as readonly string[]).includes(b);
 export const isBrand = (b: string): b is Brand => b in BRANDS;
-export const brandName = (b: string) => (isBrand(b) ? BRANDS[b].name : "CeritaStudio");
+export const brandName = (b: string) => (isBrand(b) ? BRANDS[b].name : "CeritaStudio Lessen");
 
 /**
  * The two markets for the lesson packages (update-88). The sales story differs: a school buys material
@@ -346,7 +346,7 @@ export function leadProblem(l: LeadInput): string | null {
     return "Vul een e-mailadres of telefoonnummer van de contactpersoon in.";
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return "Dit e-mailadres klopt niet.";
   if (!l.consent)
-    return `Vink aan dat je contactpersoon weet dat ${BRANDS[l.brand].name} contact opneemt.`;
+    return `Vink aan dat je contactpersoon weet dat CeritaStudio contact opneemt.`;
   return null;
 }
 

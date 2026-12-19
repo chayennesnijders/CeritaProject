@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { ConsentGate } from "@/components/ConsentGate";
 import { UsernameGate } from "@/components/UsernameGate";
 import { PARTNER_CODE_KEY } from "@/lib/partner";
+import { talentAgeOk, TALENT_MAX_AGE, TALENT_MIN_AGE } from "@/lib/studio";
 
 /** The code from the approval mail: from sign-up, or remembered by the login page. */
 function rememberedPartnerCode(meta: Record<string, unknown> | undefined) {
@@ -45,6 +46,19 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
   );
   const [partnerCode, setPartnerCode] = useState(() => rememberedPartnerCode(me?.user.user_metadata));
   const [wantsPartnerSeen, setWantsPartnerSeen] = useState(false);
+  // Signed up through CeritaStudio (/auth?rol=studio): organisation or young person (18–27).
+  const studioMeta = me?.user.user_metadata?.["wants_studio"];
+  const [studioStep, setStudioStep] = useState(() => !!studioMeta);
+  const [studioSide, setStudioSide] = useState<"org" | "talent" | null>(
+    studioMeta === "org" || studioMeta === "talent" ? studioMeta : null,
+  );
+  const [studioName, setStudioName] = useState("");
+  const [studioSeen, setStudioSeen] = useState(false);
+  if (!studioSeen && !studioStep && studioMeta) {
+    setStudioSeen(true);
+    setStudioStep(true);
+    if (studioMeta === "org" || studioMeta === "talent") setStudioSide(studioMeta);
+  }
   if (!wantsPartnerSeen && !partnerStep && me?.user && (me.user.user_metadata?.["wants_partner"] || rememberedPartnerCode(me.user.user_metadata))) {
     setWantsPartnerSeen(true);
     setPartnerStep(true);
@@ -60,7 +74,7 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
   }
 
   // Parents have no birthdate on purpose: they never join the young people's groups or chats.
-  if (!me?.profile || me.profile.birthdate || me.profile.is_parent || me.profile.is_teacher || me.profile.is_partner)
+  if (!me?.profile || me.profile.birthdate || me.profile.is_parent || me.profile.is_teacher || me.profile.is_partner || me.profile.studio_role)
     return (
       <ConsentGate>
         <UsernameGate>{children}</UsernameGate>
@@ -125,6 +139,27 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
     await qc.invalidateQueries({ queryKey: ["me"] });
     nav({ to: "/klantenzoeken", replace: true });
   }
+  async function becomeStudio() {
+    if (!studioSide) return;
+    if (studioSide === "talent" && (!date || !talentAgeOk(date))) {
+      toast.error(`CeritaStudio is nu voor jongeren van ${TALENT_MIN_AGE} tot en met ${TALENT_MAX_AGE} jaar.`);
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase.rpc("become_studio", {
+      _role: studioSide,
+      _name: studioName,
+      _birthdate: studioSide === "talent" ? date : null,
+    });
+    setBusy(false);
+    if (error) {
+      toast.error(error.message || "Dat lukte niet. Probeer het opnieuw.");
+      return;
+    }
+    toast.success("Welkom bij CeritaStudio! ✨");
+    await qc.invalidateQueries({ queryKey: ["me"] });
+    nav({ to: "/studio", replace: true });
+  }
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
@@ -135,7 +170,68 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 bg-background px-6 text-center">
       <img src="/cerita-logo.webp" alt="CeritaProject" className="size-28 rounded-3xl" />
-      {partnerStep ? (
+      {studioStep ? (
+        <>
+          <h1 className="text-2xl">Welkom bij CeritaStudio ✨</h1>
+          <p className="text-sm text-muted-foreground">Waar jongeren en kansen samenkomen. Wie ben jij?</p>
+          <div className="grid w-64 grid-cols-2 gap-2">
+            {(
+              [
+                ["org", "🏢", "Organisatie"],
+                ["talent", "🙋", `Jongere (${TALENT_MIN_AGE}–${TALENT_MAX_AGE})`],
+              ] as const
+            ).map(([id, emoji, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={studioSide === id}
+                onClick={() => setStudioSide(id)}
+                className={`rounded-2xl border-2 p-3 text-sm font-semibold ${studioSide === id ? "border-primary bg-primary/10" : "border-input"}`}
+              >
+                <span className="block text-2xl">{emoji}</span>
+                {label}
+              </button>
+            ))}
+          </div>
+          {studioSide && (
+            <>
+              <Input
+                value={studioName}
+                onChange={(e) => setStudioName(e.target.value)}
+                placeholder={studioSide === "org" ? "Naam van je organisatie" : "Je voornaam"}
+                aria-label={studioSide === "org" ? "Naam van je organisatie" : "Je voornaam"}
+                className="h-12 w-64 rounded-2xl"
+              />
+              {studioSide === "talent" && (
+                <label className="block w-64 text-left text-xs text-muted-foreground">
+                  Je geboortedatum (organisaties zien alleen je leeftijd)
+                  <Input
+                    type="date"
+                    value={date}
+                    max={new Date().toISOString().slice(0, 10)}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="mt-1 h-12 rounded-2xl"
+                  />
+                </label>
+              )}
+              <p className="max-w-xs text-xs text-muted-foreground">
+                Met dit account zie je alleen CeritaStudio, niets van de jongeren-app. Alles wat je plaatst, bekijkt
+                CeritaStudio eerst.
+              </p>
+              <Button
+                disabled={busy || studioName.trim().length < 2 || (studioSide === "talent" && !date)}
+                onClick={becomeStudio}
+                className="h-12 w-64 rounded-full"
+              >
+                {busy ? "Bezig…" : "Verder"}
+              </Button>
+            </>
+          )}
+          <button onClick={() => setStudioStep(false)} className="text-sm text-muted-foreground underline">
+            Terug
+          </button>
+        </>
+      ) : partnerStep ? (
         <>
           <h1 className="text-2xl">Welkom, klantenzoeker 💼</h1>
           <div className="space-y-2 text-left text-sm text-muted-foreground">

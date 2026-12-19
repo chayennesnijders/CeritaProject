@@ -34,7 +34,7 @@ describe("the central sales page", () => {
   });
   it("sells the lesson material on its own, with the app as an extra", () => {
     for (const a of AUDIENCES) expect(a.gets.at(-1)?.title).toMatch(/Optioneel/);
-    expect(SALES_BRAND.name).toBe("CeritaStudio");
+    expect(SALES_BRAND.name).toBe("CeritaStudio Lessen");
     expect(AUDIENCES[0]!.steps[0]![1]).toContain(`${FREE_TRIAL_COUNT} gratis proeflessen`);
   });
   it("never shows a price", () => {

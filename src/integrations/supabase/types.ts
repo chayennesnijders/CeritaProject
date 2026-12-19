@@ -407,6 +407,54 @@ export type Database = {
         }
         Relationships: []
       }
+      studio_settings: {
+        Row: { id: boolean; open_categories: string[]; fee_percent: number; updated_at: string; min_hourly: Json; min_hourly_from: string }
+        Insert: { id?: boolean; open_categories?: string[]; fee_percent?: number; updated_at?: string; min_hourly?: Json; min_hourly_from?: string }
+        Update: { id?: boolean; open_categories?: string[]; fee_percent?: number; updated_at?: string; min_hourly?: Json; min_hourly_from?: string }
+        Relationships: []
+      }
+      studio_orgs: {
+        Row: { user_id: string; name: string; kind: string; city: string; province: string | null; website: string | null; about: string; youth_goals: string[]; youth_link: string; phone: string | null; rules_ok: boolean; status: string; admin_note: string | null; reviewed_at: string | null; created_at: string; updated_at: string }
+        Insert: { user_id: string; name: string; kind?: string; city?: string; province?: string | null; website?: string | null; about?: string; youth_goals?: string[]; youth_link?: string; phone?: string | null; rules_ok?: boolean; status?: string; admin_note?: string | null; reviewed_at?: string | null; created_at?: string; updated_at?: string }
+        Update: { user_id?: string; name?: string; kind?: string; city?: string; province?: string | null; website?: string | null; about?: string; youth_goals?: string[]; youth_link?: string; phone?: string | null; rules_ok?: boolean; status?: string; admin_note?: string | null; reviewed_at?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      studio_talents: {
+        Row: { user_id: string; display_name: string; birthdate: string; city: string; province: string | null; travel: string; categories: string[]; skills: string[]; about: string; experience: string; availability: string; rate_wish: string; portfolio: string[]; phone: string | null; visible: boolean; rules_ok: boolean; status: string; admin_note: string | null; reviewed_at: string | null; created_at: string; updated_at: string }
+        Insert: { user_id: string; display_name: string; birthdate: string; city?: string; province?: string | null; travel?: string; categories?: string[]; skills?: string[]; about?: string; experience?: string; availability?: string; rate_wish?: string; portfolio?: string[]; phone?: string | null; visible?: boolean; rules_ok?: boolean; status?: string; admin_note?: string | null; reviewed_at?: string | null; created_at?: string; updated_at?: string }
+        Update: { user_id?: string; display_name?: string; birthdate?: string; city?: string; province?: string | null; travel?: string; categories?: string[]; skills?: string[]; about?: string; experience?: string; availability?: string; rate_wish?: string; portfolio?: string[]; phone?: string | null; visible?: boolean; rules_ok?: boolean; status?: string; admin_note?: string | null; reviewed_at?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      studio_listings: {
+        Row: { id: string; org_id: string; category: string; title: string; description: string; tasks: string; for_whom: string; where_mode: string; city: string; province: string | null; starts_on: string | null; ends_on: string | null; spots: number; min_age: number; max_age: number; pay_type: string; pay_amount: number | null; pay_note: string; skills: string[]; youth_goals: string[]; youth_link: string; status: string; admin_note: string | null; reviewed_at: string | null; created_at: string; updated_at: string; pay_hours: number | null; pay_when: string; cancel_terms: string }
+        Insert: { id?: string; org_id?: string; category: string; title: string; description?: string; tasks?: string; for_whom?: string; where_mode?: string; city?: string; province?: string | null; starts_on?: string | null; ends_on?: string | null; spots?: number; min_age?: number; max_age?: number; pay_type?: string; pay_amount?: number | null; pay_note?: string; skills?: string[]; youth_goals?: string[]; youth_link?: string; status?: string; admin_note?: string | null; reviewed_at?: string | null; created_at?: string; updated_at?: string; pay_hours?: number | null; pay_when?: string; cancel_terms?: string }
+        Update: { id?: string; org_id?: string; category?: string; title?: string; description?: string; tasks?: string; for_whom?: string; where_mode?: string; city?: string; province?: string | null; starts_on?: string | null; ends_on?: string | null; spots?: number; min_age?: number; max_age?: number; pay_type?: string; pay_amount?: number | null; pay_note?: string; skills?: string[]; youth_goals?: string[]; youth_link?: string; status?: string; admin_note?: string | null; reviewed_at?: string | null; created_at?: string; updated_at?: string; pay_hours?: number | null; pay_when?: string; cancel_terms?: string }
+        Relationships: []
+      }
+      studio_applications: {
+        Row: { id: string; listing_id: string; talent_id: string; motivation: string; examples: string[]; share_ok: boolean; status: string; org_note: string | null; created_at: string; updated_at: string; pay_response: string; proposed_amount: number | null; question: string | null; org_reply: string | null }
+        Insert: { id?: string; listing_id: string; talent_id: string; motivation: string; examples?: string[]; share_ok?: boolean; status?: string; org_note?: string | null; created_at?: string; updated_at?: string; pay_response?: string; proposed_amount?: number | null; question?: string | null; org_reply?: string | null }
+        Update: { id?: string; listing_id?: string; talent_id?: string; motivation?: string; examples?: string[]; share_ok?: boolean; status?: string; org_note?: string | null; created_at?: string; updated_at?: string; pay_response?: string; proposed_amount?: number | null; question?: string | null; org_reply?: string | null }
+        Relationships: []
+      }
+      studio_invites: {
+        Row: { id: string; listing_id: string; talent_id: string; message: string; status: string; created_at: string }
+        Insert: { id?: string; listing_id: string; talent_id: string; message?: string; status?: string; created_at?: string }
+        Update: { id?: string; listing_id?: string; talent_id?: string; message?: string; status?: string; created_at?: string }
+        Relationships: []
+      }
+      studio_matches: {
+        Row: { id: string; application_id: string; listing_id: string; org_id: string; talent_id: string; status: string; agreed_amount: number | null; fee_percent: number | null; fee_amount: number | null; org_paid_at: string | null; talent_paid_at: string | null; admin_note: string | null; created_at: string; updated_at: string; pay_type: string | null; pay_when: string | null; work_terms: string; cancel_terms: string; org_ok_at: string | null; talent_ok_at: string | null }
+        Insert: { id?: string; application_id: string; listing_id: string; org_id?: string; talent_id: string; status?: string; agreed_amount?: number | null; fee_percent?: number | null; fee_amount?: number | null; org_paid_at?: string | null; talent_paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string; pay_type?: string | null; pay_when?: string | null; work_terms?: string; cancel_terms?: string; org_ok_at?: string | null; talent_ok_at?: string | null }
+        Update: { id?: string; application_id?: string; listing_id?: string; org_id?: string; talent_id?: string; status?: string; agreed_amount?: number | null; fee_percent?: number | null; fee_amount?: number | null; org_paid_at?: string | null; talent_paid_at?: string | null; admin_note?: string | null; created_at?: string; updated_at?: string; pay_type?: string | null; pay_when?: string | null; work_terms?: string; cancel_terms?: string; org_ok_at?: string | null; talent_ok_at?: string | null }
+        Relationships: []
+      }
+      studio_reports: {
+        Row: { id: string; reporter: string; target_type: string; target_id: string; reason: string; details: string; status: string; created_at: string }
+        Insert: { id?: string; reporter: string; target_type: string; target_id: string; reason: string; details?: string; status?: string; created_at?: string }
+        Update: { id?: string; reporter?: string; target_type?: string; target_id?: string; reason?: string; details?: string; status?: string; created_at?: string }
+        Relationships: []
+      }
       partner_training: {
         Row: { user_id: string; level: string; lessons_done: string[]; practice_done: string[]; quiz_set: string[] | null; quiz_started_at: string | null; quiz_attempts: number; quiz_best: number | null; passed_at: string | null; approved_at: string | null; created_at: string; updated_at: string }
         Insert: { user_id: string; level: string; lessons_done?: string[]; practice_done?: string[]; quiz_set?: string[] | null; quiz_started_at?: string | null; quiz_attempts?: number; quiz_best?: number | null; passed_at?: string | null; approved_at?: string | null; created_at?: string; updated_at?: string }
@@ -2194,6 +2242,7 @@ export type Database = {
           is_parent: boolean
           is_teacher: boolean
           is_partner: boolean
+          studio_role: string | null
           also_parent: boolean
           quiet_end: number | null
           quiet_start: number | null
@@ -2216,6 +2265,7 @@ export type Database = {
           is_parent?: boolean
           is_teacher?: boolean
           is_partner?: boolean
+          studio_role?: string | null
           also_parent?: boolean
           quiet_end?: number | null
           quiet_start?: number | null
@@ -2238,6 +2288,7 @@ export type Database = {
           is_parent?: boolean
           is_teacher?: boolean
           is_partner?: boolean
+          studio_role?: string | null
           also_parent?: boolean
           quiet_end?: number | null
           quiet_start?: number | null
@@ -2814,6 +2865,43 @@ export type Database = {
         Returns: { id: string; brand: string; invite_status: string; invited_at: string; status: string; mine: boolean; org_type: string; city: string; province: string | null; contact_ways: string[]; question: string | null; organisation: string | null; contact_name: string | null; contact_role: string | null; email: string | null; phone: string | null; lead_id: string | null; answer_before: string; contact_before: string | null; contacted_at: string | null; expected_value: number | null; from_lead: boolean }[]
       }
       accept_assignment: { Args: { _id: string }; Returns: string }
+      become_studio: { Args: { _role: string; _name: string; _birthdate?: string | null }; Returns: string }
+      studio_ok: { Args: { _user: string; _role: string }; Returns: boolean }
+      studio_open_listings: {
+        Args: never
+        Returns: { id: string; category: string; title: string; description: string; tasks: string; for_whom: string; where_mode: string; city: string; province: string | null; starts_on: string | null; ends_on: string | null; spots: number; pay_type: string; pay_amount: number | null; pay_note: string; skills: string[]; youth_goals: string[]; youth_link: string; created_at: string; min_age: number; max_age: number; org_name: string; org_kind: string; org_city: string; org_website: string | null; my_status: string | null; invited: boolean; invite_id: string | null; invite_message: string | null; pay_hours: number | null; pay_when: string; cancel_terms: string }[]
+      }
+      studio_apply: {
+        Args: { _listing: string; _motivation: string; _examples: string[]; _share_ok: boolean; _pay_response?: string; _proposed?: number | null; _question?: string | null }
+        Returns: string
+      }
+      studio_reply: { Args: { _application: string; _reply: string }; Returns: undefined }
+      studio_agree: {
+        Args: { _match: string; _amount: number | null; _pay_type: string; _pay_when: string; _work_terms: string; _cancel_terms: string }
+        Returns: string
+      }
+      studio_min_hourly: { Args: { _age: number }; Returns: number }
+      my_studio_applications: {
+        Args: never
+        Returns: { id: string; status: string; created_at: string; listing_id: string; listing_title: string; listing_status: string; category: string; org_name: string; pay_response: string; proposed_amount: number | null; question: string | null; org_reply: string | null }[]
+      }
+      studio_withdraw: { Args: { _application: string }; Returns: undefined }
+      studio_decline_invite: { Args: { _invite: string }; Returns: undefined }
+      studio_talent_cards: { Args: never; Returns: { user_id: string; display_name: string; age: number; city: string; province: string | null; travel: string; categories: string[]; skills: string[]; about: string; experience: string; availability: string; rate_wish: string; portfolio: string[] }[] }
+      studio_invite: { Args: { _listing: string; _talent: string; _message: string }; Returns: undefined }
+      studio_applicants: {
+        Args: { _listing: string }
+        Returns: { id: string; status: string; motivation: string; examples: string[]; created_at: string; talent_id: string; display_name: string; age: number; city: string; province: string | null; travel: string; categories: string[]; skills: string[]; about: string; experience: string; availability: string; rate_wish: string; portfolio: string[] ; pay_response: string; proposed_amount: number | null; question: string | null; org_reply: string | null }[]
+      }
+      studio_decide: { Args: { _application: string; _choose: boolean; _note: string }; Returns: undefined }
+      my_studio_matches: {
+        Args: never
+        Returns: { id: string; status: string; listing_id: string; listing_title: string; category: string; created_at: string; other_name: string; other_email: string | null; other_phone: string | null; agreed_amount: number | null; admin_note: string | null; pay_type: string | null; pay_when: string | null; work_terms: string; cancel_terms: string; i_agreed: boolean; other_agreed: boolean; talent_age: number }[]
+      }
+      studio_report: { Args: { _type: string; _target: string; _reason: string; _details: string }; Returns: undefined }
+      studio_admin_review: { Args: { _kind: string; _id: string; _decision: string; _note: string | null }; Returns: string }
+      studio_admin_match: { Args: { _id: string; _status: string; _amount: number | null; _note: string | null }; Returns: undefined }
+      studio_admin_emails: { Args: never; Returns: { user_id: string; email: string }[] }
       is_basis_trained: { Args: { _user: string }; Returns: boolean }
       is_certified: { Args: { _user: string }; Returns: boolean }
       complete_training_lesson: { Args: { _level: string; _lesson: string }; Returns: string[] }

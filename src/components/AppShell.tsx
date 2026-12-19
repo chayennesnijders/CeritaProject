@@ -15,10 +15,11 @@ import { CareHelpDialog } from "@/components/CareHelpDialog";
 import { toast } from "sonner";
 import { listenForeground } from "@/lib/push-client";
 import { TeacherLevelDialog } from "@/components/TeacherLevels";
-import { Home, Users, Compass, MessageCircle, User, CalendarHeart, Wind, BookOpen, Briefcase } from "lucide-react";
+import { Home, Users, Compass, MessageCircle, User, CalendarHeart, Wind, BookOpen, Briefcase, Sparkles } from "lucide-react";
 import { parentMayOpen } from "@/lib/parent";
 import { teacherMayOpen } from "@/lib/teacher";
 import { partnerMayOpen } from "@/lib/partner";
+import { studioMayOpen } from "@/lib/studio";
 import { useMe, ageGroupFor } from "@/lib/auth";
 import { useUnreadCounts, badgeLabel } from "@/lib/unread";
 import { useAdminNews } from "@/lib/use-admin-news";
@@ -45,6 +46,12 @@ const parentTabs = [
 /** Klantenzoekers only have their portal and their profile. */
 const partnerTabs = [
   { to: "/klantenzoeken", label: "Portaal", icon: Briefcase },
+  { to: "/profiel", label: "Profiel", icon: User },
+] as const;
+
+/** CeritaStudio accounts (organisations and young people 18+) only have their studio portal. */
+const studioTabs = [
+  { to: "/studio", label: "CeritaStudio", icon: Sparkles },
   { to: "/profiel", label: "Profiel", icon: User },
 ] as const;
 
@@ -98,14 +105,16 @@ export function AppShell() {
   const band = me?.profile?.birthdate ? ageGroupFor(new Date(me.profile.birthdate)) : null;
   // 28+ has no community; coaches of any age keep Berichten for their chats with members.
   // Klantenzoekers (profiles.is_partner) only see their own portal, never the young people's app.
-  const isPartner = !!me?.profile?.is_partner;
+  // CeritaStudio accounts (profiles.studio_role) work like klantenzoekers: their own portal only.
+  const isStudio = !!me?.profile?.studio_role;
+  const isPartner = !!me?.profile?.is_partner || isStudio;
   const isTeacher = useActsAsTeacher() && !isPartner;
   const teacherView = useTeacherView();
   const isParent = useActsAsParent() && !isTeacher && !isPartner;
   // Teachers, parents and klantenzoekers share the quiet header: no inbox, shop or welcome tour.
   const isGrownUp = isParent || isTeacher || isPartner;
   const parentView = useParentView();
-  const visibleTabs = isPartner ? partnerTabs : isTeacher ? teacherTabs : isParent ? parentTabs : tabs.filter((t) => {
+  const visibleTabs = isStudio ? studioTabs : isPartner ? partnerTabs : isTeacher ? teacherTabs : isParent ? parentTabs : tabs.filter((t) => {
     if (band !== "no_community") return true;
     if (t.to === "/community") return false;
     if (t.to === "/berichten") return !!me?.isCoach;
@@ -176,7 +185,7 @@ export function AppShell() {
         className={`flex-1 px-5 ${playing ? "pb-[calc(18rem+env(safe-area-inset-bottom,0px))]" : "pb-[calc(9rem+env(safe-area-inset-bottom,0px))]"}`}
       >
         <div key={page} className="animate-in fade-in duration-300 motion-reduce:animate-none">
-          {(isPartner && !partnerMayOpen(page)) || (isTeacher && !teacherMayOpen(page)) || (isParent && !parentMayOpen(page)) ? (
+          {(isStudio && !studioMayOpen(page)) || (isPartner && !isStudio && !partnerMayOpen(page)) || (isTeacher && !teacherMayOpen(page)) || (isParent && !parentMayOpen(page)) ? (
             <ForYoungPeople />
           ) : (
             <Outlet />

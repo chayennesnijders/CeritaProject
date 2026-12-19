@@ -131,7 +131,7 @@ describe("klantenzoekers", () => {
       /e-mailadres of telefoonnummer/,
     );
     expect(leadProblem({ ...lead, contact_email: "geen-mail" })).toMatch(/klopt niet/);
-    expect(brandName("project")).toBe("CeritaStudio");
+    expect(brandName("project")).toBe("CeritaStudio Lessen");
     expect(dealLabel("jaar")).toBe("Licentie per jaar");
     expect(dealLabel(null)).toBeNull();
   });
