@@ -198,3 +198,8 @@
 .page-next { animation: page-turn-next .45s ease-out; transform-origin: left center }
 .page-prev { animation: page-turn-prev .45s ease-out; transform-origin: right center }
 @media (prefers-reduced-motion: reduce) { .page-next, .page-prev { animation: none } }
+
+/* iPhone Safari gives date fields a fixed minimum width, so they stick out of their box. Keep every
+   date field inside its box, with the date on the left like the other fields. */
+input[type="date"] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; display: block }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0 }
