@@ -20,6 +20,7 @@ import { Route as HuisregelsRouteImport } from './routes/huisregels'
 import { Route as HulpRouteImport } from './routes/hulp'
 import { Route as IntakeRouteImport } from './routes/intake'
 import { Route as KlantenzoekerRouteImport } from './routes/klantenzoeker'
+import { Route as CeritastudioRouteImport } from './routes/ceritastudio'
 import { Route as LessenRouteImport } from './routes/lessen'
 import { Route as OrganisatiesRouteImport } from './routes/organisaties'
 import { Route as OudersRouteImport } from './routes/ouders'
@@ -48,6 +49,7 @@ import { Route as AuthenticatedDiertjeRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedHallOfFameRouteImport } from './routes/_authenticated/hall-of-fame'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedKlantenzoekenRouteImport } from './routes/_authenticated/klantenzoeken'
+import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AuthenticatedMeldingenRouteImport } from './routes/_authenticated/meldingen'
 import { Route as AuthenticatedMijnLessenRouteImport } from './routes/_authenticated/mijn-lessen'
 import { Route as AuthenticatedMuziekRouteImport } from './routes/_authenticated/muziek'
@@ -134,6 +136,11 @@ const IntakeRoute = IntakeRouteImport.update({
 const KlantenzoekerRoute = KlantenzoekerRouteImport.update({
   id: '/klantenzoeker',
   path: '/klantenzoeker',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CeritastudioRoute = CeritastudioRouteImport.update({
+  id: '/ceritastudio',
+  path: '/ceritastudio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LessenRoute = LessenRouteImport.update({
@@ -279,6 +286,12 @@ const AuthenticatedKlantenzoekenRoute =
   AuthenticatedKlantenzoekenRouteImport.update({
     id: '/klantenzoeken',
     path: '/klantenzoeken',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStudioRoute =
+  AuthenticatedStudioRouteImport.update({
+    id: '/studio',
+    path: '/studio',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedMeldingenRoute = AuthenticatedMeldingenRouteImport.update({
@@ -473,6 +486,7 @@ export interface FileRoutesByFullPath {
   '/hulp': typeof HulpRoute
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
+  '/ceritastudio': typeof CeritastudioRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
@@ -501,6 +515,7 @@ export interface FileRoutesByFullPath {
   '/hall-of-fame': typeof AuthenticatedHallOfFameRoute
   '/home': typeof AuthenticatedHomeRoute
   '/klantenzoeken': typeof AuthenticatedKlantenzoekenRoute
+  '/studio': typeof AuthenticatedStudioRoute
   '/meldingen': typeof AuthenticatedMeldingenRoute
   '/mijn-lessen': typeof AuthenticatedMijnLessenRoute
   '/muziek': typeof AuthenticatedMuziekRoute
@@ -546,6 +561,7 @@ export interface FileRoutesByTo {
   '/hulp': typeof HulpRoute
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
+  '/ceritastudio': typeof CeritastudioRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
@@ -574,6 +590,7 @@ export interface FileRoutesByTo {
   '/hall-of-fame': typeof AuthenticatedHallOfFameRoute
   '/home': typeof AuthenticatedHomeRoute
   '/klantenzoeken': typeof AuthenticatedKlantenzoekenRoute
+  '/studio': typeof AuthenticatedStudioRoute
   '/meldingen': typeof AuthenticatedMeldingenRoute
   '/mijn-lessen': typeof AuthenticatedMijnLessenRoute
   '/muziek': typeof AuthenticatedMuziekRoute
@@ -621,6 +638,7 @@ export interface FileRoutesById {
   '/hulp': typeof HulpRoute
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
+  '/ceritastudio': typeof CeritastudioRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
@@ -649,6 +667,7 @@ export interface FileRoutesById {
   '/_authenticated/hall-of-fame': typeof AuthenticatedHallOfFameRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/klantenzoeken': typeof AuthenticatedKlantenzoekenRoute
+  '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/_authenticated/meldingen': typeof AuthenticatedMeldingenRoute
   '/_authenticated/mijn-lessen': typeof AuthenticatedMijnLessenRoute
   '/_authenticated/muziek': typeof AuthenticatedMuziekRoute
@@ -696,6 +715,7 @@ export interface FileRouteTypes {
     | '/hulp'
     | '/intake'
     | '/klantenzoeker'
+    | '/ceritastudio'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
@@ -724,6 +744,7 @@ export interface FileRouteTypes {
     | '/hall-of-fame'
     | '/home'
     | '/klantenzoeken'
+    | '/studio'
     | '/meldingen'
     | '/mijn-lessen'
     | '/muziek'
@@ -769,6 +790,7 @@ export interface FileRouteTypes {
     | '/hulp'
     | '/intake'
     | '/klantenzoeker'
+    | '/ceritastudio'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
@@ -797,6 +819,7 @@ export interface FileRouteTypes {
     | '/hall-of-fame'
     | '/home'
     | '/klantenzoeken'
+    | '/studio'
     | '/meldingen'
     | '/mijn-lessen'
     | '/muziek'
@@ -843,6 +866,7 @@ export interface FileRouteTypes {
     | '/hulp'
     | '/intake'
     | '/klantenzoeker'
+    | '/ceritastudio'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
@@ -871,6 +895,7 @@ export interface FileRouteTypes {
     | '/_authenticated/hall-of-fame'
     | '/_authenticated/home'
     | '/_authenticated/klantenzoeken'
+    | '/_authenticated/studio'
     | '/_authenticated/meldingen'
     | '/_authenticated/mijn-lessen'
     | '/_authenticated/muziek'
@@ -918,6 +943,7 @@ export interface RootRouteChildren {
   HulpRoute: typeof HulpRoute
   IntakeRoute: typeof IntakeRoute
   KlantenzoekerRoute: typeof KlantenzoekerRoute
+  CeritastudioRoute: typeof CeritastudioRoute
   LessenRoute: typeof LessenRoute
   OrganisatiesRoute: typeof OrganisatiesRoute
   OudersRoute: typeof OudersRoute
@@ -1016,6 +1042,13 @@ declare module '@tanstack/react-router' {
       path: '/klantenzoeker'
       fullPath: '/klantenzoeker'
       preLoaderRoute: typeof KlantenzoekerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ceritastudio': {
+      id: '/ceritastudio'
+      path: '/ceritastudio'
+      fullPath: '/ceritastudio'
+      preLoaderRoute: typeof CeritastudioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lessen': {
@@ -1212,6 +1245,13 @@ declare module '@tanstack/react-router' {
       path: '/klantenzoeken'
       fullPath: '/klantenzoeken'
       preLoaderRoute: typeof AuthenticatedKlantenzoekenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/studio': {
+      id: '/_authenticated/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof AuthenticatedStudioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/meldingen': {
@@ -1464,6 +1504,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHallOfFameRoute: typeof AuthenticatedHallOfFameRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedKlantenzoekenRoute: typeof AuthenticatedKlantenzoekenRoute
+  AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
   AuthenticatedMeldingenRoute: typeof AuthenticatedMeldingenRoute
   AuthenticatedMijnLessenRoute: typeof AuthenticatedMijnLessenRoute
   AuthenticatedMuziekRoute: typeof AuthenticatedMuziekRoute
@@ -1509,6 +1550,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHallOfFameRoute: AuthenticatedHallOfFameRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedKlantenzoekenRoute: AuthenticatedKlantenzoekenRoute,
+  AuthenticatedStudioRoute: AuthenticatedStudioRoute,
   AuthenticatedMeldingenRoute: AuthenticatedMeldingenRoute,
   AuthenticatedMijnLessenRoute: AuthenticatedMijnLessenRoute,
   AuthenticatedMuziekRoute: AuthenticatedMuziekRoute,
@@ -1553,6 +1595,7 @@ const rootRouteChildren: RootRouteChildren = {
   HulpRoute: HulpRoute,
   IntakeRoute: IntakeRoute,
   KlantenzoekerRoute: KlantenzoekerRoute,
+  CeritastudioRoute: CeritastudioRoute,
   LessenRoute: LessenRoute,
   OrganisatiesRoute: OrganisatiesRoute,
   OudersRoute: OudersRoute,

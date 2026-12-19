@@ -8,7 +8,7 @@ import { normalizeRefCode, packagesFor, salesFaq, type Market } from "@/lib/part
 
 /** The name and promise the lesson packages are sold under. The CeritaProject app is an optional extra. */
 export const SALES_BRAND = {
-  name: "CeritaStudio",
+  name: "CeritaStudio Lessen",
   tagline: "Lessen die aansluiten bij de leefwereld van jongeren.",
   intro:
     "Actueel, interactief lesmateriaal voor professionals die jongeren begeleiden in hun persoonlijke, sociale en maatschappelijke ontwikkeling.",

@@ -35,7 +35,8 @@ export function storeLinks(p: { platform: "ios" | "android" | "other"; native: b
 export const SITE_NAV = [
   { to: "/voor-jongeren", emoji: "🙋", label: "Jongeren" },
   { to: "/voor-ouders", emoji: "👨‍👩‍👧", label: "Ouders" },
-  { to: "/voor-organisaties", emoji: "📚", label: "CeritaStudio lessen" },
+  { to: "/ceritastudio", emoji: "✨", label: "CeritaStudio" },
+  { to: "/voor-organisaties", emoji: "📚", label: "CeritaStudio Lessen" },
   { to: "/klantenzoeker", emoji: "💼", label: "Werken vanuit huis" },
   { to: "/over-ons", emoji: "💛", label: "Over ons" },
 ] as const;
@@ -51,8 +52,9 @@ export const ABOUT_STORY = [
 ];
 
 /** Login links that open the right sign-up option straight away. */
-export const loginFor = (rol: "jongere" | "ouder" | "leraar" | "klantenzoeker", code?: string) => {
+export const loginFor = (rol: "jongere" | "ouder" | "leraar" | "klantenzoeker" | "studio", code?: string, kant?: "org" | "talent") => {
   const q = new URLSearchParams({ rol });
   if (code) q.set("code", code);
+  if (kant) q.set("kant", kant);
   return `${APP_URL}/auth?${q}`;
 };

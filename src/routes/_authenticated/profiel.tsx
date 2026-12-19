@@ -100,7 +100,8 @@ function ProfilePage() {
   const asParent = useActsAsParent();
   // Teachers only keep their name, photo and settings: no youth shortcuts, badges or birthdate.
   // Klantenzoekers keep the same short profile as teachers.
-  const isPartner = !!p?.is_partner;
+  const isStudio = !!p?.studio_role;
+  const isPartner = !!p?.is_partner || isStudio;
   const isTeacher = useActsAsTeacher() && !isPartner;
   const shortProfile = isTeacher || isPartner;
   const grownUp = shortProfile || asParent;
@@ -224,7 +225,7 @@ function ProfilePage() {
           <h1 className="truncate text-2xl">{p.display_name}</h1>
           {p.username && <p className="text-sm text-muted-foreground">@{p.username}</p>}
           <p className="text-xs text-muted-foreground">
-            {isPartner ? "Klantenzoeker" : isTeacher ? "Leraar" : asParent ? "Ouder of verzorger" : p.birthdate ? `Omgeving ${bandLabel(p.age_group)}` : "Leeftijd nog niet ingevuld"}
+            {isStudio ? (p.studio_role === "org" ? "CeritaStudio · organisatie" : "CeritaStudio · jongere") : isPartner ? "Klantenzoeker" : isTeacher ? "Leraar" : asParent ? "Ouder of verzorger" : p.birthdate ? `Omgeving ${bandLabel(p.age_group)}` : "Leeftijd nog niet ingevuld"}
             {me?.isAdmin ? " · Beheerder" : me?.isModerator ? " · Moderator" : ""}
           </p>
         </div>

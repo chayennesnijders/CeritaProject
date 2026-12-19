@@ -48,8 +48,8 @@ function PartnerPage() {
               <p className="mt-1 text-sm">{BRANDS[b].what}</p>
               <p className="mt-2 text-sm text-muted-foreground">Voor: {BRANDS[b].who}.</p>
               <p className="mt-3 rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
-                💶 10% als jij de school aanbrengt en wij verkopen. 20% als jij zelf verkoopt. Je
-                verdient zodra de school heeft betaald.
+                💶 10% als jij de school vindt (leadpartner). Nog eens 10% als jij hem ook verkoopt
+                (salespartner, na de salestraining). Je verdient zodra de school heeft betaald.
               </p>
             </div>
           ))}

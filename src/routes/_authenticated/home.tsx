@@ -73,6 +73,8 @@ function HomePage() {
 
   // Klantenzoekers have their portal as their home.
   if (p?.is_partner) return <Navigate to="/klantenzoeken" replace />;
+  // CeritaStudio accounts have their studio portal as their home.
+  if (p?.studio_role) return <Navigate to="/studio" replace />;
   // Teachers only see their school's lessons.
   if (asTeacher && uid) return <TeacherHome uid={uid} name={p?.display_name ?? ""} />;
   // Parents and carers have their own home (no groups, chats or young people's content).
