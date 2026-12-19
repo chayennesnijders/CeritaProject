@@ -65,7 +65,7 @@ describe("the sales campaign", () => {
   it("has seven playbook steps", () => {
     expect(PLAYBOOK).toHaveLength(7);
   });
-  it("counts the campaign numbers from leads, partners and trial sign-ups", () => {
+  it("counts the campaign numbers from partners, assignments and leads", () => {
     const n = campaignNumbers({
       partners: [{ active: true }, { active: false }],
       leads: [
@@ -74,8 +74,9 @@ describe("the sales campaign", () => {
         { status: "licentie", brand: "project" },
         { status: "licentie", brand: "studio" },
       ],
-      trials: 4,
+      assignments: [{ status: "open" }, { status: "toegewezen" }, { status: "gesloten" }],
+      accepted: 2,
     });
-    expect(n).toEqual({ partners: 1, benaderd: 3, proeflessen: 4, demo: 2, klanten: 1 });
+    expect(n).toEqual({ partners: 1, opdrachten: 3, aangenomen: 2, demo: 2, klanten: 1 });
   });
 });

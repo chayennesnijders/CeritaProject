@@ -72,7 +72,11 @@ export function PartnersAdmin() {
         supabase.from("partner_settings").select("*").maybeSingle(),
       ]);
       // Trial sign-ups for the campaign numbers (update-89); 0 while that update is not in yet.
-      const t = await supabase.from("trial_signups").select("id", { count: "exact", head: true });
+      // Assignments for the campaign numbers (update-90); empty while that update is not in yet.
+      const [asg, acc] = await Promise.all([
+        supabase.from("assignments").select("status"),
+        supabase.from("assignment_invites").select("assignment_id", { count: "exact", head: true }).eq("status", "geaccepteerd"),
+      ]);
       if (a.error) throw a.error;
       if (pay.error) throw pay.error;
       return {
@@ -81,7 +85,8 @@ export function PartnersAdmin() {
         leads: l.data ?? [],
         payouts: pay.data ?? [],
         settings: s.data,
-        trials: t.count ?? 0,
+        assignments: asg.data ?? [],
+        accepted: acc.count ?? 0,
       };
     },
   });
@@ -105,7 +110,12 @@ export function PartnersAdmin() {
     <section className="space-y-3">
       <h2 className="text-lg">💼 Klantenzoekers</h2>
       <Campaign
-        numbers={campaignNumbers({ partners: data.partners, leads: data.leads, trials: data.trials })}
+        numbers={campaignNumbers({
+          partners: data.partners,
+          leads: data.leads,
+          assignments: data.assignments,
+          accepted: data.accepted,
+        })}
       />
       <p className="text-xs text-muted-foreground">
         Mensen die vanuit huis scholen en organisaties zoeken voor de lespakketten van CeritaStudio, op commissiebasis.
