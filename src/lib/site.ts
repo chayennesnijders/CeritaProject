@@ -48,7 +48,6 @@ export const STUDIO_NAV = [
   { to: "/ceritastudio", emoji: "✨", label: "Het platform" },
   { to: "/voor-organisaties", emoji: "📚", label: "CeritaStudio Lessen" },
   { to: "/klantenzoeker", emoji: "💼", label: "Werken vanuit huis" },
-  { to: "/over-ons", emoji: "💛", label: "Over ons" },
 ] as const;
 
 /** The website's menu: one path for every visitor. */
