@@ -101,3 +101,14 @@ describe("mailsFor", () => {
     expect(mailsFor(base("iets_anders"), "https://x.supabase.co", "https://app.test")).toEqual([]);
   });
 });
+
+describe("CeritaStudio address", () => {
+  it("keeps the confirmation on ceritastudio.nl for people who signed up there", async () => {
+    const { confirmBase } = await import("./auth-email.server");
+    expect(confirmBase("https://app.ceritaproject.nl", "https://ceritastudio.nl/home")).toBe("https://ceritastudio.nl");
+    expect(confirmBase("https://app.ceritaproject.nl", "https://www.ceritastudio.nl/home")).toBe("https://ceritastudio.nl");
+    expect(confirmBase("https://app.ceritaproject.nl", "https://app.ceritaproject.nl/home")).toBe("https://app.ceritaproject.nl");
+    expect(confirmBase("https://app.ceritaproject.nl", "https://evil.example/ceritastudio.nl")).toBe("https://app.ceritaproject.nl");
+    expect(confirmBase("https://app.ceritaproject.nl", undefined)).toBe("https://app.ceritaproject.nl");
+  });
+});

@@ -2,14 +2,16 @@ import { Link } from "@tanstack/react-router";
 import { HELP_LINES, ORG } from "@/lib/legal";
 import { useEffect, useState } from "react";
 import { isNativeApp, platformOf } from "@/lib/install";
-import { APP_LIVE, APP_URL, SITE_NAV, storeLinks } from "@/lib/site";
+import { APP_LIVE, APP_URL, SITE_NAV, STUDIO_NAV, storeLinks } from "@/lib/site";
 
 /**
  * The public website (ceritaproject.nl): one calm layout for everyone, readable without an account.
  * Accessible on purpose: a skip link, real headings and landmarks, big tap targets, a menu that works
  * without JavaScript, and colours with enough contrast.
  */
-export function SiteLayout({ children }: { children: React.ReactNode }) {
+export function SiteLayout({ children, brand = "project" }: { children: React.ReactNode; brand?: "project" | "studio" }) {
+  const studio = brand === "studio";
+  const nav: readonly { to: string; emoji: string; label: string }[] = studio ? STUDIO_NAV : SITE_NAV;
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a
@@ -21,15 +23,21 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           <Link
-            to="/"
+            to={studio ? "/ceritastudio" : "/"}
             className="flex items-center gap-2 font-display text-lg font-bold"
-            aria-label="CeritaProject, naar de startpagina"
+            aria-label={studio ? "CeritaStudio, naar de startpagina" : "CeritaProject, naar de startpagina"}
           >
-            <img src="/cerita-logo.webp" alt="" className="size-9 rounded-xl" />
-            <span>CeritaProject</span>
+            {studio ? (
+              <span aria-hidden className="grid size-9 place-items-center rounded-xl bg-primary text-lg text-primary-foreground">
+                ✨
+              </span>
+            ) : (
+              <img src="/cerita-logo.webp" alt="" className="size-9 rounded-xl" />
+            )}
+            <span>{studio ? "CeritaStudio" : "CeritaProject"}</span>
           </Link>
           <nav aria-label="Hoofdmenu" className="ml-auto hidden items-center gap-1 md:flex">
-            {SITE_NAV.map((n) => (
+            {nav.map((n) => (
               <Link
                 key={n.to}
                 to={n.to}
@@ -42,7 +50,14 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
           </nav>
           {/* No login button while the app is not open yet (APP_LIVE); teachers, klantenzoekers and the
               team still reach app.ceritaproject.nl/auth through their own links. */}
-          {APP_LIVE && (
+          {studio ? (
+            <a
+              href="/auth?rol=studio"
+              className="ml-auto rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground md:ml-2"
+            >
+              Inloggen
+            </a>
+          ) : APP_LIVE && (
             <a
               href={`${APP_URL}/auth`}
               className="ml-auto rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground md:ml-2"
@@ -51,7 +66,7 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
             </a>
           )}
           {/* <details> opens and closes without JavaScript, and screen readers announce it as a toggle. */}
-          <details className={`relative md:hidden ${APP_LIVE ? "" : "ml-auto"}`}>
+          <details className={`relative md:hidden ${APP_LIVE || studio ? "" : "ml-auto"}`}>
             <summary className="grid size-11 cursor-pointer list-none place-items-center rounded-full border border-input [&::-webkit-details-marker]:hidden">
               <span aria-hidden>☰</span>
               <span className="sr-only">Menu</span>
@@ -60,7 +75,7 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
               aria-label="Menu"
               className="absolute right-0 top-12 w-64 space-y-1 rounded-2xl border border-border bg-card p-2 shadow-soft"
             >
-              {SITE_NAV.map((n) => (
+              {nav.map((n) => (
                 <Link
                   key={n.to}
                   to={n.to}
@@ -79,9 +94,11 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
       <footer className="border-t border-border bg-muted/40">
         <div className="mx-auto grid max-w-5xl gap-6 px-4 py-10 text-sm sm:grid-cols-3">
           <div>
-            <p className="font-display font-bold">CeritaProject</p>
+            <p className="font-display font-bold">{studio ? "CeritaStudio" : "CeritaProject"}</p>
             <p className="mt-2 text-muted-foreground">
-              Een veilige plek voor jongeren van 13 tot 27 jaar. Gratis en zonder advertenties.
+              {studio
+                ? "Waar jongeren en kansen samenkomen. Een onderdeel van CeritaProject."
+                : "Een veilige plek voor jongeren van 13 tot 27 jaar. Gratis en zonder advertenties."}
             </p>
             {ORG.kvk && <p className="mt-2 text-muted-foreground">KvK {ORG.kvk}</p>}
           </div>

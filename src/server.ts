@@ -44,8 +44,18 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+/** ceritastudio.nl opens on the CeritaStudio platform page instead of the CeritaProject homepage. */
+function studioHome(request: Request): Response | null {
+  const url = new URL(request.url);
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host).toLowerCase();
+  if (!/^(www\.)?ceritastudio\.nl(:\d+)?$/.test(host) || url.pathname !== "/") return null;
+  return Response.redirect(new URL(`/ceritastudio${url.search}`, `https://${host.replace(/:\d+$/, "")}`).toString(), 302);
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const home = studioHome(request);
+    if (home) return home;
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
