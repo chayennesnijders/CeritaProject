@@ -355,7 +355,7 @@ function AmbassadorPage() {
             <h2 className="text-lg">🤝 Ken jij nog een ambassadeur?</h2>
             <p className="text-sm text-muted-foreground">
               Iemand van 18 tot 27 die ook mee wil doen? Laat diegene een account maken via jouw link of je code{" "}
-              <b className="font-mono text-foreground">{stats.code}</b> doorgeven aan ons. Doet diegene mee, dan krijg je 3 punten,
+              <b className="font-mono text-foreground">{stats.code}</b> doorgeven aan ons. Doet diegene mee, dan krijg je 3 punten
               en 2 extra zodra diegene de eerste aanmelding binnen heeft.
             </p>
           </section>

@@ -84,7 +84,7 @@ function StudioPage() {
 
       <SiteSection
         title="Eerlijk betalen 💶"
-        intro="CeritaStudio legt geen vaste prijzen op. De opdrachtgever kiest hoe er betaald wordt, en de jongere mag zelf een bedrag voorstellen."
+        intro="CeritaStudio legt geen vaste prijzen op. De opdrachtgever kiest hoe er betaald wordt en de jongere mag zelf een bedrag voorstellen."
       >
         <div className="grid gap-3 sm:grid-cols-4">
           {PAY_TYPES.filter((p) => p.id !== "combinatie").map((p) => (

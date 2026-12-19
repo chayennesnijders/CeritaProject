@@ -79,7 +79,7 @@ function MediaPage() {
         </section>
       )}
       <p className="rounded-2xl bg-secondary p-4 text-xs text-secondary-foreground">
-        💛 Raakt het je? Praat erover met iemand die je vertrouwt, stuur de beheerders een bericht,
+        💛 Raakt het je? Praat erover met iemand die je vertrouwt, stuur de beheerders een bericht
         of bel gratis de Kindertelefoon (0800-0432) of 113 (0800-0113).
       </p>
     </div>

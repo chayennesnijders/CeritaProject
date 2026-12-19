@@ -80,10 +80,10 @@ export const PRACTICE_CONVERSATION: {
       {
         text: "Logisch! Probeer eerst gratis een van de drie proeflessen. Zal ik de link sturen?",
         good: true,
-        feedback: "Mooi: geen druk, en ze kunnen het zelf ervaren.",
+        feedback: "Mooi: geen druk en ze kunnen het zelf ervaren.",
       },
       {
-        text: "Dan bel ik u morgen weer, en overmorgen ook.",
+        text: "Dan bel ik u morgen weer en overmorgen ook.",
         good: false,
         feedback: "Geen druk zetten. Wijs liever op de gratis proeflessen.",
       },

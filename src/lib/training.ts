@@ -46,7 +46,7 @@ const BASIS_LESSONS: Lesson[] = [
     emoji: "📚",
     title: "Wat is CeritaStudio?",
     minutes: 10,
-    intro: "Wat bieden we aan, en voor wie is het bedoeld?",
+    intro: "Wat bieden we aan en voor wie is het bedoeld?",
     sections: [
       {
         title: "Wat verkopen we?",
@@ -80,7 +80,7 @@ const BASIS_LESSONS: Lesson[] = [
     emoji: "🧭",
     title: "Zo werkt het partnersysteem",
     minutes: 10,
-    intro: "Wat je in je portaal doet, en de regels die voor iedereen gelden.",
+    intro: "Wat je in je portaal doet en de regels die voor iedereen gelden.",
     sections: [
       {
         title: "Je portaal",
@@ -113,7 +113,7 @@ const BASIS_LESSONS: Lesson[] = [
         points: [
           "Eén klant hoort bij één klantenzoeker. Wie het eerst doorgeeft, krijgt hem.",
           "Je geeft alleen iemand door die weet dat CeritaStudio contact opneemt.",
-          "Je deelt nooit gegevens van anderen, en je stuurt de lesbestanden niet door.",
+          "Je deelt nooit gegevens van anderen en je stuurt de lesbestanden niet door.",
         ],
       },
     ],
@@ -192,7 +192,7 @@ const GROOT_LESSONS: Lesson[] = [
     emoji: "💬",
     title: "Een goed verkoopgesprek voeren",
     minutes: 20,
-    intro: "Vragen stellen, ontdekken wat een organisatie nodig heeft, en CeritaStudio uitleggen.",
+    intro: "Vragen stellen, ontdekken wat een organisatie nodig heeft en CeritaStudio uitleggen.",
     sections: [
       {
         title: "Begin met vragen",
@@ -207,7 +207,7 @@ const GROOT_LESSONS: Lesson[] = [
         points: [
           "Koppel wat je hoorde aan wat CeritaStudio doet: 'Jullie mentoren hebben weinig tijd, de lessen staan kant-en-klaar.'",
           "Laat de lessen zien met de demo in je portaal.",
-          "Bij een grote organisatie: vraag wie er nog meer meebeslist, en nodig die uit voor het gesprek.",
+          "Bij een grote organisatie: vraag wie er nog meer meebeslist en nodig die uit voor het gesprek.",
         ],
       },
       {
@@ -234,8 +234,8 @@ const GROOT_LESSONS: Lesson[] = [
       {
         title: "Wie regelt wat?",
         points: [
-          "Jij voert het gesprek tot de organisatie ja wil zeggen, en zet de status bij in je portaal.",
-          "CeritaStudio maakt het voorstel, de prijs en het contract, en stuurt de factuur.",
+          "Jij voert het gesprek tot de organisatie ja wil zeggen en zet de status bij in je portaal.",
+          "CeritaStudio maakt het voorstel, de prijs en het contract en stuurt de factuur.",
           "Vraagt een organisatie om eigen voorwaarden of een contract op maat? CeritaStudio bespreekt dat met hen.",
         ],
       },

@@ -437,7 +437,7 @@ function LeadCard({
   async function save() {
     const value = revenue.trim() === "" ? null : (parseAmount(revenue) ?? NaN);
     if (value !== null && Number.isNaN(value)) {
-      toast.error("Vul bij omzet een geldig bedrag in, of laat het leeg.");
+      toast.error("Vul bij omzet een geldig bedrag in of laat het leeg.");
       return;
     }
     const { error } = await supabase

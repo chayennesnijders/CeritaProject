@@ -113,7 +113,7 @@ export const AUDIENCES: Audience[] = [
       {
         emoji: "📝",
         title: "Werkbladen en oefeningen",
-        text: "Om samen met een jongere te gebruiken, of mee te geven tussen de afspraken door.",
+        text: "Om samen met een jongere te gebruiken of mee te geven tussen de afspraken door.",
       },
       {
         emoji: "🔑",
@@ -238,7 +238,7 @@ export function salesMessage(audience: AudienceId, name: string, link: string) {
       "",
       "CeritaStudio biedt professionals die met jongeren werken actuele lessen en reflectiemateriaal over onderwerpen die aansluiten bij de leefwereld van jongeren.",
       "",
-      "Het materiaal bestaat uit presentaties, opdrachten en handleidingen voor begeleiders, en kan aanvullend worden ingezet binnen passende begeleiding.",
+      "Het materiaal bestaat uit presentaties, opdrachten en handleidingen voor begeleiders en kan aanvullend worden ingezet binnen passende begeleiding.",
       "",
       `Er zijn ${FREE_TRIAL_COUNT} gratis proeflessen beschikbaar.`,
       "",
@@ -249,7 +249,7 @@ export function salesMessage(audience: AudienceId, name: string, link: string) {
       "",
       "CeritaStudio ontwikkelt interactief materiaal voor begeleiders die jongeren helpen in hun persoonlijke en sociale ontwikkeling, over onderwerpen zoals zelfvertrouwen, vriendschappen, identiteit en mentale gezondheid.",
       "",
-      "Het materiaal bestaat uit presentaties, opdrachten en handleidingen, en kan één op één of in een groep worden ingezet.",
+      "Het materiaal bestaat uit presentaties, opdrachten en handleidingen en kan één op één of in een groep worden ingezet.",
       "",
       `Er zijn ${FREE_TRIAL_COUNT} gratis proeflessen om het vrijblijvend te ontdekken.`,
       "",
