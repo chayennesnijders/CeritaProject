@@ -22,9 +22,14 @@ function StudioPortal() {
       <h1 className="text-xl">{me?.isAdmin ? "CeritaStudio beheren" : "Je hebt geen CeritaStudio-account"}</h1>
       <p className="text-sm text-muted-foreground">
         {me?.isAdmin
-          ? "Organisaties, jongeren, opdrachten en matches controleer je in Beheer → CeritaStudio."
-          : "Maak een apart account aan via ceritaproject.nl/ceritastudio, als organisatie of als jongere van 18 tot en met 27."}
+          ? "Organisaties, jongeren, opdrachten en matches controleer je in het beheer van CeritaStudio."
+          : "Maak een apart account aan via ceritastudio.nl, als organisatie of als jongere van 18 tot en met 27."}
       </p>
+      {me?.isAdmin && (
+        <a href="/studio-beheer" className="inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">
+          ✨ Naar CeritaStudio-beheer
+        </a>
+      )}
     </div>
   );
 }

@@ -116,9 +116,15 @@ function StudioSignup() {
         {me?.user ? (
           <div className="space-y-3 rounded-3xl bg-card p-6 text-center shadow-soft">
             <p>Je bent al ingelogd 🙌</p>
-            <Button className="h-12 w-full rounded-full" onClick={() => nav({ to: "/studio" })}>
-              Naar mijn CeritaStudio
-            </Button>
+            {me.isAdmin ? (
+              <Button className="h-12 w-full rounded-full" onClick={() => nav({ to: "/studio-beheer" })}>
+                ✨ Naar het beheer
+              </Button>
+            ) : (
+              <Button className="h-12 w-full rounded-full" onClick={() => nav({ to: "/studio" })}>
+                Naar mijn CeritaStudio
+              </Button>
+            )}
           </div>
         ) : sent ? (
           <div className="space-y-3 rounded-3xl bg-card p-6 text-center shadow-soft">

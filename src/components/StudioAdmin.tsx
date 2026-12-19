@@ -23,16 +23,17 @@ import type { Database } from "@/integrations/supabase/types";
 import { chip, errText, field, ListingFacts } from "@/components/StudioParts";
 
 type T = Database["public"]["Tables"];
-type View = "controle" | "organisaties" | "jongeren" | "opdrachten" | "matches" | "meldingen" | "instellingen";
+export type StudioView = "controle" | "organisaties" | "jongeren" | "opdrachten" | "matches" | "meldingen" | "instellingen";
+type View = StudioView;
 
 /**
  * Beheer → CeritaStudio: the control centre of the marketplace (update-93). Check every organisation,
  * profile and opdracht against the golden rule (a clear link with young people, fair pay), confirm
  * matches and register payments, and handle reports.
  */
-export function StudioAdmin() {
-  const [view, setView] = useState<View>("controle");
-  const { data, error } = useQuery({
+/** Everything the control centre shows, shared by Beheer → CeritaStudio and the separate /studio-beheer. */
+export function useStudioAdminData() {
+  return useQuery({
     queryKey: ["studio-admin"],
     queryFn: async () => {
       const [o, t, l, m, r, s, e] = await Promise.all([
@@ -56,6 +57,16 @@ export function StudioAdmin() {
       };
     },
   });
+}
+
+/**
+ * Beheer → CeritaStudio. With `only`, one screen without the tabs and counters (used by /studio-beheer,
+ * where every part has its own screen).
+ */
+export function StudioAdmin({ only }: { only?: StudioView } = {}) {
+  const [chosen, setView] = useState<View>("controle");
+  const view = only ?? chosen;
+  const { data, error } = useStudioAdminData();
   if (error) return <p className="text-sm text-muted-foreground">Plak eerst update-93 in Supabase, dan verschijnt CeritaStudio hier.</p>;
   if (!data) return <p className="text-sm text-muted-foreground">Laden…</p>;
   const n = controlNumbers(data);
@@ -78,6 +89,8 @@ export function StudioAdmin() {
   };
   return (
     <section className="space-y-3">
+      {!only && (
+        <>
       <h2 className="text-lg">✨ CeritaStudio · controlecentrum</h2>
       <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
         {(
@@ -101,6 +114,8 @@ export function StudioAdmin() {
           </button>
         ))}
       </div>
+        </>
+      )}
       {view === "controle" && (
         <div className="space-y-2">
           {waiting.orgs.length + waiting.talents.length + waiting.listings.length === 0 && (
