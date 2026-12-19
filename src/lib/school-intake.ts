@@ -62,7 +62,7 @@ export const INTAKE_QUESTIONS: IntakeQuestion[] = [
     id: "wie",
     question: "Wie gaat ermee werken?",
     options: [
-      { id: "solo", emoji: "🧑‍⚕️", text: "Alleen ik, of met één collega (bijv. een praktijk)" },
+      { id: "solo", emoji: "🧑‍⚕️", text: "Alleen ik of met één collega (bijv. een praktijk)" },
       { id: "een", emoji: "🙋", text: "Een paar mentoren of begeleiders" },
       { id: "team", emoji: "👥", text: "Een team of afdeling" },
       { id: "alle", emoji: "🏫", text: "De hele school of organisatie" },

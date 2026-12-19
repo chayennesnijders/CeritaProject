@@ -152,19 +152,19 @@ export const REPORT_REASONS = [
 export const ORG_RULES = [
   "Elke samenwerking heeft een duidelijke en echte link met jongeren.",
   "Jongeren krijgen een eerlijke vergoeding en duidelijke afspraken. Ze zijn geen goedkope arbeidskrachten.",
-  "Je neemt pas contact op als CeritaStudio de match heeft bevestigd, en alleen over de opdracht.",
+  "Je neemt pas contact op als CeritaStudio de match heeft bevestigd en alleen over de opdracht.",
   "Je vraagt nooit om privéfoto's, privégegevens of contact buiten de afspraak.",
   "Op locatie werk je op een gewone werkplek of openbare plek, met afspraken vooraf over tijd, plaats en wie er is.",
   "Hulp bij jou thuis (als particulier)? Spreek de eerste keer af op een openbare plek of met iemand anders erbij. Je adres deel je pas na een bevestigde match.",
   "Een opdracht is pas definitief als jullie allebei akkoord zijn met het bedrag, het werk, wanneer er betaald wordt en wat er gebeurt bij afzeggen.",
-  "Gebruik van foto's en video's spreek je vooraf op papier af, en de jongere stemt ermee in.",
+  "Gebruik van foto's en video's spreek je vooraf op papier af en de jongere stemt ermee in.",
 ];
 /** The rules a young person agrees to. */
 export const TALENT_RULES = [
   "Je bent 18 tot en met 27 jaar en je gegevens kloppen.",
   "Je deelt geen privégegevens of contact buiten CeritaStudio voordat een match bevestigd is.",
   "Voelt iets niet goed? Meld het. Je hoeft nergens aan mee te doen wat niet goed voelt.",
-  "Je komt afspraken na, of je laat op tijd weten dat het niet lukt.",
+  "Je komt afspraken na of je laat op tijd weten dat het niet lukt.",
 ];
 
 /** What a young person shares with an organisation when they react (shown before they send). */

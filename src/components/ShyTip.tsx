@@ -31,7 +31,7 @@ export function ShyTip({ groupId }: { groupId: string }) {
         <p className="font-semibold">Vind je het spannend om iets te zeggen?</p>
         <p className="mt-0.5">
           Dat vinden veel mensen hier. Niemand vindt je raar: iedereen voelt zich weleens zo. Je
-          hoeft niks lang te schrijven. Tik op <strong>🤍 Snel reageren</strong> onder een bericht,
+          hoeft niks lang te schrijven. Tik op <strong>🤍 Snel reageren</strong> onder een bericht
           of houd een bericht ingedrukt voor een emoji.
         </p>
       </div>
