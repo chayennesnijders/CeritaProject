@@ -4,12 +4,14 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { PROVINCES } from "@/lib/assignments";
+import { amountLabel, parseAmount } from "@/lib/partner";
 import {
   APPLICATION_STATUS,
   CATEGORIES,
   categoryLabel,
   goalLabel,
   orgKindLabel,
+  PAY_RESPONSES,
   parseLinks,
   parseSkills,
   SHARED_ON_APPLY,
@@ -29,6 +31,7 @@ type Tab = "start" | "profiel" | "opdrachten" | "reacties" | "matches";
 /** The young person's side of CeritaStudio (18+): profile and aanbod, opdrachten, reactions and matches. */
 export function StudioTalent({ uid }: { uid: string }) {
   const [tab, setTab] = useState<Tab>("start");
+  const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ["studio-talent-me", uid],
     queryFn: async () => {
@@ -62,7 +65,7 @@ export function StudioTalent({ uid }: { uid: string }) {
       {tab === "profiel" && <TalentProfile me={data.me} />}
       {tab === "opdrachten" && (ok ? <OpenListings uid={uid} /> : <Locked text="Je ziet opdrachten zodra je profiel is goedgekeurd." />)}
       {tab === "reacties" && (ok ? <MyApplications rows={data.applications} uid={uid} /> : <Locked text="Eerst je profiel laten goedkeuren." />)}
-      {tab === "matches" && (ok ? <MatchList rows={data.matches} side="talent" /> : <Locked text="Eerst je profiel laten goedkeuren." />)}
+      {tab === "matches" && (ok ? <MatchList rows={data.matches} side="talent" onChange={() => qc.invalidateQueries({ queryKey: ["studio-talent-me", uid] })} /> : <Locked text="Eerst je profiel laten goedkeuren." />)}
     </div>
   );
 }
@@ -389,6 +392,10 @@ function ApplyForm({ listing, onDone }: { listing: OpenListing; onDone: () => vo
   const [links, setLinks] = useState("");
   const [shareOk, setShareOk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const overleg = listing.pay_type === "overleg";
+  const [resp, setResp] = useState<string>(overleg ? "voorstel" : "akkoord");
+  const [proposal, setProposal] = useState("");
+  const [question, setQuestion] = useState("");
   return (
     <section className="space-y-3 rounded-3xl bg-card p-4 shadow-soft">
       <Button variant="ghost" size="sm" onClick={onDone}>
@@ -403,6 +410,34 @@ function ApplyForm({ listing, onDone }: { listing: OpenListing; onDone: () => vo
         Voorbeelden van je werk (mag leeg, links met https://)
         <textarea rows={2} className={field} value={links} onChange={(e) => setLinks(e.target.value)} />
       </label>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold">💶 De vergoeding</legend>
+        <p className="text-xs text-muted-foreground">
+          {overleg
+            ? "Bij deze opdracht spreken jullie het bedrag samen af."
+            : `Aangeboden: ${listing.pay_amount != null ? amountLabel(listing.pay_amount) : ""}${listing.pay_type === "uur" ? " per uur" : ""}${listing.pay_note ? ` ${listing.pay_note}` : ""}`}
+        </p>
+        <div className="flex flex-col gap-1">
+          {PAY_RESPONSES.filter((r) => !(overleg && r.id === "akkoord")).map((r) => (
+            <button key={r.id} type="button" onClick={() => setResp(r.id)} className={`${chip(resp === r.id)} text-left`}>
+              {r.label}
+            </button>
+          ))}
+        </div>
+        {resp === "voorstel" && (
+          <input
+            inputMode="decimal"
+            className={field}
+            value={proposal}
+            onChange={(e) => setProposal(e.target.value)}
+            placeholder={listing.pay_type === "uur" ? "Jouw bedrag per uur in €" : "Jouw bedrag in €"}
+            aria-label="Jouw voorstel"
+          />
+        )}
+        {resp === "vraag" && (
+          <textarea rows={2} maxLength={500} className={field} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Wat wil je weten?" aria-label="Je vraag" />
+        )}
+      </fieldset>
       <div className="rounded-2xl bg-muted p-3 text-xs">
         <p className="font-semibold">👀 Dit ziet {listing.org_name}:</p>
         <ul className="mt-1 list-disc pl-4">
@@ -426,6 +461,9 @@ function ApplyForm({ listing, onDone }: { listing: OpenListing; onDone: () => vo
             _motivation: motivation,
             _examples: parseLinks(links),
             _share_ok: shareOk,
+            _pay_response: resp,
+            _proposed: resp === "voorstel" ? parseAmount(proposal) : null,
+            _question: resp === "vraag" ? question : null,
           });
           setBusy(false);
           if (error) return toast.error(errText(error));
@@ -464,6 +502,15 @@ function MyApplications({
             <p className="text-xs font-semibold">
               {st.emoji} {st.label}
             </p>
+            {a.pay_response === "voorstel" && a.proposed_amount != null && (
+              <p className="text-xs">💬 Jouw voorstel: {amountLabel(a.proposed_amount)}</p>
+            )}
+            {a.question && (
+              <div className="rounded-2xl bg-muted p-2 text-xs">
+                <p>❓ {a.question}</p>
+                <p className="mt-1">{a.org_reply ? `💬 ${a.org_name}: ${a.org_reply}` : "⏳ Nog geen antwoord"}</p>
+              </div>
+            )}
             {a.status === "nieuw" && (
               <button
                 type="button"

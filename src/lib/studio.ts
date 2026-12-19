@@ -33,6 +33,7 @@ export const CATEGORIES = [
   { id: "creators", emoji: "🎬", label: "Creators", hint: "Video's, UGC, fotografie en reviews" },
   { id: "panel", emoji: "🗣️", label: "Jongerenpanel", hint: "Enquêtes, interviews en onderzoek" },
   { id: "werk", emoji: "🧰", label: "Werk & ondersteuning", hint: "Assistentie, administratie en evenementen" },
+  { id: "hulp", emoji: "🐕", label: "Hulp & ondersteuning", hint: "Hond uitlaten, boodschappen, kleine klusjes, digitale hulp" },
   { id: "ambassadeurs", emoji: "📣", label: "Ambassadeurs", hint: "Promotie, vertegenwoordiging en leads" },
   { id: "gastlessen", emoji: "🎤", label: "Gastlessen & workshops", hint: "Kennis delen en presentaties geven" },
   { id: "aanbod", emoji: "✨", label: "Eigen aanbod", hint: "Jongeren bieden hun talent of diensten aan" },
@@ -63,6 +64,7 @@ export const ORG_KINDS = [
   { id: "maatschappelijk", label: "Maatschappelijke organisatie" },
   { id: "sport", label: "Sport of cultuur" },
   { id: "creator", label: "Creator, fotograaf of zzp'er" },
+  { id: "particulier", label: "Particulier (je zoekt zelf hulp)" },
   { id: "anders", label: "Anders" },
 ] as const;
 export const orgKindLabel = (id: string) => ORG_KINDS.find((k) => k.id === id)?.label ?? id;
@@ -80,11 +82,35 @@ export const TRAVEL = [
   { id: "nl", label: "Ook op locatie in heel Nederland" },
 ] as const;
 
+/** Four ways to agree on pay (update-94); CeritaStudio sets no fixed rates, but never below the minimum. */
 export const PAY_TYPES = [
-  { id: "geld", label: "💶 Geld" },
-  { id: "product", label: "🎁 Product of dienst" },
+  { id: "geld", label: "💶 Vast bedrag" },
+  { id: "uur", label: "⏱️ Per uur" },
+  { id: "overleg", label: "🤝 In overleg" },
+  { id: "product", label: "🎁 Product of beloning" },
   { id: "combinatie", label: "💶🎁 Geld en product" },
 ] as const;
+export const PAY_WHEN = [
+  { id: "na_afloop", label: "Na afloop" },
+  { id: "per_week", label: "Elke week" },
+  { id: "per_maand", label: "Elke maand" },
+  { id: "vooraf", label: "Vooraf" },
+] as const;
+export const payWhenLabel = (id: string | null | undefined) => PAY_WHEN.find((p) => p.id === id)?.label ?? "";
+/** How a young person reacts to the pay. */
+export const PAY_RESPONSES = [
+  { id: "akkoord", label: "👍 Ik accepteer de vergoeding" },
+  { id: "voorstel", label: "💬 Ik stel een ander bedrag voor" },
+  { id: "vraag", label: "❓ Ik wil eerst meer informatie" },
+] as const;
+
+/**
+ * The gross minimum hourly wage per age from 1 January 2027 (rijksoverheid.nl). The database keeps its own
+ * copy in studio_settings.min_hourly; update both every January and July.
+ */
+export const MIN_HOURLY: Record<string, number> = { "18": 9.56, "19": 11.47, "20": 13.38, "21": 15.29 };
+export const minHourly = (age: number, table: Record<string, number> = MIN_HOURLY) =>
+  table[String(Math.min(Math.max(age, 18), 21))] ?? 0;
 export const payTypeLabel = (id: string) => PAY_TYPES.find((p) => p.id === id)?.label ?? id;
 
 /** One status set for organisations, profiles and opdrachten. */
@@ -108,7 +134,7 @@ export const APPLICATION_STATUS = {
   ingetrokken: { emoji: "↩️", label: "Ingetrokken" },
 } as const;
 export const MATCH_STATUS = {
-  voorgesteld: { emoji: "⏳", label: "Wacht op CeritaStudio" },
+  voorgesteld: { emoji: "📝", label: "Afspraak maken" },
   bevestigd: { emoji: "🤝", label: "Bevestigd, jullie kunnen contact opnemen" },
   afgerond: { emoji: "🏁", label: "Afgerond" },
   geannuleerd: { emoji: "✖️", label: "Geannuleerd" },
@@ -129,6 +155,8 @@ export const ORG_RULES = [
   "Je neemt pas contact op als CeritaStudio de match heeft bevestigd, en alleen over de opdracht.",
   "Je vraagt nooit om privéfoto's, privégegevens of contact buiten de afspraak.",
   "Op locatie werk je op een gewone werkplek of openbare plek, met afspraken vooraf over tijd, plaats en wie er is.",
+  "Hulp bij jou thuis (als particulier)? Spreek de eerste keer af op een openbare plek of met iemand anders erbij. Je adres deel je pas na een bevestigde match.",
+  "Een opdracht is pas definitief als jullie allebei akkoord zijn met het bedrag, het werk, wanneer er betaald wordt en wat er gebeurt bij afzeggen.",
   "Gebruik van foto's en video's spreek je vooraf op papier af, en de jongere stemt ermee in.",
 ];
 /** The rules a young person agrees to. */
@@ -238,6 +266,9 @@ export type ListingForm = {
   pay_type: string;
   pay_amount: number | null;
   pay_note: string;
+  pay_hours: number | null;
+  pay_when: string;
+  cancel_terms: string;
   skills: string[];
   youth_goals: string[];
   youth_link: string;
@@ -258,9 +289,16 @@ export function listingProblem(f: ListingForm, open: readonly string[] = CATEGOR
   )
     return `Kies een leeftijd tussen ${TALENT_MIN_AGE} en ${TALENT_MAX_AGE} jaar.`;
   if (!PAY_TYPES.some((p) => p.id === f.pay_type)) return "Kies welke vergoeding je biedt.";
-  if (f.pay_type !== "product" && (f.pay_amount == null || f.pay_amount <= 0))
+  if (["geld", "uur", "combinatie"].includes(f.pay_type) && (f.pay_amount == null || f.pay_amount <= 0))
     return "Vul het bedrag in. Jongeren werken bij CeritaStudio nooit gratis.";
-  if (f.pay_type !== "geld" && f.pay_note.trim().length < 5) return "Schrijf op welk product of welke dienst je geeft.";
+  if (["product", "combinatie"].includes(f.pay_type) && f.pay_note.trim().length < 5)
+    return "Schrijf op welk product of welke dienst je geeft.";
+  const floor = minHourly(f.min_age);
+  if (f.pay_type === "uur" && (f.pay_amount ?? 0) < floor)
+    return `Het uurtarief is minstens € ${floor.toFixed(2).replace(".", ",")} voor jongeren van ${f.min_age} jaar (het minimumuurloon).`;
+  if (f.pay_type === "geld" && f.pay_hours && (f.pay_amount ?? 0) / f.pay_hours < floor)
+    return `Per uur is dit minder dan het minimumuurloon (€ ${floor.toFixed(2).replace(".", ",")}). Verhoog het bedrag.`;
+  if (!PAY_WHEN.some((p) => p.id === f.pay_when)) return "Kies wanneer je betaalt.";
   if (f.youth_goals.length === 0) return "Kies wat deze opdracht jongeren oplevert.";
   if (f.youth_link.trim().length < YOUTH_LINK_MIN)
     return `Leg uit wat de link met jongeren is (minstens ${YOUTH_LINK_MIN} tekens).`;
@@ -345,4 +383,23 @@ export function controlNumbers(d: {
     afgerond: d.matches.filter((m) => m.status === "afgerond").length,
     bevestigen: d.matches.filter((m) => m.status === "voorgesteld").length,
   };
+}
+
+export type Agreement = {
+  amount: number | null;
+  pay_type: string;
+  pay_when: string;
+  work_terms: string;
+  cancel_terms: string;
+};
+/** Is the afspraak complete? Mirrors studio_agree in update-94. */
+export function agreementProblem(a: Agreement, age: number) {
+  if (!["geld", "uur", "product", "combinatie"].includes(a.pay_type)) return "Kies hoe er betaald wordt.";
+  if (a.pay_type !== "product" && (a.amount == null || a.amount <= 0)) return "Vul het bedrag in.";
+  if (a.pay_type === "uur" && (a.amount ?? 0) < minHourly(age))
+    return `Het uurtarief is minstens € ${minHourly(age).toFixed(2).replace(".", ",")} (het minimumuurloon).`;
+  if (!PAY_WHEN.some((p) => p.id === a.pay_when)) return "Kies wanneer er betaald wordt.";
+  if (a.work_terms.trim().length < 10) return "Schrijf kort op wat er gedaan wordt.";
+  if (a.cancel_terms.trim().length < 5) return "Schrijf op wat er gebeurt als iemand afzegt.";
+  return null;
 }

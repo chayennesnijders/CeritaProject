@@ -11,7 +11,10 @@ import {
   controlNumbers,
   goalLabel,
   MATCH_STATUS,
+  MIN_HOURLY,
   orgKindLabel,
+  payTypeLabel,
+  payWhenLabel,
   REPORT_REASONS,
   statusOf,
   TRAVEL,
@@ -368,20 +371,27 @@ function MatchCard({ m, title, org, talent }: { m: T["studio_matches"]["Row"]; t
       <p className="text-xs font-semibold">
         {st.emoji} {st.label}
       </p>
-      {m.agreed_amount != null && (
-        <p className="text-xs">
-          💶 {amountLabel(m.agreed_amount)}
+      <ul className="rounded-2xl bg-muted p-2 text-xs">
+        <li>
+          💶 {m.pay_type ? payTypeLabel(m.pay_type) : "—"}
+          {m.agreed_amount != null ? ` · ${amountLabel(m.agreed_amount)}${m.pay_type === "uur" ? " per uur" : ""}` : ""}
           {m.fee_amount != null ? ` · platformvergoeding ${amountLabel(m.fee_amount)} (${m.fee_percent}%)` : ""}
-        </p>
-      )}
+        </li>
+        <li>📅 Betalen: {payWhenLabel(m.pay_when) || "—"}</li>
+        <li>🧰 {m.work_terms || "—"}</li>
+        <li>↩️ {m.cancel_terms || "—"}</li>
+        <li className="font-semibold">
+          {m.org_ok_at ? "✅" : "⏳"} {org} · {m.talent_ok_at ? "✅" : "⏳"} {talent}
+        </li>
+      </ul>
       <div className="grid grid-cols-2 gap-2">
-        <input inputMode="decimal" className={field} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Afgesproken bedrag €" aria-label="Afgesproken bedrag" />
+        <input inputMode="decimal" className={field} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Bedrag aanpassen (na bevestigen)" aria-label="Bedrag aanpassen" />
         <input className={field} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} placeholder="Notitie voor beide (mag leeg)" aria-label="Notitie" />
       </div>
       <div className="flex flex-wrap gap-2">
         {m.status === "voorgesteld" && (
-          <Button size="sm" className="rounded-full" onClick={() => set("bevestigd")}>
-            🤝 Bevestigen (contact vrijgeven)
+          <Button size="sm" className="rounded-full" disabled={!m.org_ok_at || !m.talent_ok_at} onClick={() => set("bevestigd")}>
+            {m.org_ok_at && m.talent_ok_at ? "🤝 Bevestigen (contact vrijgeven)" : "⏳ Wacht tot allebei akkoord"}
           </Button>
         )}
         {m.status === "bevestigd" && (
@@ -456,12 +466,23 @@ function Settings({ settings }: { settings: T["studio_settings"]["Row"] | null }
   const refresh = useRefresh();
   const [cats, setCats] = useState<string[]>(settings?.open_categories ?? CATEGORIES.map((c) => c.id));
   const [fee, setFee] = useState(String(settings?.fee_percent ?? 15).replace(".", ","));
+  const startMin = (settings?.min_hourly as Record<string, number> | undefined) ?? MIN_HOURLY;
+  const [mins, setMins] = useState<Record<string, string>>(
+    Object.fromEntries(["18", "19", "20", "21"].map((a) => [a, String(startMin[a] ?? "").replace(".", ",")])),
+  );
+  const [minFrom, setMinFrom] = useState(settings?.min_hourly_from ?? "2027-01-01");
   async function save() {
     const f = parseAmount(fee);
     if (f == null || f > 50) return toast.error("Vul een percentage van 0 tot 50 in.");
+    const table: Record<string, number> = {};
+    for (const a of ["18", "19", "20", "21"]) {
+      const v = parseAmount(mins[a] ?? "");
+      if (v == null || v <= 0) return toast.error(`Vul het minimumuurloon voor ${a} jaar in.`);
+      table[a] = v;
+    }
     const { error } = await supabase
       .from("studio_settings")
-      .update({ open_categories: cats, fee_percent: f, updated_at: new Date().toISOString() })
+      .update({ open_categories: cats, fee_percent: f, min_hourly: table, min_hourly_from: minFrom, updated_at: new Date().toISOString() })
       .eq("id", true);
     if (error) return toast.error(errText(error));
     toast.success("Opgeslagen.");
@@ -487,6 +508,25 @@ function Settings({ settings }: { settings: T["studio_settings"]["Row"] | null }
           Wordt vastgezet als je een match bevestigt. Dit is een testprijs.
         </span>
       </label>
+      <fieldset>
+        <legend className="font-semibold">⏱️ Minimumuurloon (bruto, per leeftijd)</legend>
+        <div className="mt-1 grid grid-cols-4 gap-2">
+          {["18", "19", "20", "21"].map((a) => (
+            <label key={a} className="text-xs">
+              {a === "21" ? "21+" : a} jaar
+              <input inputMode="decimal" className={field} value={mins[a] ?? ""} onChange={(e) => setMins({ ...mins, [a]: e.target.value })} />
+            </label>
+          ))}
+        </div>
+        <label className="mt-2 block text-xs">
+          Geldt vanaf
+          <input type="date" className={field} value={minFrom} onChange={(e) => setMinFrom(e.target.value)} />
+        </label>
+        <span className="mt-1 block text-xs text-muted-foreground">
+          Een uurtarief op CeritaStudio is nooit lager. De overheid past het elk jaar op 1 januari en 1 juli aan: werk het dan
+          hier bij (rijksoverheid.nl → minimumloon).
+        </span>
+      </fieldset>
       <Button className="rounded-full" onClick={save}>
         Opslaan
       </Button>

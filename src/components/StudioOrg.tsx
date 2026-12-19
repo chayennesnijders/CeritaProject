@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { PROVINCES } from "@/lib/assignments";
-import { parseAmount } from "@/lib/partner";
+import { amountLabel, parseAmount } from "@/lib/partner";
 import {
   APPLICATION_STATUS,
   CATEGORIES,
@@ -14,7 +14,10 @@ import {
   ORG_RULES,
   orgProblem,
   parseSkills,
+  minHourly,
+  PAY_RESPONSES,
   PAY_TYPES,
+  PAY_WHEN,
   statusOf,
   TALENT_MAX_AGE,
   TALENT_MIN_AGE,
@@ -44,6 +47,7 @@ type Tab = "start" | "profiel" | "opdrachten" | "talent" | "matches";
 /** The organisation side of CeritaStudio: profile, opdrachten, talent and matches. */
 export function StudioOrg({ uid }: { uid: string }) {
   const [tab, setTab] = useState<Tab>("start");
+  const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ["studio-org", uid],
     queryFn: async () => {
@@ -81,7 +85,7 @@ export function StudioOrg({ uid }: { uid: string }) {
         (ok ? <OrgListings listings={data.listings} open={open} uid={uid} /> : <Locked text="Je kunt opdrachten plaatsen zodra je profiel is goedgekeurd." />)}
       {tab === "talent" &&
         (ok ? <TalentBrowser listings={data.listings.filter((l) => l.status === "open")} /> : <Locked text="Je ziet talent zodra je profiel is goedgekeurd." />)}
-      {tab === "matches" && (ok ? <MatchList rows={data.matches} side="org" /> : <Locked text="Eerst je profiel laten goedkeuren." />)}
+      {tab === "matches" && (ok ? <MatchList rows={data.matches} side="org" onChange={() => qc.invalidateQueries({ queryKey: ["studio-org", uid] })} /> : <Locked text="Eerst je profiel laten goedkeuren." />)}
     </div>
   );
 }
@@ -276,6 +280,9 @@ const emptyListing: ListingForm = {
   pay_type: "geld",
   pay_amount: null,
   pay_note: "",
+  pay_hours: null,
+  pay_when: "na_afloop",
+  cancel_terms: "",
   skills: [],
   youth_goals: [],
   youth_link: "",
@@ -348,6 +355,9 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
           pay_type: listing.pay_type,
           pay_amount: listing.pay_amount,
           pay_note: listing.pay_note,
+          pay_hours: listing.pay_hours,
+          pay_when: listing.pay_when,
+          cancel_terms: listing.cancel_terms,
           skills: listing.skills,
           youth_goals: listing.youth_goals,
           youth_link: listing.youth_link,
@@ -356,10 +366,16 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
   );
   const [skills, setSkills] = useState(f.skills.join(", "));
   const [amount, setAmount] = useState(f.pay_amount != null ? String(f.pay_amount).replace(".", ",") : "");
+  const [hours, setHours] = useState(f.pay_hours != null ? String(f.pay_hours).replace(".", ",") : "");
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => setF({ ...f, [k]: v });
   async function save(status: "concept" | "wacht" | "gesloten") {
-    const form = { ...f, skills: parseSkills(skills), pay_amount: amount.trim() ? parseAmount(amount) : null };
+    const form = {
+      ...f,
+      skills: parseSkills(skills),
+      pay_amount: f.pay_type !== "overleg" && amount.trim() ? parseAmount(amount) : null,
+      pay_hours: hours.trim() ? parseAmount(hours) : null,
+    };
     if (status === "wacht") {
       const p = listingProblem(form, open);
       if (p) return toast.error(p);
@@ -373,6 +389,7 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
       for_whom: form.for_whom.trim(),
       city: form.city.trim(),
       pay_note: form.pay_note.trim(),
+      cancel_terms: form.cancel_terms.trim(),
       youth_link: form.youth_link.trim(),
       status,
     };
@@ -474,12 +491,36 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
             </button>
           ))}
         </div>
-        {f.pay_type !== "product" && (
-          <input inputMode="decimal" className={field} value={amount} placeholder="Bedrag per jongere in €, bijv. 100" onChange={(e) => setAmount(e.target.value)} aria-label="Bedrag" />
+        {["geld", "uur", "combinatie"].includes(f.pay_type) && (
+          <input
+            inputMode="decimal"
+            className={field}
+            value={amount}
+            placeholder={f.pay_type === "uur" ? `Bedrag per uur in € (minstens € ${minHourly(f.min_age).toFixed(2).replace(".", ",")})` : "Bedrag per jongere in €, bijv. 100"}
+            onChange={(e) => setAmount(e.target.value)}
+            aria-label="Bedrag"
+          />
         )}
-        {f.pay_type !== "geld" && (
-          <input className={field} value={f.pay_note} maxLength={300} placeholder="Welk product of welke dienst?" onChange={(e) => set("pay_note", e.target.value)} aria-label="Product of dienst" />
+        {f.pay_type === "overleg" && (
+          <p className="rounded-xl bg-muted p-2 text-xs">🤝 De jongere stelt een bedrag voor of stelt eerst een vraag. Jullie spreken het samen af voordat de opdracht vastligt.</p>
         )}
+        {["product", "combinatie"].includes(f.pay_type) && (
+          <input className={field} value={f.pay_note} maxLength={300} placeholder="Welk product of welke beloning?" onChange={(e) => set("pay_note", e.target.value)} aria-label="Product of beloning" />
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          <input inputMode="decimal" className={field} value={hours} placeholder="Ongeveer hoeveel uur? (mag leeg)" onChange={(e) => setHours(e.target.value)} aria-label="Aantal uur" />
+          <select className={field} value={f.pay_when} onChange={(e) => set("pay_when", e.target.value)} aria-label="Wanneer betalen">
+            {PAY_WHEN.map((p) => (
+              <option key={p.id} value={p.id}>
+                Betalen: {p.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <input className={field} value={f.cancel_terms} maxLength={500} placeholder="Wat als iemand afzegt? (mag leeg)" onChange={(e) => set("cancel_terms", e.target.value)} aria-label="Afzeggen" />
+        <p className="text-[11px] text-muted-foreground">
+          CeritaStudio legt geen vaste prijzen op. Een uurtarief is wel minstens het minimumuurloon voor de leeftijd.
+        </p>
       </fieldset>
       <label className="block text-sm">
         Gewenste vaardigheden (met komma's, mag leeg)
@@ -560,6 +601,13 @@ function Applicants({ listing, onBack }: { listing: Listing; onBack: () => void 
               </p>
               <MatchBox listing={listing} talent={a} />
               <p className="rounded-2xl bg-muted p-2 text-xs">💬 {a.motivation}</p>
+              <p className="text-xs font-semibold">
+                {PAY_RESPONSES.find((r) => r.id === a.pay_response)?.label}
+                {a.pay_response === "voorstel" && a.proposed_amount != null
+                  ? `: ${amountLabel(a.proposed_amount)}${listing.pay_type === "uur" ? " per uur" : ""}`
+                  : ""}
+              </p>
+              {a.question && <QuestionReply id={a.id} question={a.question} reply={a.org_reply} onDone={() => void refetch()} />}
               {a.about && <p className="text-xs">{a.about}</p>}
               {a.experience && <p className="text-xs text-muted-foreground">Ervaring: {a.experience}</p>}
               {[...a.examples, ...a.portfolio].length > 0 && (
@@ -686,5 +734,34 @@ function TalentBrowser({ listings }: { listings: Listing[] }) {
         </article>
       ))}
     </section>
+  );
+}
+
+function QuestionReply({ id, question, reply, onDone }: { id: string; question: string; reply: string | null; onDone: () => void }) {
+  const [text, setText] = useState("");
+  return (
+    <div className="space-y-1 rounded-2xl bg-secondary/60 p-2 text-xs">
+      <p>❓ <b>Vraag:</b> {question}</p>
+      {reply ? (
+        <p>💬 <b>Jouw antwoord:</b> {reply}</p>
+      ) : (
+        <>
+          <textarea rows={2} maxLength={500} className={field} value={text} onChange={(e) => setText(e.target.value)} placeholder="Je antwoord (je kunt één keer antwoorden)" />
+          <Button
+            size="sm"
+            className="rounded-full"
+            disabled={text.trim().length < 2}
+            onClick={async () => {
+              const { error } = await supabase.rpc("studio_reply", { _application: id, _reply: text });
+              if (error) return toast.error(errText(error));
+              toast.success("Antwoord verstuurd.");
+              onDone();
+            }}
+          >
+            Antwoorden
+          </Button>
+        </>
+      )}
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { loginFor } from "@/lib/site";
 import {
   CATEGORIES,
   ORG_RULES,
+  PAY_TYPES,
   STUDIO_INTRO,
   STUDIO_TAGLINE,
   TALENT_MAX_AGE,
@@ -59,7 +60,9 @@ function StudioPage() {
           ))}
         </div>
         <p className="mt-4 max-w-2xl rounded-2xl bg-muted p-4 text-sm">
-          Commerciële bedrijven zijn welkom, zolang de samenwerking echt iets met jongeren te maken heeft. Gewoon extra
+          Bedrijven, organisaties én particulieren zijn welkom, zolang de samenwerking echt iets met jongeren te maken
+          heeft. Een particulier die hulp zoekt (zoals een hond uitlaten) kan een jongere een eerste betaalde werkervaring
+          geven. Gewoon extra
           personeel zoeken of algemene reclame past niet. En jongeren zijn nooit goedkope arbeidskrachten: elke opdracht
           heeft een eerlijke vergoeding en duidelijke afspraken.
         </p>
@@ -77,6 +80,23 @@ function StudioPage() {
             </div>
           ))}
         </div>
+      </SiteSection>
+
+      <SiteSection
+        title="Eerlijk betalen 💶"
+        intro="CeritaStudio legt geen vaste prijzen op. De opdrachtgever kiest hoe er betaald wordt, en de jongere mag zelf een bedrag voorstellen."
+      >
+        <div className="grid gap-3 sm:grid-cols-4">
+          {PAY_TYPES.filter((p) => p.id !== "combinatie").map((p) => (
+            <p key={p.id} className="rounded-3xl bg-card p-4 text-sm font-semibold shadow-soft">
+              {p.label}
+            </p>
+          ))}
+        </div>
+        <p className="mt-4 max-w-2xl rounded-2xl bg-muted p-4 text-sm">
+          Een uurtarief is nooit lager dan het minimumuurloon voor die leeftijd. Een opdracht ligt pas vast als jullie
+          allebei akkoord zijn met het bedrag, het werk, wanneer er betaald wordt en wat er gebeurt bij afzeggen.
+        </p>
       </SiteSection>
 
       <SiteSection title="Zo werkt het">
