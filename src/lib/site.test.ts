@@ -32,6 +32,6 @@ describe("ceritastudio.nl", () => {
     expect(isStudioHost("WWW.ceritastudio.nl:443")).toBe(true);
     expect(isStudioHost("app.ceritaproject.nl")).toBe(false);
     expect(isStudioHost(null)).toBe(false);
-    expect(studioSignup("org")).toBe("/auth?rol=studio&kant=org");
+    expect(studioSignup("org")).toBe("/studio-aanmelden?kant=org");
   });
 });

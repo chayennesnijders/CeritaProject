@@ -1,6 +1,7 @@
 import { Riti } from "@/components/Riti";
 import { LegalLinks } from "@/components/LegalPage";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { isStudioHost } from "@/lib/site";
 import { safeReturnPath } from "@/lib/return-path";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -21,6 +22,16 @@ import { ArrowLeft, Calendar, ChevronDown, Eye, EyeOff, Lock, Mail, User } from 
 const openedAt = typeof window === "undefined" ? "" : window.location.href;
 
 export const Route = createFileRoute("/auth")({
+  // On ceritastudio.nl CeritaStudio has its own sign-up and login page.
+  beforeLoad: () => {
+    if (typeof window !== "undefined" && isStudioHost(window.location.host)) {
+      const q = new URLSearchParams(window.location.search);
+      throw redirect({
+        to: "/studio-aanmelden",
+        search: { kant: q.get("kant") ?? undefined, inloggen: q.get("rol") === "studio" && !q.get("kant") ? true : undefined, terug: q.get("terug") ?? undefined } as never,
+      });
+    }
+  },
   head: () => ({
     meta: [
       { title: "Inloggen — CeritaProject" },

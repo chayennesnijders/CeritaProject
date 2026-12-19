@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { HELP_LINES, ORG } from "@/lib/legal";
 import { useEffect, useState } from "react";
 import { isNativeApp, platformOf } from "@/lib/install";
-import { APP_LIVE, APP_URL, SITE_NAV, STUDIO_NAV, storeLinks } from "@/lib/site";
+import { APP_LIVE, APP_URL, SITE_NAV, STUDIO_LOGIN, STUDIO_NAV, storeLinks } from "@/lib/site";
 
 /**
  * The public website (ceritaproject.nl): one calm layout for everyone, readable without an account.
@@ -52,7 +52,7 @@ export function SiteLayout({ children, brand = "project" }: { children: React.Re
               team still reach app.ceritaproject.nl/auth through their own links. */}
           {studio ? (
             <a
-              href="/auth?rol=studio"
+              href={STUDIO_LOGIN}
               className="ml-auto rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground md:ml-2"
             >
               Inloggen

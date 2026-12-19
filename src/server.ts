@@ -52,7 +52,20 @@ const PROJECT_ONLY = ["/", "/voor-jongeren", "/voor-ouders", "/ouders", "/wachtl
 function studioHome(request: Request): Response | null {
   const url = new URL(request.url);
   const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host).toLowerCase();
-  if (!/^(www\.)?ceritastudio\.nl(:\d+)?$/.test(host) || !PROJECT_ONLY.includes(url.pathname.replace(/\/+$/, "") || "/")) return null;
+  if (!/^(www\.)?ceritastudio\.nl(:\d+)?$/.test(host)) return null;
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  // CeritaStudio has its own sign-up and login page.
+  if (path === "/auth") {
+    const q = new URLSearchParams(url.search);
+    const kant = q.get("kant");
+    const to = new URLSearchParams();
+    if (kant === "org" || kant === "talent") to.set("kant", kant);
+    else to.set("inloggen", "1");
+    const terug = q.get("terug");
+    if (terug) to.set("terug", terug);
+    return Response.redirect(`https://${host.replace(/:\d+$/, "")}/studio-aanmelden?${to}`, 302);
+  }
+  if (!PROJECT_ONLY.includes(path)) return null;
   return Response.redirect(new URL(`/ceritastudio${url.search}`, `https://${host.replace(/:\d+$/, "")}`).toString(), 302);
 }
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -52,7 +52,9 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
   const [studioSide, setStudioSide] = useState<"org" | "talent" | null>(
     studioMeta === "org" || studioMeta === "talent" ? studioMeta : null,
   );
-  const [studioName, setStudioName] = useState("");
+  const [studioName, setStudioName] = useState(() =>
+    typeof me?.user.user_metadata?.["studio_name"] === "string" ? (me.user.user_metadata["studio_name"] as string) : "",
+  );
   const [studioSeen, setStudioSeen] = useState(false);
   if (!studioSeen && !studioStep && studioMeta) {
     setStudioSeen(true);
@@ -72,6 +74,30 @@ export function BirthdateGate({ children }: { children: React.ReactNode }) {
     setWantsParentSeen(true);
     setParentStep(true);
   }
+
+  // Signed up on CeritaStudio's own page (/studio-aanmelden): everything is known already, so the
+  // account becomes a studio account by itself, without asking again.
+  const autoStudio = useRef(false);
+  useEffect(() => {
+    const meta = me?.user.user_metadata;
+    const p = me?.profile;
+    if (autoStudio.current || !meta || !p || p.studio_role || p.birthdate || p.is_parent || p.is_teacher || p.is_partner) return;
+    const side = meta["wants_studio"];
+    const name = typeof meta["studio_name"] === "string" ? (meta["studio_name"] as string) : "";
+    const born = typeof meta["studio_birthdate"] === "string" ? (meta["studio_birthdate"] as string) : null;
+    if ((side !== "org" && side !== "talent") || name.trim().length < 2 || (side === "talent" && !born)) return;
+    autoStudio.current = true;
+    void supabase.rpc("become_studio", { _role: side, _name: name, _birthdate: side === "talent" ? born : null }).then(async ({ error }) => {
+      if (error) {
+        toast.error(error.message || "Dat lukte niet. Vul het hieronder nog even in.");
+        if (born) setDate(born);
+        return;
+      }
+      toast.success("Welkom bij CeritaStudio! ✨");
+      await qc.invalidateQueries({ queryKey: ["me"] });
+      nav({ to: "/studio", replace: true });
+    });
+  }, [me, qc, nav]);
 
   // Parents have no birthdate on purpose: they never join the young people's groups or chats.
   if (!me?.profile || me.profile.birthdate || me.profile.is_parent || me.profile.is_teacher || me.profile.is_partner || me.profile.studio_role)

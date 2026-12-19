@@ -41,7 +41,9 @@ export const STUDIO_HOSTS = ["ceritastudio.nl", "www.ceritastudio.nl"] as const;
 export const isStudioHost = (host: string | null | undefined) =>
   !!host && (STUDIO_HOSTS as readonly string[]).includes(host.toLowerCase().replace(/:\d+$/, ""));
 /** Sign-up for CeritaStudio on the address the visitor is on (ceritastudio.nl or the app). */
-export const studioSignup = (kant: "org" | "talent") => `/auth?rol=studio&kant=${kant}`;
+export const studioSignup = (kant: "org" | "talent") => `/studio-aanmelden?kant=${kant}`;
+/** CeritaStudio's own login page. */
+export const STUDIO_LOGIN = "/studio-aanmelden?inloggen=1";
 
 /** The CeritaStudio menu on the platform's own pages. */
 export const STUDIO_NAV = [
