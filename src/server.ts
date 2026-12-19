@@ -44,11 +44,15 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-/** ceritastudio.nl opens on the CeritaStudio platform page instead of the CeritaProject homepage. */
+/**
+ * ceritastudio.nl is the CeritaStudio platform: it opens on the platform page, and the pages about the
+ * CeritaProject app for young people and parents stay on ceritaproject.nl.
+ */
+const PROJECT_ONLY = ["/", "/voor-jongeren", "/voor-ouders", "/ouders", "/wachtlijst", "/over-ons", "/schoolpakket"];
 function studioHome(request: Request): Response | null {
   const url = new URL(request.url);
   const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host).toLowerCase();
-  if (!/^(www\.)?ceritastudio\.nl(:\d+)?$/.test(host) || url.pathname !== "/") return null;
+  if (!/^(www\.)?ceritastudio\.nl(:\d+)?$/.test(host) || !PROJECT_ONLY.includes(url.pathname.replace(/\/+$/, "") || "/")) return null;
   return Response.redirect(new URL(`/ceritastudio${url.search}`, `https://${host.replace(/:\d+$/, "")}`).toString(), 302);
 }
 
