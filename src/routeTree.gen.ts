@@ -21,6 +21,7 @@ import { Route as HulpRouteImport } from './routes/hulp'
 import { Route as IntakeRouteImport } from './routes/intake'
 import { Route as KlantenzoekerRouteImport } from './routes/klantenzoeker'
 import { Route as CeritastudioRouteImport } from './routes/ceritastudio'
+import { Route as StudioAanmeldenRouteImport } from './routes/studio-aanmelden'
 import { Route as LessenRouteImport } from './routes/lessen'
 import { Route as OrganisatiesRouteImport } from './routes/organisaties'
 import { Route as OudersRouteImport } from './routes/ouders'
@@ -141,6 +142,11 @@ const KlantenzoekerRoute = KlantenzoekerRouteImport.update({
 const CeritastudioRoute = CeritastudioRouteImport.update({
   id: '/ceritastudio',
   path: '/ceritastudio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudioAanmeldenRoute = StudioAanmeldenRouteImport.update({
+  id: '/studio-aanmelden',
+  path: '/studio-aanmelden',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LessenRoute = LessenRouteImport.update({
@@ -487,6 +493,7 @@ export interface FileRoutesByFullPath {
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/ceritastudio': typeof CeritastudioRoute
+  '/studio-aanmelden': typeof StudioAanmeldenRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
@@ -562,6 +569,7 @@ export interface FileRoutesByTo {
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/ceritastudio': typeof CeritastudioRoute
+  '/studio-aanmelden': typeof StudioAanmeldenRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
@@ -639,6 +647,7 @@ export interface FileRoutesById {
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/ceritastudio': typeof CeritastudioRoute
+  '/studio-aanmelden': typeof StudioAanmeldenRoute
   '/lessen': typeof LessenRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
@@ -716,6 +725,7 @@ export interface FileRouteTypes {
     | '/intake'
     | '/klantenzoeker'
     | '/ceritastudio'
+    | '/studio-aanmelden'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
@@ -791,6 +801,7 @@ export interface FileRouteTypes {
     | '/intake'
     | '/klantenzoeker'
     | '/ceritastudio'
+    | '/studio-aanmelden'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
@@ -867,6 +878,7 @@ export interface FileRouteTypes {
     | '/intake'
     | '/klantenzoeker'
     | '/ceritastudio'
+    | '/studio-aanmelden'
     | '/lessen'
     | '/organisaties'
     | '/ouders'
@@ -944,6 +956,7 @@ export interface RootRouteChildren {
   IntakeRoute: typeof IntakeRoute
   KlantenzoekerRoute: typeof KlantenzoekerRoute
   CeritastudioRoute: typeof CeritastudioRoute
+  StudioAanmeldenRoute: typeof StudioAanmeldenRoute
   LessenRoute: typeof LessenRoute
   OrganisatiesRoute: typeof OrganisatiesRoute
   OudersRoute: typeof OudersRoute
@@ -1049,6 +1062,13 @@ declare module '@tanstack/react-router' {
       path: '/ceritastudio'
       fullPath: '/ceritastudio'
       preLoaderRoute: typeof CeritastudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/studio-aanmelden': {
+      id: '/studio-aanmelden'
+      path: '/studio-aanmelden'
+      fullPath: '/studio-aanmelden'
+      preLoaderRoute: typeof StudioAanmeldenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lessen': {
@@ -1596,6 +1616,7 @@ const rootRouteChildren: RootRouteChildren = {
   IntakeRoute: IntakeRoute,
   KlantenzoekerRoute: KlantenzoekerRoute,
   CeritastudioRoute: CeritastudioRoute,
+  StudioAanmeldenRoute: StudioAanmeldenRoute,
   LessenRoute: LessenRoute,
   OrganisatiesRoute: OrganisatiesRoute,
   OudersRoute: OudersRoute,
