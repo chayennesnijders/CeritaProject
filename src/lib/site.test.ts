@@ -24,3 +24,14 @@ describe("store links", () => {
     expect(loginFor("ouder")).toBe("https://app.ceritaproject.nl/auth?rol=ouder");
   });
 });
+
+describe("ceritastudio.nl", () => {
+  it("recognises the CeritaStudio address", async () => {
+    const { isStudioHost, studioSignup } = await import("./site");
+    expect(isStudioHost("ceritastudio.nl")).toBe(true);
+    expect(isStudioHost("WWW.ceritastudio.nl:443")).toBe(true);
+    expect(isStudioHost("app.ceritaproject.nl")).toBe(false);
+    expect(isStudioHost(null)).toBe(false);
+    expect(studioSignup("org")).toBe("/auth?rol=studio&kant=org");
+  });
+});

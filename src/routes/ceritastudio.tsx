@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteHero, SiteLayout, SiteSection } from "@/components/SiteLayout";
-import { loginFor } from "@/lib/site";
+import { studioSignup } from "@/lib/site";
 import {
   CATEGORIES,
   ORG_RULES,
@@ -36,13 +36,13 @@ const STEPS = [
 
 function StudioPage() {
   return (
-    <SiteLayout>
+    <SiteLayout brand="studio">
       <SiteHero
         emoji="✨"
         title={`CeritaStudio: ${STUDIO_TAGLINE.toLowerCase()}`}
         text={STUDIO_INTRO}
-        primary={{ label: "🏢 Ik ben een organisatie", href: loginFor("studio", undefined, "org") }}
-        secondary={{ label: `🙋 Ik ben jongere (${TALENT_MIN_AGE}–${TALENT_MAX_AGE})`, href: loginFor("studio", undefined, "talent") }}
+        primary={{ label: "🏢 Ik ben een organisatie", href: studioSignup("org") }}
+        secondary={{ label: `🙋 Ik ben jongere (${TALENT_MIN_AGE}–${TALENT_MAX_AGE})`, href: studioSignup("talent") }}
       />
 
       <SiteSection
@@ -144,12 +144,12 @@ function StudioPage() {
       <SiteSection title="Doe mee">
         <div className="flex flex-wrap gap-3">
           <a
-            href={loginFor("studio", undefined, "org")}
+            href={studioSignup("org")}
             className="rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground"
           >
             🏢 Aanmelden als organisatie
           </a>
-          <a href={loginFor("studio", undefined, "talent")} className="rounded-full border-2 border-primary px-5 py-3 font-semibold">
+          <a href={studioSignup("talent")} className="rounded-full border-2 border-primary px-5 py-3 font-semibold">
             🙋 Aanmelden als jongere
           </a>
         </div>

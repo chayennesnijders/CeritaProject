@@ -11,6 +11,21 @@ import { ReauthenticationEmail } from "@/lib/email-templates/reauthentication";
 // the Standard Webhooks scheme) and we render our own templates and send them via Resend.
 
 const SITE_NAME = "CeritaProject";
+const STUDIO_ORIGIN = "https://ceritastudio.nl";
+
+/**
+ * Someone who signed up on ceritastudio.nl confirms there too, so their login lands on that address
+ * (logins are per address). Everyone else keeps the app's own address.
+ */
+export function confirmBase(siteUrl: string, redirectTo: string | undefined) {
+  try {
+    const host = new URL(redirectTo ?? "").hostname.toLowerCase();
+    if (host === "ceritastudio.nl" || host === "www.ceritastudio.nl") return STUDIO_ORIGIN;
+  } catch {
+    /* no or a broken redirect: the app's own address */
+  }
+  return siteUrl;
+}
 
 export type HookPayload = {
   user: { email: string; new_email?: string };
@@ -81,16 +96,18 @@ export function mailsFor(p: HookPayload, supabaseUrl: string, siteUrl: string): 
   const type = d.email_action_type;
   // supabaseUrl stays part of the signature (verifyUrl is kept for direct Supabase links).
   void supabaseUrl;
-  const url = (hash: string) => appConfirmUrl(siteUrl, hash, type);
+  const base = confirmBase(siteUrl, d.redirect_to);
+  const studio = base === STUDIO_ORIGIN;
+  const url = (hash: string) => appConfirmUrl(base, hash, type);
   switch (type) {
     case "signup":
       return [
         {
           to: p.user.email,
-          subject: "Bevestig je e-mailadres voor CeritaProject",
+          subject: `Bevestig je e-mailadres voor ${studio ? "CeritaStudio" : "CeritaProject"}`,
           element: React.createElement(SignupEmail, {
-            siteName: SITE_NAME,
-            siteUrl,
+            siteName: studio ? "CeritaStudio" : SITE_NAME,
+            siteUrl: base,
             recipient: p.user.email,
             confirmationUrl: url(d.token_hash),
           }),
@@ -100,10 +117,10 @@ export function mailsFor(p: HookPayload, supabaseUrl: string, siteUrl: string): 
       return [
         {
           to: p.user.email,
-          subject: "Je bent uitgenodigd voor CeritaProject",
+          subject: `Je bent uitgenodigd voor ${studio ? "CeritaStudio" : "CeritaProject"}`,
           element: React.createElement(InviteEmail, {
-            siteName: SITE_NAME,
-            siteUrl,
+            siteName: studio ? "CeritaStudio" : SITE_NAME,
+            siteUrl: base,
             confirmationUrl: url(d.token_hash),
           }),
         },
@@ -112,9 +129,9 @@ export function mailsFor(p: HookPayload, supabaseUrl: string, siteUrl: string): 
       return [
         {
           to: p.user.email,
-          subject: "Je inloglink voor CeritaProject",
+          subject: `Je inloglink voor ${studio ? "CeritaStudio" : "CeritaProject"}`,
           element: React.createElement(MagicLinkEmail, {
-            siteName: SITE_NAME,
+            siteName: studio ? "CeritaStudio" : SITE_NAME,
             confirmationUrl: url(d.token_hash),
           }),
         },
@@ -123,9 +140,9 @@ export function mailsFor(p: HookPayload, supabaseUrl: string, siteUrl: string): 
       return [
         {
           to: p.user.email,
-          subject: "Kies een nieuw wachtwoord voor CeritaProject",
+          subject: `Kies een nieuw wachtwoord voor ${studio ? "CeritaStudio" : "CeritaProject"}`,
           element: React.createElement(RecoveryEmail, {
-            siteName: SITE_NAME,
+            siteName: studio ? "CeritaStudio" : SITE_NAME,
             confirmationUrl: url(d.token_hash),
           }),
         },
@@ -134,7 +151,7 @@ export function mailsFor(p: HookPayload, supabaseUrl: string, siteUrl: string): 
       return [
         {
           to: p.user.email,
-          subject: "Je bevestigingscode voor CeritaProject",
+          subject: `Je bevestigingscode voor ${studio ? "CeritaStudio" : "CeritaProject"}`,
           element: React.createElement(ReauthenticationEmail, { token: d.token }),
         },
       ];
@@ -146,7 +163,7 @@ export function mailsFor(p: HookPayload, supabaseUrl: string, siteUrl: string): 
         to,
         subject: "Bevestig je nieuwe e-mailadres",
         element: React.createElement(EmailChangeEmail, {
-          siteName: SITE_NAME,
+          siteName: studio ? "CeritaStudio" : SITE_NAME,
           oldEmail: p.user.email,
           email: p.user.email,
           newEmail,

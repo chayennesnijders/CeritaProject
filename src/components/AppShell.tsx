@@ -134,8 +134,10 @@ export function AppShell() {
           <img src="/cerita-beer.png" alt="" className="size-11 shrink-0 rounded-full bg-[#faf3ea] object-cover" />
           {/* On a phone the bear logo alone; the name only where it fits without being cut off. */}
           <span className="hidden min-w-0 leading-tight min-[440px]:block">
-            <span className="block truncate font-display text-base">CeritaProject</span>
-            <span className="block truncate text-[10px] opacity-70">Jouw verhaal mag er zijn</span>
+            <span className="block truncate font-display text-base">{isStudio ? "CeritaStudio" : "CeritaProject"}</span>
+            <span className="block truncate text-[10px] opacity-70">
+              {isStudio ? "Waar jongeren en kansen samenkomen" : "Jouw verhaal mag er zijn"}
+            </span>
           </span>
         </Link>
         <div className="flex shrink-0 items-center gap-1.5">
