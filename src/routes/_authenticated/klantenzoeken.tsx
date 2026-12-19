@@ -7,6 +7,7 @@ import { useMe } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { OrgTypeOptions } from "@/components/OrgTypeOptions";
 import { PartnerAssignments } from "@/components/PartnerAssignments";
+import { PartnerTraining } from "@/components/PartnerTraining";
 import {
   AUDIENCES,
   PLAYBOOK,
@@ -36,8 +37,6 @@ import {
   PAYOUT_STATE,
   payoutState,
   percentLabel,
-  SALE_TYPES,
-  isSaleType,
   PARTNER_RULES,
   PARTNER_TIPS,
   revenueTotal,
@@ -52,7 +51,7 @@ export const Route = createFileRoute("/_authenticated/klantenzoeken")({
   component: PartnerPortal,
 });
 
-type Tab = "resultaten" | "opdrachten" | "doorgeven" | "materiaal" | "vergoeding" | "samen";
+type Tab = "resultaten" | "opdrachten" | "doorgeven" | "materiaal" | "vergoeding" | "samen" | "training";
 
 async function copyText(text: string, done: string) {
   try {
@@ -75,7 +74,7 @@ function PartnerPortal() {
     queryKey: ["partner-portal", uid],
     enabled: !!uid,
     queryFn: async () => {
-      const [p, l, pay, s] = await Promise.all([
+      const [p, l, pay, s, t] = await Promise.all([
         supabase
           .from("partners")
           .select("name, active, created_at, ref_code")
@@ -84,7 +83,7 @@ function PartnerPortal() {
         supabase
           .from("partner_leads")
           .select("*")
-          .eq("partner_id", uid!)
+          .or(`partner_id.eq.${uid},sales_partner_id.eq.${uid}`)
           .order("created_at", { ascending: false }),
         supabase
           .from("partner_payouts")
@@ -92,8 +91,15 @@ function PartnerPortal() {
           .eq("partner_id", uid!)
           .order("created_at", { ascending: false }),
         supabase.from("partner_settings").select("*").maybeSingle(),
+        supabase.from("partner_training").select("*").eq("user_id", uid!),
       ]);
-      return { partner: p.data, leads: l.data ?? [], payouts: pay.data ?? [], settings: s.data };
+      return {
+        partner: p.data,
+        leads: l.data ?? [],
+        payouts: pay.data ?? [],
+        settings: s.data,
+        training: t.data ?? [],
+      };
     },
   });
   if (!data) return <p className="pt-6 text-sm text-muted-foreground">Je portaal laden…</p>;
@@ -109,8 +115,33 @@ function PartnerPortal() {
             ? "Je bent zelf geen klantenzoeker, dus hier staan geen klanten. Klantenzoekers beheer je in Beheer → Klantenzoekers."
             : "Meld je aan op ceritaproject.nl/klantenzoeker. Na goedkeuring krijg je een mail met je code."}
         </p>
+        {me?.isAdmin && (
+          <div className="pt-3 text-left">
+            <p className="mb-2 text-center text-xs font-semibold text-muted-foreground">
+              Zo ziet de verkoopschool eruit (voorbeeld, er wordt niets opgeslagen):
+            </p>
+            <PartnerTraining uid={uid!} name="Voorbeeld" rows={[]} previewOnly />
+          </div>
+        )}
       </div>
     );
+  // Leadpartner: basistraining passed (opens the portal). Salespartner: salestraining approved.
+  const basisPassed = data.training.some((t) => t.level === "basis" && t.passed_at);
+  const certified = data.training.some((t) => t.level === "groot" && t.approved_at);
+  if (!basisPassed)
+    return (
+      <div className="space-y-4 pt-2">
+        <section className="rounded-3xl bg-warm p-5 text-blush shadow-soft">
+          <p className="text-xs uppercase tracking-widest opacity-75">Klantenzoeker · training</p>
+          <h1 className="mt-1 text-2xl">Welkom {data.partner.name} 👋</h1>
+          <p className="mt-1 text-sm opacity-90">
+            Eerst leer je hoe CeritaStudio werkt. Na de basistoets gaat je portaal vanzelf open.
+          </p>
+        </section>
+        <PartnerTraining uid={uid!} name={data.partner.name} rows={data.training} />
+      </div>
+    );
+  const mine = data.leads.filter((l) => l.partner_id === uid);
   const e = earnings(data.payouts, data.leads);
   const wa = whatsappLinks(data.settings);
   const lines = commissionLines(data.settings);
@@ -124,11 +155,14 @@ function PartnerPortal() {
     ["materiaal", "📦 Materiaal"],
     ["vergoeding", "💶 Geld"],
     ["samen", "💬 Samen"],
+    ["training", certified ? "🏅 Training" : "🎓 Training"],
   ];
   return (
     <div className="space-y-4 pt-2">
       <section className="rounded-3xl bg-warm p-5 text-blush shadow-soft">
-        <p className="text-xs uppercase tracking-widest opacity-75">Klantenzoeker</p>
+        <p className="text-xs uppercase tracking-widest opacity-75">
+          {certified ? "🏅 Leadpartner + Salespartner" : "🔎 Leadpartner"}
+        </p>
         <h1 className="mt-1 text-2xl">Hoi {data.partner.name} 👋</h1>
         <p className="mt-1 text-sm opacity-90">
           {data.partner.active
@@ -140,7 +174,7 @@ function PartnerPortal() {
       <div
         role="tablist"
         aria-label="Portaal"
-        className="grid grid-cols-3 gap-1 rounded-3xl bg-muted p-1 text-xs font-semibold"
+        className="grid grid-cols-4 gap-1 rounded-3xl bg-muted p-1 text-xs font-semibold"
       >
         {tabs.map(([id, label]) => (
           <button
@@ -159,7 +193,7 @@ function PartnerPortal() {
         <>
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
-              ["Doorgegeven", data.leads.length],
+              ["Doorgegeven", mine.length],
               ["Gesprekken", (e.counts["gesprek_gehad"] ?? 0) + (e.counts["licentie"] ?? 0)],
               ["Klanten", e.counts["licentie"] ?? 0],
             ].map(([label, n]) => (
@@ -216,7 +250,13 @@ function PartnerPortal() {
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {dealLabel(l.deal) ? `${dealLabel(l.deal)} · ` : ""}
-                    {isSaleType(l.sale_type) ? `${SALE_TYPES[l.sale_type].emoji} ${SALE_TYPES[l.sale_type].label} · ` : ""}
+                    {l.partner_id === uid && l.sales_partner_id === uid
+                      ? "⭐ Gevonden én verkocht · "
+                      : l.sales_partner_id === uid
+                        ? "🤝 Jij verkoopt · "
+                        : l.sales_partner_id
+                          ? "🔎 Jij vond, een salespartner verkoopt · "
+                          : ""}
                     {l.revenue != null ? `Omzet ${amountLabel(l.revenue)} · ` : ""}
                     {l.admin_note || st.hint}
                   </p>
@@ -263,13 +303,30 @@ function PartnerPortal() {
         ))}
 
       {tab === "opdrachten" &&
-        (data.partner.active ? (
+        (!certified ? (
+          <div className="space-y-3 rounded-3xl bg-card p-5 text-center shadow-soft">
+            <p className="text-4xl">🏅</p>
+            <h2 className="text-lg">Verkoopopdrachten zijn voor salespartners</h2>
+            <p className="text-sm text-muted-foreground">
+              Als salespartner voer je het verkoopgesprek met scholen en organisaties. Doe de salestraining
+              en de toets. Na goedkeuring krijg je hier opdrachten. Verkoop je een klant die je zelf vond?
+              Dan krijg je 20%.
+            </p>
+            <Button className="w-full" onClick={() => setTab("training")}>
+              🎓 Naar de salestraining
+            </Button>
+          </div>
+        ) : data.partner.active ? (
           <PartnerAssignments uid={uid!} settings={data.settings} />
         ) : (
           <p className="rounded-3xl bg-card p-4 text-sm shadow-soft">
             Je account staat op pauze, dus je krijgt nu geen opdrachten.
           </p>
         ))}
+
+      {tab === "training" && (
+        <PartnerTraining uid={uid!} name={data.partner.name} rows={data.training} />
+      )}
 
       {tab === "materiaal" && <SalesMaterial name={data.partner.name} code={code} fallback={link} />}
 

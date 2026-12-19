@@ -10,7 +10,9 @@ import {
   orgTypeLabel,
   PARTNER_BRANDS,
   percentLabel,
-  salePercent,
+  amountLabel,
+  brandName,
+  ROLE_PERCENT,
   type PartnerSettings,
 } from "@/lib/partner";
 import {
@@ -107,6 +109,10 @@ export function PartnerAssignments({ uid, settings }: { uid: string; settings: P
               </p>
               <p className="text-xs">Wil graag: {a.contact_ways.map(wayLabel).join(" · ")}</p>
               <p className="text-xs">
+                📦 {brandName(a.brand)}
+                {a.expected_value != null ? ` · 💶 verwacht ${amountLabel(a.expected_value)}` : ""}
+              </p>
+              <p className="text-xs">
                 👤 {a.contact_name}
                 {a.contact_role ? ` (${a.contact_role})` : ""}
                 {a.email && (
@@ -150,6 +156,8 @@ type Row = {
   province: string | null;
   contact_ways: string[];
   question: string | null;
+  expected_value: number | null;
+  from_lead: boolean;
 };
 
 function OpenCard({ a, uid, settings }: { a: Row; uid: string; settings: PartnerSettings | null }) {
@@ -189,11 +197,16 @@ function OpenCard({ a, uid, settings }: { a: Row; uid: string; settings: Partner
           </span>
         ))}
       </div>
+      <ul className="space-y-0.5 text-xs">
+        <li>📦 Product: {brandName(a.brand)}</li>
+        {a.expected_value != null && <li>💶 Verwachte verkoopwaarde: {amountLabel(a.expected_value)}</li>}
+      </ul>
       {a.question && <p className="rounded-2xl bg-muted/60 p-2 text-xs">💬 {a.question}</p>}
       <p className="text-xs text-muted-foreground">
-        💶 {percentLabel(salePercent("lead", settings))} als wij de verkoop doen,{" "}
-        {percentLabel(salePercent("zelf", settings))} als jij zelf verkoopt. Van wat de school betaalt,
-        zodra die heeft betaald.
+        🤝 Jij wordt de salespartner: {percentLabel(settings?.sales_percent ?? ROLE_PERCENT.sales)} van wat de
+        organisatie betaalt (zonder btw), zodra die heeft betaald.
+        {a.from_lead ? " Een leadpartner vond deze klant en krijgt ook zijn deel." : ""} De naam en
+        contactgegevens zie je zodra je aanneemt.
       </p>
       <div className="grid grid-cols-2 gap-2">
         <Button className="rounded-full" disabled={busy} onClick={() => void answer(true)}>
