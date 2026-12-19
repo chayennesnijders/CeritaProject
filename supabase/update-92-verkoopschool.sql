@@ -204,6 +204,8 @@ BEGIN
   IF TG_OP = 'INSERT' THEN
     NEW.status := 'nieuw'; NEW.earned := NULL; NEW.paid_at := NULL; NEW.admin_note := NULL;
     NEW.deal := NULL; NEW.revenue := NULL;
+    -- Only accepting an assignment makes someone the seller of a new customer: that is themselves.
+    IF NEW.sales_partner_id IS DISTINCT FROM NEW.partner_id THEN NEW.sales_partner_id := NULL; END IF;
     IF NOT public.is_basis_trained(NEW.partner_id) THEN
       RAISE EXCEPTION 'Rond eerst de basistraining af, dan kun je klanten doorgeven.';
     END IF;
