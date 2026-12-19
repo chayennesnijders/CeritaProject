@@ -31,6 +31,25 @@ export function storeLinks(p: { platform: "ios" | "android" | "other"; native: b
   return [apple, google];
 }
 
+/**
+ * CeritaStudio has its own address: ceritastudio.nl is the same app, opening on the platform page
+ * (/ceritastudio). src/server.ts sends "/" there; sign-up and confirmation links stay on the address the
+ * visitor came from, so their login lands on ceritastudio.nl too.
+ */
+export const STUDIO_URL = "https://ceritastudio.nl";
+export const STUDIO_HOSTS = ["ceritastudio.nl", "www.ceritastudio.nl"] as const;
+export const isStudioHost = (host: string | null | undefined) =>
+  !!host && (STUDIO_HOSTS as readonly string[]).includes(host.toLowerCase().replace(/:\d+$/, ""));
+/** Sign-up for CeritaStudio on the address the visitor is on (ceritastudio.nl or the app). */
+export const studioSignup = (kant: "org" | "talent") => `/auth?rol=studio&kant=${kant}`;
+
+/** The CeritaStudio menu on the platform's own pages. */
+export const STUDIO_NAV = [
+  { to: "/ceritastudio", emoji: "✨", label: "Het platform" },
+  { to: "/voor-organisaties", emoji: "📚", label: "CeritaStudio Lessen" },
+  { to: "/klantenzoeker", emoji: "💼", label: "Werken vanuit huis" },
+] as const;
+
 /** The website's menu: one path for every visitor. */
 export const SITE_NAV = [
   { to: "/voor-jongeren", emoji: "🙋", label: "Jongeren" },
