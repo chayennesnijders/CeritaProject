@@ -134,6 +134,7 @@ export type PartnerSettings = {
   per_appointment: number | null;
   lead_percent?: number | null;
   self_percent?: number | null;
+  sales_percent?: number | null;
   project_monthly: string | null;
   project_yearly: string | null;
   studio_deal: string | null;
@@ -161,6 +162,30 @@ export const SALE_TYPES = {
   },
 } as const;
 export type SaleType = keyof typeof SALE_TYPES;
+/**
+ * Since update-92 commission goes per role: the leadpartner (found the customer) and the salespartner
+ * (sold it) each get their percentage; one person doing both gets both. Only a lead: nothing yet.
+ */
+export const ROLE_PERCENT = { lead: 10, sales: 10 } as const;
+export const PAYOUT_ROLES = {
+  lead: { emoji: "🔎", label: "Leadpartner" },
+  sales: { emoji: "🤝", label: "Salespartner" },
+  beide: { emoji: "⭐", label: "Gevonden én verkocht" },
+} as const;
+/** The commission lines one payment makes (mirrors admin_add_payment in update-92). */
+export function paymentSplit(
+  lead: { partner_id: string; sales_partner_id: string | null; lead_share: boolean },
+  s?: Pick<PartnerSettings, "lead_percent" | "sales_percent"> | null,
+) {
+  const lp = s?.lead_percent ?? ROLE_PERCENT.lead;
+  const sp = s?.sales_percent ?? ROLE_PERCENT.sales;
+  if (lead.lead_share && lead.sales_partner_id === lead.partner_id)
+    return [{ role: "beide" as const, partner: lead.partner_id, percent: lp + sp }];
+  return [
+    ...(lead.lead_share ? [{ role: "lead" as const, partner: lead.partner_id, percent: lp }] : []),
+    ...(lead.sales_partner_id ? [{ role: "sales" as const, partner: lead.sales_partner_id, percent: sp }] : []),
+  ];
+}
 export const isSaleType = (t: string | null | undefined): t is SaleType => !!t && t in SALE_TYPES;
 
 /** The percentage for a kind of sale, from partner_settings (10% and 20% until changed). */
@@ -194,17 +219,16 @@ export const percentLabel = (n: number) => `${String(n).replace(".", ",")}%`;
 
 /** What the commission is, from partner_settings. Empty amounts say "volgt binnenkort". */
 export function commissionLines(s: PartnerSettings | null | undefined) {
+  const lead = s?.lead_percent ?? ROLE_PERCENT.lead;
+  const sales = s?.sales_percent ?? ROLE_PERCENT.sales;
   return {
     project: [
+      { emoji: "🔎", label: "Leadpartner: jij vond de klant", value: `${percentLabel(lead)} van wat de school betaalt` },
+      { emoji: "🤝", label: "Salespartner: jij verkocht", value: `${percentLabel(sales)} van wat de school betaalt` },
       {
-        emoji: SALE_TYPES.lead.emoji,
-        label: `${SALE_TYPES.lead.label}: ${SALE_TYPES.lead.hint.toLowerCase()}`,
-        value: `${percentLabel(salePercent("lead", s))} van wat de school betaalt`,
-      },
-      {
-        emoji: SALE_TYPES.zelf.emoji,
-        label: `${SALE_TYPES.zelf.label}: ${SALE_TYPES.zelf.hint.toLowerCase()}`,
-        value: `${percentLabel(salePercent("zelf", s))} van wat de school betaalt`,
+        emoji: "⭐",
+        label: "Allebei: jij vond én verkocht de klant",
+        value: `${percentLabel(lead + sales)} van wat de school betaalt`,
       },
       {
         emoji: "📅",

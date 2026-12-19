@@ -12,6 +12,7 @@ import {
   applicationProblem,
   brandName,
   commissionLines,
+  paymentSplit,
   dealLabel,
   earnings,
   leadProblem,
@@ -45,24 +46,33 @@ describe("klantenzoekers", () => {
     expect(partnerMayOpen("/berichten/1")).toBe(false);
     expect(partnerMayOpen("/buddy")).toBe(false);
   });
-  it("shows commission per kind of sale, 10% and 20% until changed", () => {
+  it("shows commission per role, 10% + 10% and 20% for both until changed", () => {
     const empty = commissionLines(null);
-    expect(empty.project[0]!.value).toBe("10% van wat de school betaalt");
-    expect(empty.project[1]!.value).toBe("20% van wat de school betaalt");
-    expect(empty.project[2]!.value).toBe("volgt binnenkort");
+    expect(empty.project.map((l) => l.value.split(" ")[0])).toEqual(["10%", "10%", "20%", "volgt"]);
     const set = commissionLines({
       per_appointment: 20,
       lead_percent: 12.5,
-      self_percent: 25,
+      sales_percent: 15,
       project_monthly: null,
       project_yearly: null,
       studio_deal: null,
       studio_monthly: null,
     });
     expect(set.project[0]!.value).toBe("12,5% van wat de school betaalt");
-    expect(set.project[1]!.value).toBe("25% van wat de school betaalt");
-    expect(set.project[2]!.value).toMatch(/20,00/);
+    expect(set.project[1]!.value).toBe("15% van wat de school betaalt");
+    expect(set.project[2]!.value).toBe("27,5% van wat de school betaalt");
+    expect(set.project[3]!.value).toMatch(/20,00/);
     expect(amountLabel(null)).toBe("volgt binnenkort");
+  });
+  it("splits one payment over leadpartner and salespartner", () => {
+    const a = "a", b = "b";
+    expect(paymentSplit({ partner_id: a, sales_partner_id: b, lead_share: true })).toEqual([
+      { role: "lead", partner: a, percent: 10 },
+      { role: "sales", partner: b, percent: 10 },
+    ]);
+    expect(paymentSplit({ partner_id: a, sales_partner_id: a, lead_share: true })).toEqual([{ role: "beide", partner: a, percent: 20 }]);
+    expect(paymentSplit({ partner_id: b, sales_partner_id: b, lead_share: false })).toEqual([{ role: "sales", partner: b, percent: 10 }]);
+    expect(paymentSplit({ partner_id: a, sales_partner_id: null, lead_share: true })).toEqual([{ role: "lead", partner: a, percent: 10 }]);
   });
   it("works out the commission on what the school paid", () => {
     expect(salePercent("lead")).toBe(10);
