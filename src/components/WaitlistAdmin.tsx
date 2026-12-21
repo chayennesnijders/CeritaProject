@@ -363,10 +363,8 @@ function LaunchMailCard({ open }: { open: { jongere: number; ouder: number } }) 
       void qc.invalidateQueries({ queryKey: ["waitlist"] });
     }
   }
-  const groups = [
-    ["jongere", "🧑 Jongeren"],
-    ["ouder", "👨‍👩‍👧 Ouders"],
-  ] as const;
+  // Only young people get the launch mail (the owner's choice); parents stay on the list as they are.
+  const groups = [["jongere", "🧑 Jongeren"]] as const;
   return (
     <div className="space-y-2 rounded-2xl border-2 border-primary bg-secondary p-3 text-sm text-secondary-foreground">
       <p className="font-semibold">🚀 Lanceermail: "De app is er!"</p>
