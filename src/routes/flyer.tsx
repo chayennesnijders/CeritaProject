@@ -85,8 +85,8 @@ function FlyerPage() {
             </p>
             <p className="mt-2 text-[clamp(12px,2vw,17px)] text-[#6B4A35]">
               {APP_LIVE
-                ? "Gratis. Maak een account en begin meteen. Jonger dan 16? Dan doe je het samen met je ouder of verzorger."
-                : "Gratis. Je hoort het als eerste als de app er is. Jonger dan 16? Dan doe je het samen met je ouder of verzorger."}
+                ? "Gratis. Maak een account en begin meteen."
+                : "Gratis. Je hoort het als eerste als de app er is."}
             </p>
           </div>
         </div>

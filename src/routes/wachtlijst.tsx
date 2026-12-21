@@ -395,7 +395,7 @@ function OpenNow({ parent, placesLeft }: { parent: boolean; placesLeft: number |
       <p className="text-muted-foreground">
         {parent
           ? "Maak een ouder-account. U ziet niets van de jongeren, ook niet van uw eigen kind: zo blijft het hun veilige plek."
-          : "Een veilige plek voor jongeren van 13 tot 27. Gratis en zonder advertenties. Jonger dan 16? Dan doe je het samen met je ouder of verzorger."}
+          : "Een veilige plek voor jongeren van 13 tot 27. Gratis en zonder advertenties."}
       </p>
       {!parent && placesLeft !== null && placesLeft > 0 && (
         <p className="rounded-2xl border-2 border-primary bg-secondary p-3 text-sm text-secondary-foreground">
