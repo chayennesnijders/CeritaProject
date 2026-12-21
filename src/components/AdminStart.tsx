@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ADMIN_PAGES, visibleGroups, type AdminPage } from "@/lib/admin-nav";
+import { AdminUsage } from "@/components/AdminUsage";
 
 type Tile = { page: AdminPage; emoji: string; label: string; count: number; urgent?: boolean };
 
@@ -159,6 +160,8 @@ export function AdminStart({
           </button>
         </section>
       )}
+
+      {canSee("overzicht") && <AdminUsage />}
 
       {visibleGroups(canSee).map((g) => (
         <section key={g.title} className="space-y-2">

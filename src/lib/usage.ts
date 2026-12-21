@@ -1,0 +1,76 @@
+/**
+ * Beheer → Start: who was active and what gets used (usage_stats, update-96). Pure helpers so the
+ * dashboard and its test agree on what counts as "little used".
+ */
+export type UsageFeature = {
+  key: string;
+  label: string;
+  emoji: string;
+  users: number;
+  actions: number;
+  private: boolean;
+};
+
+export type UsagePerson = {
+  id: string;
+  name: string | null;
+  age_group: string | null;
+  soort: string;
+  dagen: number;
+  laatst: string | null;
+  what: Record<string, number>;
+  total: number;
+};
+
+export type UsageStats = {
+  days: number;
+  since: string;
+  members: number;
+  active: number;
+  per_soort: Record<string, number>;
+  per_dag: { day: string; n: number }[];
+  features: UsageFeature[];
+  people: UsagePerson[];
+};
+
+export const SOORT_LABEL: Record<string, string> = {
+  jongere: "jongeren",
+  ouder: "ouders",
+  leraar: "leraren",
+  klantenzoeker: "klantenzoekers",
+  studio: "CeritaStudio",
+};
+
+export const AGE_LABEL: Record<string, string> = {
+  junior: "13–15",
+  senior: "16–25",
+  adult: "26–27",
+};
+
+/** Most used first: by number of members, then by how often. */
+export function rankFeatures(features: UsageFeature[]) {
+  return [...features].sort((a, b) => b.users - a.users || b.actions - a.actions);
+}
+
+/**
+ * A feature is "little used" when at most 10% of the active members used it (and fewer than 3).
+ * With no active members nothing is judged yet.
+ */
+export function isLittleUsed(f: UsageFeature, active: number) {
+  if (active <= 0) return false;
+  return f.users === 0 || (f.users < 3 && f.users / active <= 0.1);
+}
+
+/** The features a person used most, as "📖 3" chips, at most `max`. */
+export function topUses(
+  person: UsagePerson,
+  features: UsageFeature[],
+  max = 4,
+): { emoji: string; label: string; n: number }[] {
+  const byKey = new Map(features.map((f) => [f.key, f]));
+  return Object.entries(person.what)
+    .filter(([k, n]) => n > 0 && byKey.has(k))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, max)
+    .map(([k, n]) => ({ emoji: byKey.get(k)!.emoji, label: byKey.get(k)!.label, n }));
+}
