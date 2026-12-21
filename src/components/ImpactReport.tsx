@@ -131,9 +131,8 @@ export function ImpactReport() {
       <div className="rounded-3xl bg-card p-4 text-sm shadow-soft print:hidden">
         <p className="font-semibold">🌱 Cijfers op nul zetten</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Bijvoorbeeld bij de lancering, zodat testberichten niet meetellen. Alles over activiteit
-          telt dan opnieuw vanaf nu. Leden in totaal en de leeftijdsgroepen blijven alle huidige
-          leden tellen. Er wordt niets verwijderd.
+          Bijvoorbeeld bij de lancering, zodat testaccounts en testberichten niet meetellen. Alles
+          telt dan opnieuw vanaf nu, ook de leden en de leeftijdsgroepen. Er wordt niets verwijderd.
         </p>
         {confirmReset ? (
           <div className="mt-3 flex gap-2">
