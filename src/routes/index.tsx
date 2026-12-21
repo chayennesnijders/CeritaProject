@@ -1,7 +1,15 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { isNativeApp } from "@/lib/install";
-import { SiteCard, SiteHero, SiteLayout, SiteSection, StoreButtons } from "@/components/SiteLayout";
+import {
+  HeroStoreLinks,
+  IphoneStepsBlock,
+  SiteCard,
+  SiteHero,
+  SiteLayout,
+  SiteSection,
+  StoreButtons,
+} from "@/components/SiteLayout";
 import { APP_URL, APP_LIVE, WAITLIST_PATH } from "@/lib/site";
 
 /** In the App Store / Play Store app the website is not shown: "/" goes straight to the app. */
@@ -51,12 +59,15 @@ function Home() {
             : { label: "Zet je op de wachtlijst", href: WAITLIST_PATH }
         }
         secondary={{ label: "Wat is CeritaProject?", href: "#wat" }}
-      />
+      >
+        {APP_LIVE && <HeroStoreLinks />}
+      </SiteHero>
 
       {APP_LIVE && (
         <section
+          id="iphone"
           aria-labelledby="app-is-er"
-          className="mt-6 flex flex-col gap-4 rounded-[2rem] border-2 border-primary bg-secondary p-6 text-secondary-foreground sm:flex-row sm:items-center sm:justify-between"
+          className="mt-6 flex scroll-mt-24 flex-col gap-4 rounded-[2rem] border-2 border-primary bg-secondary p-6 text-secondary-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
         >
           <div>
             <p id="app-is-er" className="text-2xl font-bold">
@@ -67,6 +78,7 @@ function Home() {
             </p>
           </div>
           <StoreButtons />
+          <IphoneStepsBlock />
         </section>
       )}
 

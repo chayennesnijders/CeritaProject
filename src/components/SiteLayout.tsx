@@ -3,7 +3,16 @@ import { HELP_LINES, ORG } from "@/lib/legal";
 import { useEffect, useState } from "react";
 import { INSTALL_STEPS, isNativeApp, platformOf } from "@/lib/install";
 import { useAppStoreLive } from "@/lib/use-app-store";
-import { APP_LIVE, APP_URL, SITE_NAV, STUDIO_LOGIN, STUDIO_NAV, storeLinks } from "@/lib/site";
+import {
+  APP_LIVE,
+  APP_STORE_URL,
+  APP_URL,
+  PLAY_URL,
+  SITE_NAV,
+  STUDIO_LOGIN,
+  STUDIO_NAV,
+  storeLinks,
+} from "@/lib/site";
 
 /**
  * The public website (ceritaproject.nl): one calm layout for everyone, readable without an account.
@@ -187,12 +196,14 @@ export function SiteHero({
   text,
   primary,
   secondary,
+  children,
 }: {
   emoji: string;
   title: string;
   text: string;
   primary?: { label: string; href: string };
   secondary?: { label: string; href: string };
+  children?: React.ReactNode;
 }) {
   return (
     <section className="mt-6 rounded-[2rem] bg-warm px-6 py-10 text-blush sm:px-10 sm:py-14">
@@ -201,6 +212,7 @@ export function SiteHero({
       </p>
       <h1 className="mt-3 max-w-3xl text-4xl font-bold leading-tight sm:text-5xl">{title}</h1>
       <p className="mt-4 max-w-2xl text-lg opacity-90">{text}</p>
+      {children}
       {(primary || secondary) && (
         <div className="mt-6 flex flex-wrap gap-3">
           {primary && (
@@ -313,6 +325,60 @@ export function StoreButtons({ className = "" }: { className?: string }) {
           <b>app.ceritaproject.nl</b> in Safari en zet je hem op je beginscherm.
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Two big buttons for the top of the home page: Google Play, and for iPhone the App Store once it is
+ * there, until then the home-screen steps further down the page (#iphone). Hidden inside the store
+ * apps and a home-screen install, where the visitor already has the app.
+ */
+export function HeroStoreLinks() {
+  const appStore = useAppStoreLive();
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    const standalone =
+      typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches;
+    setHidden(isNativeApp(navigator.userAgent) || standalone);
+  }, []);
+  if (hidden) return null;
+  const pill =
+    "flex items-center gap-2 rounded-full bg-secondary px-5 py-3 font-semibold text-secondary-foreground";
+  return (
+    <div className="mt-6 flex flex-wrap gap-3">
+      <a href={PLAY_URL} target="_blank" rel="noreferrer" className={pill}>
+        <span aria-hidden>🤖</span> Android: Google Play
+      </a>
+      <a
+        href={appStore ? APP_STORE_URL : "#iphone"}
+        {...(appStore ? { target: "_blank", rel: "noreferrer" } : {})}
+        className={pill}
+      >
+        <span aria-hidden>🍎</span> iPhone{appStore ? ": App Store" : ": zo zet je hem erop"}
+      </a>
+    </div>
+  );
+}
+
+/**
+ * Target of the hero's iPhone button (#iphone) on other devices: the home-screen steps with a title.
+ * On an iPhone StoreButtons already shows them, and once the app is in the App Store nothing is needed.
+ */
+export function IphoneStepsBlock() {
+  const appStore = useAppStoreLive();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const standalone =
+      typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches;
+    setShow(
+      platformOf(navigator.userAgent) !== "ios" && !isNativeApp(navigator.userAgent) && !standalone,
+    );
+  }, []);
+  if (!show || appStore) return null;
+  return (
+    <div className="mt-4 w-full rounded-2xl bg-background/60 p-4">
+      <HomeScreenSteps />
     </div>
   );
 }
