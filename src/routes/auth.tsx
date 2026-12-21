@@ -367,7 +367,7 @@ function AuthPage() {
           <p className="text-3xl">💌</p>
           <p>
             {mode === "forgot"
-              ? "Check je e-mail. Klik op de link om een nieuw wachtwoord te kiezen."
+              ? "Check je e-mail (ook je spam). Klik op de link om een nieuw wachtwoord te kiezen. Geen mail binnen 5 minuten? Dan heeft dit adres waarschijnlijk nog geen account. Op de wachtlijst staan is geen account: maak er dan een met ‘Account maken’."
               : "Check je e-mail en klik op de link om je account te bevestigen."}
           </p>
           <p className="text-sm">Niet gezien? Kijk ook in je spam- of reclamemap.</p>
