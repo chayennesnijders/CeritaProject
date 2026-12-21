@@ -224,6 +224,11 @@ function AuthPage() {
           );
           return;
         }
+        // With e-mail confirmation off in Supabase, sign-up hands back a session: go straight in.
+        if (data.session) {
+          nav({ href: next });
+          return;
+        }
         setSent(true);
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });

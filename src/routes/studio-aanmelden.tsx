@@ -14,13 +14,18 @@ type Mode = "aanmelden" | "inloggen" | "vergeten";
 export const Route = createFileRoute("/studio-aanmelden")({
   validateSearch: (s: Record<string, unknown>) => ({
     kant: s["kant"] === "org" || s["kant"] === "talent" ? (s["kant"] as Side) : undefined,
-    inloggen: s["inloggen"] === 1 || s["inloggen"] === "1" || s["inloggen"] === true ? true : undefined,
+    inloggen:
+      s["inloggen"] === 1 || s["inloggen"] === "1" || s["inloggen"] === true ? true : undefined,
     terug: typeof s["terug"] === "string" ? (s["terug"] as string) : undefined,
   }),
   head: () => ({
     meta: [
       { title: "Aanmelden bij CeritaStudio" },
-      { name: "description", content: "Maak je account voor CeritaStudio, als organisatie of als jongere van 18 tot en met 27." },
+      {
+        name: "description",
+        content:
+          "Maak je account voor CeritaStudio, als organisatie of als jongere van 18 tot en met 27.",
+      },
     ],
   }),
   component: StudioSignup,
@@ -55,11 +60,17 @@ function StudioSignup() {
     setError(null);
     if (mode === "aanmelden") {
       if (!side) return setError("Kies eerst: organisatie of jongere.");
-      if (name.trim().length < 2) return setError(side === "org" ? "Vul de naam van je organisatie in." : "Vul je voornaam in.");
+      if (name.trim().length < 2)
+        return setError(
+          side === "org" ? "Vul de naam van je organisatie in." : "Vul je voornaam in.",
+        );
       if (side === "talent" && (!birthdate || !talentAgeOk(birthdate)))
-        return setError(`CeritaStudio is nu voor jongeren van ${TALENT_MIN_AGE} tot en met ${TALENT_MAX_AGE} jaar.`);
+        return setError(
+          `CeritaStudio is nu voor jongeren van ${TALENT_MIN_AGE} tot en met ${TALENT_MAX_AGE} jaar.`,
+        );
       if (!pw.ok) return setError("Kies een wachtwoord van minstens 8 tekens.");
-      if (!agree) return setError("Vink aan dat je akkoord gaat met de regels en de privacyverklaring.");
+      if (!agree)
+        return setError("Vink aan dat je akkoord gaat met de regels en de privacyverklaring.");
     }
     setBusy(true);
     try {
@@ -80,7 +91,14 @@ function StudioSignup() {
         if (error) throw error;
         if (data.user && !data.user.identities?.length) {
           setMode("inloggen");
-          setError("Dit e-mailadres heeft al een account. Log hieronder in of kies ‘Wachtwoord vergeten?’.");
+          setError(
+            "Dit e-mailadres heeft al een account. Log hieronder in of kies ‘Wachtwoord vergeten?’.",
+          );
+          return;
+        }
+        // With e-mail confirmation off in Supabase, sign-up hands back a session: go straight in.
+        if (data.session) {
+          nav({ href: next });
           return;
         }
         setSent("aanmelden");
@@ -117,7 +135,10 @@ function StudioSignup() {
           <div className="space-y-3 rounded-3xl bg-card p-6 text-center shadow-soft">
             <p>Je bent al ingelogd 🙌</p>
             {me.isAdmin ? (
-              <Button className="h-12 w-full rounded-full" onClick={() => nav({ to: "/studio-beheer" })}>
+              <Button
+                className="h-12 w-full rounded-full"
+                onClick={() => nav({ to: "/studio-beheer" })}
+              >
                 ✨ Naar het beheer
               </Button>
             ) : (
@@ -155,7 +176,11 @@ function StudioSignup() {
           </div>
         ) : (
           <>
-            <div role="tablist" aria-label="Aanmelden of inloggen" className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-sm font-semibold">
+            <div
+              role="tablist"
+              aria-label="Aanmelden of inloggen"
+              className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-sm font-semibold"
+            >
               {(
                 [
                   ["aanmelden", "Account maken"],
@@ -186,7 +211,12 @@ function StudioSignup() {
                     {(
                       [
                         ["org", "🏢", "Organisatie", "Bedrijf, organisatie of particulier"],
-                        ["talent", "🙋", "Jongere", `${TALENT_MIN_AGE} tot en met ${TALENT_MAX_AGE} jaar`],
+                        [
+                          "talent",
+                          "🙋",
+                          "Jongere",
+                          `${TALENT_MIN_AGE} tot en met ${TALENT_MAX_AGE} jaar`,
+                        ],
                       ] as const
                     ).map(([id, emoji, label, sub]) => (
                       <button
@@ -206,15 +236,31 @@ function StudioSignup() {
                   </div>
                   {side && (
                     <label className="block text-sm">
-                      {side === "org" ? "Naam van je organisatie (of je eigen naam als particulier)" : "Je voornaam"}
-                      <input className={field} value={name} maxLength={side === "org" ? 120 : 60} onChange={(e) => setName(e.target.value)} autoComplete={side === "org" ? "organization" : "given-name"} />
+                      {side === "org"
+                        ? "Naam van je organisatie (of je eigen naam als particulier)"
+                        : "Je voornaam"}
+                      <input
+                        className={field}
+                        value={name}
+                        maxLength={side === "org" ? 120 : 60}
+                        onChange={(e) => setName(e.target.value)}
+                        autoComplete={side === "org" ? "organization" : "given-name"}
+                      />
                     </label>
                   )}
                   {side === "talent" && (
                     <label className="block text-sm">
                       Je geboortedatum
-                      <input type="date" className={field} value={birthdate} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setBirthdate(e.target.value)} />
-                      <span className="mt-1 block text-xs text-muted-foreground">Organisaties zien alleen je leeftijd, nooit je geboortedatum.</span>
+                      <input
+                        type="date"
+                        className={field}
+                        value={birthdate}
+                        max={new Date().toISOString().slice(0, 10)}
+                        onChange={(e) => setBirthdate(e.target.value)}
+                      />
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        Organisaties zien alleen je leeftijd, nooit je geboortedatum.
+                      </span>
                     </label>
                   )}
                 </>
@@ -222,7 +268,14 @@ function StudioSignup() {
 
               <label className="block text-sm">
                 E-mailadres
-                <input type="email" required className={field} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+                <input
+                  type="email"
+                  required
+                  className={field}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                />
               </label>
               {mode !== "vergeten" && (
                 <label className="block text-sm">
@@ -236,14 +289,21 @@ function StudioSignup() {
                     autoComplete={mode === "aanmelden" ? "new-password" : "current-password"}
                   />
                   {mode === "aanmelden" && password && !pw.ok && (
-                    <span className="mt-1 block text-xs text-muted-foreground">Nog {pw.left} tekens</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      Nog {pw.left} tekens
+                    </span>
                   )}
                 </label>
               )}
 
               {mode === "aanmelden" && (
                 <label className="flex items-start gap-2 text-xs">
-                  <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
+                  <input
+                    type="checkbox"
+                    checked={agree}
+                    onChange={(e) => setAgree(e.target.checked)}
+                    className="mt-0.5"
+                  />
                   <span>
                     Ik ga akkoord met de{" "}
                     <Link to="/voorwaarden" className="underline">
@@ -258,25 +318,44 @@ function StudioSignup() {
                 </label>
               )}
 
-              {error && <p className="rounded-2xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+              {error && (
+                <p className="rounded-2xl bg-destructive/10 p-3 text-sm text-destructive">
+                  {error}
+                </p>
+              )}
 
               <Button type="submit" disabled={busy} className="h-12 w-full rounded-full text-base">
-                {busy ? "Even geduld…" : mode === "aanmelden" ? "Account maken" : mode === "inloggen" ? "Inloggen" : "Stuur herstel-link"}
+                {busy
+                  ? "Even geduld…"
+                  : mode === "aanmelden"
+                    ? "Account maken"
+                    : mode === "inloggen"
+                      ? "Inloggen"
+                      : "Stuur herstel-link"}
               </Button>
 
               {mode === "inloggen" && (
-                <button type="button" onClick={() => setMode("vergeten")} className="block w-full text-center text-sm font-semibold text-primary">
+                <button
+                  type="button"
+                  onClick={() => setMode("vergeten")}
+                  className="block w-full text-center text-sm font-semibold text-primary"
+                >
                   Wachtwoord vergeten?
                 </button>
               )}
               {mode === "vergeten" && (
-                <button type="button" onClick={() => setMode("inloggen")} className="block w-full text-center text-sm text-muted-foreground underline">
+                <button
+                  type="button"
+                  onClick={() => setMode("inloggen")}
+                  className="block w-full text-center text-sm text-muted-foreground underline"
+                >
                   Terug naar inloggen
                 </button>
               )}
             </form>
             <p className="text-center text-xs text-muted-foreground">
-              Met een CeritaStudio-account zie je alleen CeritaStudio, niets van de jongeren-app van CeritaProject.
+              Met een CeritaStudio-account zie je alleen CeritaStudio, niets van de jongeren-app van
+              CeritaProject.
             </p>
           </>
         )}
