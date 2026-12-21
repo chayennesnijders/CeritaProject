@@ -82,6 +82,15 @@ export const DB_UPDATES = [
   { id: "81", label: "Update 81 (klantenzoekers)" },
   { id: "82", label: "Update 82 (klantenzoekers: CeritaStudio, test en WhatsApp)" },
   { id: "83", label: "Update 83 (intake voor scholen)" },
+  { id: "84", label: "Update 84 (geen komma vóór en/of in de teksten)" },
+  { id: "85", label: "Update 85 (maximaal aantal docenten per schoolcode)" },
+  { id: "86-88", label: "Updates 86 t/m 88 (lespakketten verkopen: commissie en twee markten)" },
+  { id: "89", label: "Update 89 (proeflessen met e-mail)" },
+  { id: "90", label: "Update 90 (opdrachten voor klantenzoekers)" },
+  { id: "91", label: "Update 91 (opdrachten slimmer)" },
+  { id: "92", label: "Update 92 (verkoopschool)" },
+  { id: "93", label: "Update 93 (CeritaStudio)" },
+  { id: "94", label: "Update 94 (CeritaStudio-afspraken)" },
 ] as const;
 
 /** "The app runs in Vercel project X (Production) and sees these Firebase names: …" */

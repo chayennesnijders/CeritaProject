@@ -51,7 +51,8 @@ export async function pushToUser(userId: string, msg: Push) {
       if (r.status === 200) sent++;
       else {
         console.error(`APNs send failed [${r.status}]: ${r.reason}`);
-        if (apnsTokenGone(r.status, r.reason)) await supabaseAdmin.from("push_tokens").delete().eq("token", token);
+        if (apnsTokenGone(r.status, r.reason))
+          await supabaseAdmin.from("push_tokens").delete().eq("token", token);
       }
       continue;
     }
@@ -530,8 +531,7 @@ export const sendTestEmail = createServerFn({ method: "POST" })
         ok: false,
         message: `Deze staan niet in Vercel (Production): ${missing.join(", ")}`,
       };
-    const to =
-      data.to || (typeof context.claims.email === "string" ? context.claims.email : "");
+    const to = data.to || (typeof context.claims.email === "string" ? context.claims.email : "");
     if (!to) return { ok: false, message: "Je account heeft geen e-mailadres." };
     const from = process.env["EMAIL_FROM"] ?? "CeritaProject <noreply@notify.ceritaproject.nl>";
     // The real "Wachtwoord vergeten" email, rendered and sent exactly like the Supabase hook does,
@@ -583,7 +583,20 @@ export const getLaunchChecks = createServerFn({ method: "POST" })
       return !error;
     };
     const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
-    const [chat, groupsBy, compliments, playlists, books, questions, buddy, lessons, parents, corner, safety51, checkIn52] = await Promise.all([
+    const [
+      chat,
+      groupsBy,
+      compliments,
+      playlists,
+      books,
+      questions,
+      buddy,
+      lessons,
+      parents,
+      corner,
+      safety51,
+      checkIn52,
+    ] = await Promise.all([
       exists("chat_games"),
       exists("groups", "created_by"),
       exists("compliments"),
@@ -594,7 +607,9 @@ export const getLaunchChecks = createServerFn({ method: "POST" })
       exists("lessons"),
       exists("parent_checks"),
       exists("profiles", "also_parent"),
-      Promise.all([exists("contact_signals"), exists("guide_progress")]).then((r) => r.every(Boolean)),
+      Promise.all([exists("contact_signals"), exists("guide_progress")]).then((r) =>
+        r.every(Boolean),
+      ),
       exists("guide_progress", "reflection"),
     ]);
     let fcm = false;
@@ -646,13 +661,37 @@ export const getLaunchChecks = createServerFn({ method: "POST" })
         "60": await exists("waitlist", "kind"),
         // Exists when calling it gives anything but "not found" (the service role is not the owner, so nothing changes).
         "61": await supabaseAdmin
-          .rpc("admin_make_parent" as never, { _user: "00000000-0000-0000-0000-000000000000" } as never)
+          .rpc(
+            "admin_make_parent" as never,
+            { _user: "00000000-0000-0000-0000-000000000000" } as never,
+          )
           .then((r) => !r.error || r.error.code !== "PGRST202"),
         "62": await exists("teachers"),
         "65": await supabaseAdmin
           .rpc("teacher_testers_ready")
           .then((r) => !r.error || r.error.code !== "PGRST202"),
         // Read-only probes: never call an RPC that changes something (like closing Riti) to check an update.
+        "94": await exists("studio_listings", "pay_hours"),
+        "93": await exists("studio_orgs"),
+        "92": await exists("partner_training"),
+        "91": await exists("assignments", "contacted_at"),
+        "90": await exists("assignments"),
+        "89": await exists("trial_signups"),
+        "86-88": await exists("partner_leads", "sale_type"),
+        "85": await exists("school_licenses", "max_teachers"),
+        // Done when no CeritaProject text in the database still has a comma before "en" or "of".
+        "84": await Promise.all(
+          (["title", "description"] as const).flatMap((col) =>
+            [", en %", ", of %"].map((w) =>
+              count(
+                supabaseAdmin
+                  .from("challenge_pool" as "groups")
+                  .select("id", { count: "exact", head: true })
+                  .like(col as never, `%${w}`),
+              ),
+            ),
+          ),
+        ).then((n) => n.every((x) => x === 0)),
         "83": await exists("school_intakes"),
         "82": await exists("partner_payouts"),
         "81": await exists("partner_leads"),
@@ -698,7 +737,9 @@ export const getLaunchChecks = createServerFn({ method: "POST" })
         "63": await supabaseAdmin
           .rpc("set_teacher_levels", { _levels: [] })
           .then((r) => !r.error || r.error.code !== "PGRST202"),
-        "53": await supabaseAdmin.rpc("parent_portal_stats").then((r) => !r.error || r.error.code !== "PGRST202"),
+        "53": await supabaseAdmin
+          .rpc("parent_portal_stats")
+          .then((r) => !r.error || r.error.code !== "PGRST202"),
       },
       playlists: playlists
         ? await count(supabaseAdmin.from("playlists").select("id", { count: "exact", head: true }))
