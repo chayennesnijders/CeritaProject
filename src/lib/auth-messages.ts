@@ -13,6 +13,12 @@ export function friendlyAuthError(message: string): string {
     return "Even wachten: er is net al een poging gedaan. Probeer het over een minuut opnieuw.";
   if (m.includes("invalid email") || m.includes("unable to validate email"))
     return "Dat lijkt geen geldig e-mailadres. Kijk even of het klopt.";
+  if (
+    m.includes("returned from hook") ||
+    m.includes("error sending") ||
+    m.includes("sending the email failed")
+  )
+    return "Het versturen van de mail lukt nu even niet. Probeer het over een paar uur opnieuw of stuur ons een bericht via ceritaproject.nl/contact-ons.";
   if (m.includes("failed to fetch") || m.includes("network"))
     return "Geen verbinding. Kijk of je internet aan staat.";
   return message || "Er ging iets mis. Probeer het opnieuw.";
