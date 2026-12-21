@@ -15,89 +15,106 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
     z.object({ kind: z.enum(["jongere", "ouder"]), test: z.boolean().optional() }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!isAdmin) throw new Error("Alleen voor beheerders.");
-    const apiKey = process.env["RESEND_API_KEY"]?.trim();
-    if (!apiKey) throw new Error("RESEND_API_KEY ontbreekt in Vercel, dus mailen lukt nog niet.");
-    const from = process.env["EMAIL_FROM"] ?? "CeritaProject <noreply@notify.ceritaproject.nl>";
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const site = await import("@/lib/site");
-    let appStore = false;
     try {
-      const res = await fetch(site.APP_STORE_LOOKUP, { signal: AbortSignal.timeout(4000) });
-      appStore = res.ok && site.appStoreLiveFrom(await res.json());
-    } catch {
-      /* Apple not reachable: iPhones get the home-screen steps */
+      return await run();
+    } catch (e) {
+      console.error("launch-mail failed:", e instanceof Error ? e.message : e);
+      throw e;
     }
-    const React = await import("react");
-    const { render } = await import("@react-email/render");
-    const { LaunchEmail } = await import("@/lib/email-templates/launch");
-    const parent = data.kind === "ouder";
-    const html = (store: string | null) =>
-      render(
-        React.createElement(LaunchEmail, {
-          parent,
-          ...launchPhones(store),
-          appStore,
-          playUrl: site.PLAY_URL,
-          appStoreUrl: site.APP_STORE_URL,
-          appUrl: site.APP_URL,
-          signupUrl: site.loginFor(parent ? "ouder" : "jongere"),
-        }),
-      );
-
-    async function sendBatch(mails: { to: string; html: string }[]) {
-      const res = await fetch("https://api.resend.com/emails/batch", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify(
-          mails.map((m) => ({ from, to: [m.to], subject: launchSubject(data.kind), html: m.html })),
-        ),
+    async function run() {
+      const { data: isAdmin } = await context.supabase.rpc("has_role", {
+        _user_id: context.userId,
+        _role: "admin",
       });
-      if (!res.ok)
-        throw new Error(
-          `Versturen lukte niet (Resend ${res.status}): ${(await res.text()).slice(0, 200)}`,
+      if (!isAdmin) throw new Error("Alleen voor beheerders.");
+      const apiKey = process.env["RESEND_API_KEY"]?.trim();
+      if (!apiKey) throw new Error("RESEND_API_KEY ontbreekt in Vercel, dus mailen lukt nog niet.");
+      const from = process.env["EMAIL_FROM"] ?? "CeritaProject <noreply@notify.ceritaproject.nl>";
+
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const site = await import("@/lib/site");
+      let appStore = false;
+      try {
+        const res = await fetch(site.APP_STORE_LOOKUP, { signal: AbortSignal.timeout(4000) });
+        appStore = res.ok && site.appStoreLiveFrom(await res.json());
+      } catch {
+        /* Apple not reachable: iPhones get the home-screen steps */
+      }
+      const React = await import("react");
+      const { render } = await import("@react-email/render");
+      const { LaunchEmail } = await import("@/lib/email-templates/launch");
+      const parent = data.kind === "ouder";
+      const html = (store: string | null) =>
+        render(
+          React.createElement(LaunchEmail, {
+            parent,
+            ...launchPhones(store),
+            appStore,
+            playUrl: site.PLAY_URL,
+            appStoreUrl: site.APP_STORE_URL,
+            appUrl: site.APP_URL,
+            signupUrl: site.loginFor(parent ? "ouder" : "jongere"),
+          }),
         );
-    }
 
-    if (data.test) {
-      const { data: me } = await supabaseAdmin.auth.admin.getUserById(context.userId);
-      const to = me.user?.email;
-      if (!to) throw new Error("Je eigen e-mailadres is niet bekend.");
-      await sendBatch([{ to, html: await html("beide") }]);
-      return { sent: 1, left: 0, test: true, to };
-    }
+      async function sendBatch(mails: { to: string; html: string }[]) {
+        const res = await fetch("https://api.resend.com/emails/batch", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify(
+            mails.map((m) => ({
+              from,
+              to: [m.to],
+              subject: launchSubject(data.kind),
+              html: m.html,
+            })),
+          ),
+        });
+        if (!res.ok) {
+          const body = (await res.text()).slice(0, 300);
+          console.error("launch-mail: Resend", res.status, body);
+          throw new Error(`Versturen lukte niet (Resend ${res.status}): ${body.slice(0, 200)}`);
+        }
+      }
 
-    const { data: rows, error } = await supabaseAdmin
-      .from("waitlist")
-      .select("id, email, store")
-      .eq("kind", data.kind)
-      .is("mailed_at", null)
-      .order("created_at")
-      .limit(LAUNCH_BATCH);
-    if (error) throw new Error("De wachtlijst lezen lukte niet.");
-    if (rows.length) {
-      await sendBatch(
-        await Promise.all(rows.map(async (r) => ({ to: r.email, html: await html(r.store) }))),
-      );
-      const { error: markErr } = await supabaseAdmin
+      if (data.test) {
+        let to = typeof context.claims?.email === "string" ? context.claims.email : undefined;
+        if (!to) {
+          const { data: me } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+          to = me.user?.email;
+        }
+        if (!to) throw new Error("Je eigen e-mailadres is niet bekend.");
+        await sendBatch([{ to, html: await html("beide") }]);
+        return { sent: 1, left: 0, test: true, to };
+      }
+
+      const { data: rows, error } = await supabaseAdmin
         .from("waitlist")
-        .update({ mailed_at: new Date().toISOString() })
-        .in(
-          "id",
-          rows.map((r) => r.id),
+        .select("id, email, store")
+        .eq("kind", data.kind)
+        .is("mailed_at", null)
+        .order("created_at")
+        .limit(LAUNCH_BATCH);
+      if (error) throw new Error("De wachtlijst lezen lukte niet.");
+      if (rows.length) {
+        await sendBatch(
+          await Promise.all(rows.map(async (r) => ({ to: r.email, html: await html(r.store) }))),
         );
-      if (markErr)
-        throw new Error("Verstuurd, maar markeren als gemaild lukte niet. Stuur niet opnieuw.");
+        const { error: markErr } = await supabaseAdmin
+          .from("waitlist")
+          .update({ mailed_at: new Date().toISOString() })
+          .in(
+            "id",
+            rows.map((r) => r.id),
+          );
+        if (markErr)
+          throw new Error("Verstuurd, maar markeren als gemaild lukte niet. Stuur niet opnieuw.");
+      }
+      const { count } = await supabaseAdmin
+        .from("waitlist")
+        .select("id", { count: "exact", head: true })
+        .eq("kind", data.kind)
+        .is("mailed_at", null);
+      return { sent: rows.length, left: count ?? 0, test: false, to: null };
     }
-    const { count } = await supabaseAdmin
-      .from("waitlist")
-      .select("id", { count: "exact", head: true })
-      .eq("kind", data.kind)
-      .is("mailed_at", null);
-    return { sent: rows.length, left: count ?? 0, test: false, to: null };
   });
