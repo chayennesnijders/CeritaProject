@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Riti } from "@/components/Riti";
 import { QrCode } from "@/components/QrCode";
 import { flyerLink, isAmbassadorCode } from "@/lib/ambassador";
+import { APP_LIVE } from "@/lib/site";
 
 /**
  * A printable A4 flyer with a QR code to the waitlist. Public (no login) so it prints cleanly and can be
@@ -10,7 +11,9 @@ import { flyerLink, isAmbassadorCode } from "@/lib/ambassador";
 export const Route = createFileRoute("/flyer")({
   validateSearch: (s: Record<string, unknown>): { code?: string } =>
     typeof s["code"] === "string" && isAmbassadorCode(s["code"]) ? { code: s["code"] } : {},
-  head: () => ({ meta: [{ title: "Flyer — CeritaProject" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Flyer — CeritaProject" }, { name: "robots", content: "noindex" }],
+  }),
   component: FlyerPage,
 });
 
@@ -46,7 +49,8 @@ function FlyerPage() {
         <div className="mt-[4%] rounded-[28px] border-4 border-[#1E1615] bg-[#FDF8F2] p-[6%] shadow-[10px_10px_0_#1E1615]">
           <div className="flex items-start gap-4">
             <h1 className="flex-1 font-display text-[clamp(26px,6.4vw,56px)] leading-[1.05]">
-              Er komt een app aan <span className="text-[#E58AA9]">💗</span>
+              {APP_LIVE ? "De app is er" : "Er komt een app aan"}{" "}
+              <span className="text-[#E58AA9]">💗</span>
             </h1>
             <Riti size={110} expression="blij" wave className="shrink-0" />
           </div>
@@ -76,9 +80,13 @@ function FlyerPage() {
             <QrCode text={link} className="block h-auto w-full" />
           </div>
           <div className="flex-1">
-            <p className="font-display text-[clamp(18px,4vw,36px)] leading-tight">Scan mij en zet je op de wachtlijst</p>
+            <p className="font-display text-[clamp(18px,4vw,36px)] leading-tight">
+              {APP_LIVE ? "Scan mij en doe mee" : "Scan mij en zet je op de wachtlijst"}
+            </p>
             <p className="mt-2 text-[clamp(12px,2vw,17px)] text-[#6B4A35]">
-              Gratis. Je hoort het als eerste als de app er is. Jonger dan 16? Dan doe je het samen met je ouder of verzorger.
+              {APP_LIVE
+                ? "Gratis. Maak een account en begin meteen. Jonger dan 16? Dan doe je het samen met je ouder of verzorger."
+                : "Gratis. Je hoort het als eerste als de app er is. Jonger dan 16? Dan doe je het samen met je ouder of verzorger."}
             </p>
           </div>
         </div>

@@ -78,7 +78,7 @@ function Home() {
           <SiteCard
             emoji="🙋"
             title="Ik ben jongere"
-            text="Wat je in de app kunt doen, hoe we het veilig houden en hoe je op de wachtlijst komt. Gratis."
+            text={`Wat je in de app kunt doen, hoe we het veilig houden en hoe je ${APP_LIVE ? "begint" : "op de wachtlijst komt"}. Gratis.`}
             to="/voor-jongeren"
           />
           <SiteCard

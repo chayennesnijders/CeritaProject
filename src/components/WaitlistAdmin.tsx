@@ -92,7 +92,10 @@ export function WaitlistAdmin() {
         {(
           [
             ["alle", `Alle (${all.length})`],
-            ["jongere", `🧑 Jongeren (${all.filter((r) => (r.kind ?? "jongere") === "jongere").length})`],
+            [
+              "jongere",
+              `🧑 Jongeren (${all.filter((r) => (r.kind ?? "jongere") === "jongere").length})`,
+            ],
             ["ouder", `👨‍👩‍👧 Ouders (${all.filter((r) => r.kind === "ouder").length})`],
           ] as const
         ).map(([k, label]) => (
@@ -186,7 +189,10 @@ export function WaitlistAdmin() {
           {mailed > 0 &&
             (confirmCleanup ? (
               <div className="flex items-center gap-2 rounded-2xl bg-muted p-2 text-sm">
-                <span className="flex-1">{mailed} gemailde adressen weghalen?</span>
+                <span className="flex-1">
+                  {mailed} gemailde adressen weghalen? Let op: wie nog geen account heeft, verliest
+                  dan zijn plek voor Riti. Wacht hiermee tot de meesten een account hebben.
+                </span>
                 <Button
                   size="sm"
                   variant="destructive"
@@ -273,7 +279,9 @@ function PioneerSwitch() {
   if (!data) return null;
   const toggle = async () => {
     const { error } = await supabase.rpc("set_pioneers_open", { _open: !data.open });
-    toast[error ? "error" : "success"](error ? error.message : !data.open ? "Riti staat open 🧸" : "Riti staat weer dicht");
+    toast[error ? "error" : "success"](
+      error ? error.message : !data.open ? "Riti staat open 🧸" : "Riti staat weer dicht",
+    );
     void qc.invalidateQueries({ queryKey: ["pioneer-settings"] });
     void qc.invalidateQueries({ queryKey: ["exclusive-unlocks"] });
   };
@@ -281,13 +289,21 @@ function PioneerSwitch() {
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-secondary p-3 text-sm">
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">🧸 Riti voor de eerste {PIONEER_PLACES} {data.open ? "· open" : "· nog dicht"}</p>
+        <p className="font-semibold">
+          🧸 Riti voor de eerste {PIONEER_PLACES} {data.open ? "· open" : "· nog dicht"}
+        </p>
         <p className="text-xs text-muted-foreground">
-          {taken !== null && `${taken} van de ${PIONEER_PLACES} plekken bezet (wachtlijst en accounts samen). `}
+          {taken !== null &&
+            `${taken} van de ${PIONEER_PLACES} plekken bezet (wachtlijst en accounts samen). `}
           Zet dit open als iedereen gemaild is dat de app online staat.
         </p>
       </div>
-      <Button size="sm" className="rounded-full" variant={data.open ? "outline" : "default"} onClick={() => void toggle()}>
+      <Button
+        size="sm"
+        className="rounded-full"
+        variant={data.open ? "outline" : "default"}
+        onClick={() => void toggle()}
+      >
         {data.open ? "Weer dicht" : "Riti openzetten"}
       </Button>
     </div>

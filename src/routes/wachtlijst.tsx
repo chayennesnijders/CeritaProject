@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { LegalLinks } from "@/components/LegalPage";
 import { Riti } from "@/components/Riti";
 import { PIONEER_PLACES } from "@/lib/pet";
+import { APP_LIVE, APP_URL } from "@/lib/site";
+import { StoreButtons } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -23,7 +25,7 @@ export const Route = createFileRoute("/wachtlijst")({
   }),
   head: () => ({
     meta: [
-      { title: "Wachtlijst — CeritaProject" },
+      { title: APP_LIVE ? "Doe mee — CeritaProject" : "Wachtlijst — CeritaProject" },
       {
         name: "description",
         content:
@@ -67,7 +69,9 @@ function WaitlistPage() {
 
   useEffect(() => {
     void supabase.rpc("waitlist_count").then(({ data }) => setCount(data ?? null));
-    void supabase.rpc("pioneer_places_left").then(({ data, error }) => setPlacesLeft(error ? null : (data ?? null)));
+    void supabase
+      .rpc("pioneer_places_left")
+      .then(({ data, error }) => setPlacesLeft(error ? null : (data ?? null)));
   }, [done]);
 
   const problem = waitlistProblem({ kind, email, age, store, parentOk, privacyOk });
@@ -115,6 +119,10 @@ function WaitlistPage() {
     }
   }
 
+  // The app is open: no waiting list any more, but straight to an account. Links with ?bron= keep
+  // working (the root remembers an ambassador's source for the account that is made next).
+  if (APP_LIVE) return <OpenNow parent={isParent} placesLeft={placesLeft} />;
+
   return (
     <div className="mx-auto min-h-screen max-w-md bg-background px-5 py-8">
       <div className="flex items-center gap-2">
@@ -145,8 +153,8 @@ function WaitlistPage() {
         <div className="mt-4 flex items-center gap-3 rounded-3xl border-2 border-foreground bg-secondary p-4 shadow-soft">
           <span className="text-4xl">🧸</span>
           <p className="text-sm">
-            <b>De eerste {PIONEER_PLACES} krijgen Riti</b>, een exclusief diertje in de app. Nog <b>{placesLeft}</b>{" "}
-            {placesLeft === 1 ? "plek" : "plekken"}!
+            <b>De eerste {PIONEER_PLACES} krijgen Riti</b>, een exclusief diertje in de app. Nog{" "}
+            <b>{placesLeft}</b> {placesLeft === 1 ? "plek" : "plekken"}!
           </p>
         </div>
       )}
@@ -155,8 +163,8 @@ function WaitlistPage() {
         <section className="mt-5 space-y-4">
           {wasPioneer && (
             <div className="rounded-3xl bg-secondary p-5 text-sm shadow-soft">
-              🧸 <b>Je hoort bij de eerste {PIONEER_PLACES}!</b> Maak straks je account met hetzelfde e-mailadres, dan kun je Riti kiezen
-              als diertje.
+              🧸 <b>Je hoort bij de eerste {PIONEER_PLACES}!</b> Maak straks je account met
+              hetzelfde e-mailadres, dan kun je Riti kiezen als diertje.
             </div>
           )}
           <div className="rounded-3xl bg-card p-5 text-sm shadow-soft">
@@ -363,6 +371,46 @@ function WaitlistPage() {
         </>
       )}
       <LegalLinks className="mt-8 text-muted-foreground" />
+    </div>
+  );
+}
+
+/** /wachtlijst once the app is open: make an account (same link the flyers, QR codes and bios use). */
+function OpenNow({ parent, placesLeft }: { parent: boolean; placesLeft: number | null }) {
+  return (
+    <div className="mx-auto min-h-screen max-w-md space-y-5 bg-background px-5 py-8">
+      <div className="flex items-center gap-2">
+        <Riti size={110} expression="blij" wave />
+        <div className="relative flex-1 rounded-2xl bg-card p-3 text-sm shadow-soft">
+          <span
+            aria-hidden
+            className="absolute -left-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 bg-card"
+          />
+          {parent
+            ? "Hallo! Ik ben Riti. De app is er, met ook een eigen stuk voor ouders en verzorgers."
+            : "Hallo! Ik ben Riti. De app is er! Maak een account en doe meteen mee. 🎉"}
+        </div>
+      </div>
+      <h1 className="text-3xl leading-tight">De app is er 💗</h1>
+      <p className="text-muted-foreground">
+        {parent
+          ? "Maak een ouder-account. U ziet niets van de jongeren, ook niet van uw eigen kind: zo blijft het hun veilige plek."
+          : "Een veilige plek voor jongeren van 13 tot 27. Gratis en zonder advertenties. Jonger dan 16? Dan doe je het samen met je ouder of verzorger."}
+      </p>
+      {!parent && placesLeft !== null && placesLeft > 0 && (
+        <p className="rounded-2xl border-2 border-primary bg-secondary p-3 text-sm text-secondary-foreground">
+          🐻 Nog <b>{placesLeft}</b> van de {PIONEER_PLACES} plekken voor Riti. Ben je er snel bij?
+          Dan krijg je Riti als eigen diertje.
+        </p>
+      )}
+      <a
+        href={`${APP_URL}/auth?rol=${parent ? "ouder" : "jongere"}`}
+        className="block rounded-full bg-primary px-6 py-3 text-center font-semibold text-primary-foreground"
+      >
+        {parent ? "Maak een ouder-account" : "Maak een account"}
+      </a>
+      <StoreButtons className="justify-center" />
+      <LegalLinks className="pt-4" />
     </div>
   );
 }

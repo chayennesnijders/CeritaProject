@@ -28,7 +28,7 @@ function ForYoungPeople() {
       <SiteHero
         emoji="🙋"
         title="Een plek waar je jezelf mag zijn"
-        text="CeritaProject is een app voor jongeren van 13 tot 27 jaar. Lees verhalen die je herkent, praat met leeftijdsgenoten of houd gewoon je eigen dagboek bij. Gratis en zonder advertenties. De app komt er bijna aan: zet je nu op de wachtlijst!"
+        text={`CeritaProject is een app voor jongeren van 13 tot 27 jaar. Lees verhalen die je herkent, praat met leeftijdsgenoten of houd gewoon je eigen dagboek bij. Gratis en zonder advertenties. ${APP_LIVE ? "De app is er: doe meteen mee!" : "De app komt er bijna aan: zet je nu op de wachtlijst!"}`}
         primary={
           APP_LIVE
             ? { label: "Maak een account", href: loginFor("jongere") }

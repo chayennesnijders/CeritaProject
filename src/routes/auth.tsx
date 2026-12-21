@@ -1,6 +1,6 @@
 import { Riti } from "@/components/Riti";
 import { LegalLinks } from "@/components/LegalPage";
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { isStudioHost } from "@/lib/site";
 import { safeReturnPath } from "@/lib/return-path";
 import { useEffect, useState } from "react";
@@ -28,7 +28,11 @@ export const Route = createFileRoute("/auth")({
       const q = new URLSearchParams(window.location.search);
       throw redirect({
         to: "/studio-aanmelden",
-        search: { kant: q.get("kant") ?? undefined, inloggen: q.get("rol") === "studio" && !q.get("kant") ? true : undefined, terug: q.get("terug") ?? undefined } as never,
+        search: {
+          kant: q.get("kant") ?? undefined,
+          inloggen: q.get("rol") === "studio" && !q.get("kant") ? true : undefined,
+          terug: q.get("terug") ?? undefined,
+        } as never,
       });
     }
   },
@@ -47,10 +51,12 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const nav = useNavigate();
+  // Read the link's options from the router (also known on the server), so the first render on the
+  // server and in the browser match.
+  const searchStr = useLocation({ select: (l) => l.searchStr });
+  const query = new URLSearchParams(searchStr);
   // Came here from a link to a page in the app (?terug=/testlijst)? Then go there after logging in.
-  const [next] = useState(() =>
-    safeReturnPath(typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("terug") : null),
-  );
+  const [next] = useState(() => safeReturnPath(query.get("terug")));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -60,9 +66,7 @@ function AuthPage() {
   // Young people (13–27) or a parent/carer: parents get their own environment and no birthdate.
   // Teachers coming from /lessen (?rol=leraar) start on "Ik ben leraar" and on signing up.
   // Links from the website and mails open the right option: ?rol=leraar, ouder, jongere or klantenzoeker.
-  const [rol] = useState(() =>
-    typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("rol") : null,
-  );
+  const [rol] = useState(() => query.get("rol"));
   const teacherInvite = rol === "leraar";
   // A klantenzoeker comes from the approval mail with their code (?rol=klantenzoeker&code=…); the code is
   // remembered so the next step (BirthdateGate) can fill it in, also after logging in instead of signing up.
@@ -70,13 +74,13 @@ function AuthPage() {
   // CeritaStudio (/studio → ?rol=studio&kant=org|talent): organisations and young people of 18–27.
   const studioInvite = rol === "studio";
   const [studioSide] = useState(() => {
-    if (typeof window === "undefined") return null;
-    const k = new URLSearchParams(window.location.search).get("kant");
+    const k = query.get("kant");
     return k === "org" || k === "talent" ? k : null;
   });
   const [partnerCode] = useState(() => {
-    if (typeof window === "undefined" || !partnerInvite) return "";
-    const c = new URLSearchParams(window.location.search).get("code") ?? "";
+    if (!partnerInvite) return "";
+    const c = query.get("code") ?? "";
+    if (typeof window === "undefined") return c;
     try {
       localStorage.setItem(PARTNER_CODE_KEY, c);
     } catch {
@@ -85,12 +89,24 @@ function AuthPage() {
     return c;
   });
   // A coach signs up like a young person (with a birthdate); an admin then makes the account a coach.
-  const [who, setWho] = useState<"jongere" | "ouder" | "leraar" | "coach" | "klantenzoeker" | "studio">(
-    teacherInvite ? "leraar" : partnerInvite ? "klantenzoeker" : studioInvite ? "studio" : rol === "ouder" ? "ouder" : "jongere",
+  const [who, setWho] = useState<
+    "jongere" | "ouder" | "leraar" | "coach" | "klantenzoeker" | "studio"
+  >(
+    teacherInvite
+      ? "leraar"
+      : partnerInvite
+        ? "klantenzoeker"
+        : studioInvite
+          ? "studio"
+          : rol === "ouder"
+            ? "ouder"
+            : "jongere",
   );
   // Someone coming from an invite link usually has no account yet, so start on "aanmelden".
   const [mode, setMode] = useState<"in" | "up" | "forgot" | "resend">(
-    teacherInvite || partnerInvite || studioInvite || rol === "ouder" || rol === "jongere" ? "up" : "in",
+    teacherInvite || partnerInvite || studioInvite || rol === "ouder" || rol === "jongere"
+      ? "up"
+      : "in",
   );
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -107,7 +123,12 @@ function AuthPage() {
   // in plaats van opnieuw het e-mailformulier te tonen.
   useEffect(() => {
     let done = false;
-    const go = () => { if (!done) { done = true; nav({ href: next }); } };
+    const go = () => {
+      if (!done) {
+        done = true;
+        nav({ href: next });
+      }
+    };
     const back = readOAuthReturn(openedAt || window.location.href);
     const clean = () => window.history.replaceState(null, "", window.location.pathname);
     if (back.kind === "error") {
@@ -131,13 +152,14 @@ function AuthPage() {
         else if (error) toast.error(`Inloggen lukte niet: ${error.message}`, { duration: 15000 });
       });
     }
-    supabase.auth.getSession().then(({ data }) => { if (data.session) go(); });
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) go();
+    });
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) go();
     });
     return () => sub.subscription.unsubscribe();
   }, [nav]);
-
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -145,13 +167,19 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/reset-password" });
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + "/reset-password",
+        });
         if (error) throw error;
         setSent(true);
         return;
       }
       if (mode === "resend") {
-        const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: window.location.origin + "/home" } });
+        const { error } = await supabase.auth.resend({
+          type: "signup",
+          email,
+          options: { emailRedirectTo: window.location.origin + "/home" },
+        });
         if (error) throw error;
         setSent(true);
         return;
@@ -159,10 +187,19 @@ function AuthPage() {
       if (mode === "up") {
         const parent = who === "ouder";
         const teacher = who === "leraar" || who === "klantenzoeker" || who === "studio";
-        if (!parent && !teacher && !ageTrue) { setError("Vink aan dat je geboortedatum klopt."); return; }
-        if (!parent && !teacher && ageGroupFor(new Date(birthdate)) === "too_young") { setError("CeritaProject is voor jongeren vanaf 13 jaar. Ben je jonger? Praat met de Kindertelefoon: 0800-0432."); return; }
+        if (!parent && !teacher && !ageTrue) {
+          setError("Vink aan dat je geboortedatum klopt.");
+          return;
+        }
+        if (!parent && !teacher && ageGroupFor(new Date(birthdate)) === "too_young") {
+          setError(
+            "CeritaProject is voor jongeren vanaf 13 jaar. Ben je jonger? Praat met de Kindertelefoon: 0800-0432.",
+          );
+          return;
+        }
         const { data, error } = await supabase.auth.signUp({
-          email, password,
+          email,
+          password,
           options: {
             emailRedirectTo: window.location.origin + "/home",
             // A parent signs up without a birthdate; after confirming the e-mail the app turns the account
@@ -174,15 +211,17 @@ function AuthPage() {
                 ? { display_name: name, wants_partner: true, partner_code: partnerCode }
                 : who === "studio"
                   ? { display_name: name, wants_studio: studioSide ?? true }
-                : teacher
-                  ? { display_name: name, wants_teacher: true }
-                  : { display_name: name, birthdate },
+                  : teacher
+                    ? { display_name: name, wants_teacher: true }
+                    : { display_name: name, birthdate },
           },
         });
         if (error) throw error;
         if (data.user && !data.user.identities?.length) {
           setMode("in");
-          setError("Dit e-mailadres heeft al een account. Log hieronder in of kies ‘Wachtwoord vergeten?’.");
+          setError(
+            "Dit e-mailadres heeft al een account. Log hieronder in of kies ‘Wachtwoord vergeten?’.",
+          );
           return;
         }
         setSent(true);
@@ -200,21 +239,43 @@ function AuthPage() {
 
   // Bevestigingsmail een tweede keer sturen, bijvoorbeeld als hij zoek is.
   async function resendAgain() {
-    const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: window.location.origin + "/home" } });
-    toast[error ? "error" : "success"](error ? "Opnieuw sturen lukte niet" : "Bevestigingsmail opnieuw gestuurd — check ook je spam-map");
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: window.location.origin + "/home" },
+    });
+    toast[error ? "error" : "success"](
+      error
+        ? "Opnieuw sturen lukte niet"
+        : "Bevestigingsmail opnieuw gestuurd — check ook je spam-map",
+    );
   }
 
   // Riti talks along: what she says and how she looks follows what you are doing.
   const riti: { face: RitiExpression; say: string } = error
     ? { face: "verdrietig", say: "Oei, dat ging niet goed. Lees even wat er staat 👇" }
     : sent
-      ? { face: "trots", say: mode === "forgot" ? "Check je mail, de link staat klaar 💌" : "Bijna klaar! Check je mail 💌" }
+      ? {
+          face: "trots",
+          say:
+            mode === "forgot"
+              ? "Check je mail, de link staat klaar 💌"
+              : "Bijna klaar! Check je mail 💌",
+        }
       : busy
         ? { face: "denkend", say: "Even geduld…" }
         : focus === "password"
           ? { face: "troostend", say: "Ik kijk niet hoor 🙈" }
           : mode === "up"
-            ? { face: "blij", say: who === "leraar" ? "Fijn dat je er bent! 🎓" : who === "ouder" ? "Fijn dat je er bent als ouder 💛" : "Leuk dat je erbij komt! 🎉" }
+            ? {
+                face: "blij",
+                say:
+                  who === "leraar"
+                    ? "Fijn dat je er bent! 🎓"
+                    : who === "ouder"
+                      ? "Fijn dat je er bent als ouder 💛"
+                      : "Leuk dat je erbij komt! 🎉",
+              }
             : mode === "forgot"
               ? { face: "troostend", say: "Geen zorgen, dat overkomt iedereen." }
               : mode === "resend"
@@ -239,8 +300,17 @@ function AuthPage() {
       </div>
 
       {(mode === "in" || mode === "up") && !sent ? (
-        <div className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Inloggen of account maken">
-          {([["in", "Inloggen"], ["up", "Account maken"]] as const).map(([m, label]) => (
+        <div
+          className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-muted p-1"
+          role="tablist"
+          aria-label="Inloggen of account maken"
+        >
+          {(
+            [
+              ["in", "Inloggen"],
+              ["up", "Account maken"],
+            ] as const
+          ).map(([m, label]) => (
             <button
               key={m}
               role="tab"
@@ -253,24 +323,38 @@ function AuthPage() {
           ))}
         </div>
       ) : (
-        <button onClick={() => go("in")} className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-primary">
+        <button
+          onClick={() => go("in")}
+          className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-primary"
+        >
           <ArrowLeft className="size-4" /> Terug naar inloggen
         </button>
       )}
 
       <h1 className="mt-6 text-3xl text-foreground">
-        {mode === "in" ? "Welkom terug" : mode === "up" ? "Maak je account" : mode === "forgot" ? "Wachtwoord vergeten" : "Bevestigingsmail opnieuw"}
+        {mode === "in"
+          ? "Welkom terug"
+          : mode === "up"
+            ? "Maak je account"
+            : mode === "forgot"
+              ? "Wachtwoord vergeten"
+              : "Bevestigingsmail opnieuw"}
       </h1>
       {mode === "in" && !sent && (
         <p className="mt-1 text-sm text-muted-foreground">
-          Jongere, ouder, leraar, trainer of coach: iedereen logt hier in. De app weet vanzelf welke omgeving bij jou hoort.
+          Jongere, ouder, leraar, trainer of coach: iedereen logt hier in. De app weet vanzelf welke
+          omgeving bij jou hoort.
         </p>
       )}
       {mode === "forgot" && !sent && (
-        <p className="mt-1 text-sm text-muted-foreground">Vul je e-mail in. Je krijgt een link om een nieuw wachtwoord te kiezen.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Vul je e-mail in. Je krijgt een link om een nieuw wachtwoord te kiezen.
+        </p>
       )}
       {mode === "resend" && !sent && (
-        <p className="mt-1 text-sm text-muted-foreground">Vul je e-mail in. We sturen de bevestigingsmail nog een keer.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Vul je e-mail in. We sturen de bevestigingsmail nog een keer.
+        </p>
       )}
 
       {sent ? (
@@ -282,13 +366,17 @@ function AuthPage() {
               : "Check je e-mail en klik op de link om je account te bevestigen."}
           </p>
           <p className="text-sm">Niet gezien? Kijk ook in je spam- of reclamemap.</p>
-          {mode !== "forgot" && <button onClick={resendAgain} className="text-sm font-semibold underline">Opnieuw sturen</button>}
+          {mode !== "forgot" && (
+            <button onClick={resendAgain} className="text-sm font-semibold underline">
+              Opnieuw sturen
+            </button>
+          )}
           {mode !== "forgot" && (
             <div className="space-y-2 border-t border-secondary-foreground/20 pt-3">
               <p className="text-sm font-semibold">📲 Gebruik CeritaProject als app</p>
               <p className="text-sm">
-                Na het bevestigen log je in de app in met hetzelfde e-mailadres en wachtwoord. Het is één account, op je
-                telefoon en op de website.
+                Na het bevestigen log je in de app in met hetzelfde e-mailadres en wachtwoord. Het
+                is één account, op je telefoon en op de website.
               </p>
               <StoreButtons />
             </div>
@@ -301,10 +389,12 @@ function AuthPage() {
               <>
                 <div role="radiogroup" aria-label="Wie ben jij?" className="space-y-2">
                   <div className="grid grid-cols-2 gap-2">
-                    {([
-                      ["jongere", "🙋 Ik ben jongere", "13 tot 27 jaar"],
-                      ["ouder", "👪 Ik ben ouder", "of verzorger"],
-                    ] as const).map(([id, label, sub]) => (
+                    {(
+                      [
+                        ["jongere", "🙋 Ik ben jongere", "13 tot 27 jaar"],
+                        ["ouder", "👪 Ik ben ouder", "of verzorger"],
+                      ] as const
+                    ).map(([id, label, sub]) => (
                       <button
                         key={id}
                         type="button"
@@ -320,12 +410,16 @@ function AuthPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     <span>Of ben je</span>
-                    {([
-                      ["leraar", "🏫 leraar, trainer of jongerenwerker"],
-                      ["coach", "🎓 coach in de app"],
-                      ...(partnerInvite ? ([["klantenzoeker", "💼 klantenzoeker"]] as const) : []),
-                      ...(studioInvite ? ([["studio", "✨ CeritaStudio"]] as const) : []),
-                    ] as const).map(([id, label]) => (
+                    {(
+                      [
+                        ["leraar", "🏫 leraar, trainer of jongerenwerker"],
+                        ["coach", "🎓 coach in de app"],
+                        ...(partnerInvite
+                          ? ([["klantenzoeker", "💼 klantenzoeker"]] as const)
+                          : []),
+                        ...(studioInvite ? ([["studio", "✨ CeritaStudio"]] as const) : []),
+                      ] as const
+                    ).map(([id, label]) => (
                       <button
                         key={id}
                         type="button"
@@ -342,55 +436,76 @@ function AuthPage() {
                 </div>
                 {who === "klantenzoeker" && (
                   <p className="animate-in fade-in rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
-                    Je maakt een account als klantenzoeker. Na het aanmelden vul je de code uit je mail in (als die nog
-                    niet is ingevuld). Je ziet dan je eigen portaal met tips, je resultaten en je vergoedingen en niets
-                    van de jongeren in de app.
+                    Je maakt een account als klantenzoeker. Na het aanmelden vul je de code uit je
+                    mail in (als die nog niet is ingevuld). Je ziet dan je eigen portaal met tips,
+                    je resultaten en je vergoedingen en niets van de jongeren in de app.
                   </p>
                 )}
                 {who === "studio" && (
                   <p className="animate-in fade-in rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
-                    Je maakt een account voor CeritaStudio, als organisatie of als jongere van 18 tot en met 27. Na het
-                    aanmelden kies je wie je bent en vul je je profiel in. Je ziet niets van de jongeren-app.
+                    Je maakt een account voor CeritaStudio, als organisatie of als jongere van 18
+                    tot en met 27. Na het aanmelden kies je wie je bent en vul je je profiel in. Je
+                    ziet niets van de jongeren-app.
                   </p>
                 )}
                 {who === "leraar" && (
                   <p className="animate-in fade-in rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
-                    Voor iedereen die met de lessen werkt: leraren, mentoren, trainers, coaches en jongerenwerkers. Je
-                    krijgt een account met de lessen van CeritaProject. Na het aanmelden vul je je code in. Je ziet niets
-                    van de jongeren in de app.
+                    Voor iedereen die met de lessen werkt: leraren, mentoren, trainers, coaches en
+                    jongerenwerkers. Je krijgt een account met de lessen van CeritaProject. Na het
+                    aanmelden vul je je code in. Je ziet niets van de jongeren in de app.
                   </p>
                 )}
                 {who === "coach" && (
                   <p className="animate-in fade-in rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
-                    Alleen als je in de app met jongeren gaat chatten en hun vragen beantwoordt, op uitnodiging van
-                    CeritaProject. Wil je de lessen gebruiken? Kies dan "leraar, trainer of jongerenwerker". Vul hieronder
-                    je eigen gegevens in, met je echte geboortedatum en laat de beheerder je @gebruikersnaam weten.
+                    Alleen als je in de app met jongeren gaat chatten en hun vragen beantwoordt, op
+                    uitnodiging van CeritaProject. Wil je de lessen gebruiken? Kies dan "leraar,
+                    trainer of jongerenwerker". Vul hieronder je eigen gegevens in, met je echte
+                    geboortedatum en laat de beheerder je @gebruikersnaam weten.
                   </p>
                 )}
                 {who === "ouder" && (
                   <p className="animate-in fade-in rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
-                    Je krijgt een eigen omgeving voor ouders, met elke dag een tip voor jou en je kind en handleidingen
-                    voor lastige gesprekken. Je ziet nooit iets van jongeren, ook niet van je eigen kind. Ben je zelf
-                    tussen de 13 en 27? Kies dan ‘jongere’: je kunt de ouderhoek later aanzetten.
+                    Je krijgt een eigen omgeving voor ouders, met elke dag een tip voor jou en je
+                    kind en handleidingen voor lastige gesprekken. Je ziet nooit iets van jongeren,
+                    ook niet van je eigen kind. Ben je zelf tussen de 13 en 27? Kies dan ‘jongere’:
+                    je kunt de ouderhoek later aanzetten.
                   </p>
                 )}
                 <div>
                   <Label htmlFor="n">Naam (mag een bijnaam zijn)</Label>
                   <div className={field}>
                     <User className={icon} />
-                    <Input id="n" required autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
+                    <Input
+                      id="n"
+                      required
+                      autoComplete="nickname"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className={inputCls}
+                    />
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">Na het aanmelden kies je ook een eigen @gebruikersnaam.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Na het aanmelden kies je ook een eigen @gebruikersnaam.
+                  </p>
                 </div>
                 {(who === "jongere" || who === "coach") && (
                   <div>
                     <Label htmlFor="b">Geboortedatum</Label>
                     <div className={field}>
                       <Calendar className={icon} />
-                      <Input id="b" type="date" required value={birthdate} onChange={(e) => setBirthdate(e.target.value)} className={inputCls} />
+                      <Input
+                        id="b"
+                        type="date"
+                        required
+                        value={birthdate}
+                        onChange={(e) => setBirthdate(e.target.value)}
+                        className={inputCls}
+                      />
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {who === "coach" ? "Alleen voor de beheerders. Jongeren zien je geboortedatum niet." : "Zo kom je bij leeftijdsgenoten. Anderen zien je geboortedatum niet."}
+                      {who === "coach"
+                        ? "Alleen voor de beheerders. Jongeren zien je geboortedatum niet."
+                        : "Zo kom je bij leeftijdsgenoten. Anderen zien je geboortedatum niet."}
                     </p>
                     <label className="mt-3 flex items-start gap-2 rounded-2xl bg-card p-3 text-xs shadow-soft">
                       <input
@@ -401,8 +516,8 @@ function AuthPage() {
                         className="mt-0.5 size-4 shrink-0 accent-primary"
                       />
                       <span>
-                        Ik vul mijn <b>echte geboortedatum</b> in. Klopt die niet, dan wordt mijn account verwijderd. Zo
-                        blijft CeritaProject veilig voor iedereen.
+                        Ik vul mijn <b>echte geboortedatum</b> in. Klopt die niet, dan wordt mijn
+                        account verwijderd. Zo blijft CeritaProject veilig voor iedereen.
                       </span>
                     </label>
                   </div>
@@ -432,7 +547,11 @@ function AuthPage() {
                 <div className="flex items-baseline justify-between">
                   <Label htmlFor="p">Wachtwoord</Label>
                   {mode === "in" && (
-                    <button type="button" onClick={() => go("forgot")} className="text-xs font-semibold text-primary">
+                    <button
+                      type="button"
+                      onClick={() => go("forgot")}
+                      className="text-xs font-semibold text-primary"
+                    >
                       Wachtwoord vergeten?
                     </button>
                   )}
@@ -469,19 +588,32 @@ function AuthPage() {
                       />
                     </span>
                     <span className="text-[11px] text-muted-foreground">
-                      {pw.ok ? "✓ Lang genoeg" : `Nog ${pw.left} ${pw.left === 1 ? "teken" : "tekens"}`}
+                      {pw.ok
+                        ? "✓ Lang genoeg"
+                        : `Nog ${pw.left} ${pw.left === 1 ? "teken" : "tekens"}`}
                     </span>
                   </div>
                 )}
               </div>
             )}
             {error && (
-              <p role="alert" className="animate-in fade-in rounded-2xl bg-destructive/10 p-3 text-sm text-foreground">
+              <p
+                role="alert"
+                className="animate-in fade-in rounded-2xl bg-destructive/10 p-3 text-sm text-foreground"
+              >
                 ⚠️ {error}
               </p>
             )}
             <Button disabled={busy} className="h-12 w-full rounded-full text-base">
-              {busy ? "Even geduld…" : mode === "in" ? "Inloggen" : mode === "up" ? "Account maken" : mode === "forgot" ? "Stuur herstel-link" : "Stuur bevestigingsmail"}
+              {busy
+                ? "Even geduld…"
+                : mode === "in"
+                  ? "Inloggen"
+                  : mode === "up"
+                    ? "Account maken"
+                    : mode === "forgot"
+                      ? "Stuur herstel-link"
+                      : "Stuur bevestigingsmail"}
             </Button>
           </form>
 
@@ -492,13 +624,22 @@ function AuthPage() {
                 <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
               </summary>
               <div className="mt-2 space-y-1 text-sm">
-                <button onClick={() => go("forgot")} className="block w-full rounded-xl px-2 py-2 text-left hover:bg-muted">
+                <button
+                  onClick={() => go("forgot")}
+                  className="block w-full rounded-xl px-2 py-2 text-left hover:bg-muted"
+                >
                   🔑 Ik ben mijn wachtwoord vergeten
                 </button>
-                <button onClick={() => go("resend")} className="block w-full rounded-xl px-2 py-2 text-left hover:bg-muted">
+                <button
+                  onClick={() => go("resend")}
+                  className="block w-full rounded-xl px-2 py-2 text-left hover:bg-muted"
+                >
                   💌 Ik heb de bevestigingsmail niet gekregen
                 </button>
-                <Link to="/hulp" className="block w-full rounded-xl px-2 py-2 text-left hover:bg-muted">
+                <Link
+                  to="/hulp"
+                  className="block w-full rounded-xl px-2 py-2 text-left hover:bg-muted"
+                >
                   🆘 Ik heb nu hulp nodig
                 </Link>
               </div>
@@ -506,9 +647,19 @@ function AuthPage() {
           )}
 
           <p className="mt-6 text-center text-xs text-muted-foreground">
-            Door verder te gaan ga je akkoord met de <Link to="/huisregels" className="underline">huisregels</Link>, de{" "}
-            <Link to="/privacy" className="underline">privacyverklaring</Link> en de{" "}
-            <Link to="/voorwaarden" className="underline">voorwaarden</Link>.
+            Door verder te gaan ga je akkoord met de{" "}
+            <Link to="/huisregels" className="underline">
+              huisregels
+            </Link>
+            , de{" "}
+            <Link to="/privacy" className="underline">
+              privacyverklaring
+            </Link>{" "}
+            en de{" "}
+            <Link to="/voorwaarden" className="underline">
+              voorwaarden
+            </Link>
+            .
           </p>
           <LegalLinks className="mt-4 text-muted-foreground" />
         </>
