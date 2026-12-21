@@ -7,7 +7,7 @@ export const APP_URL = "https://app.ceritaproject.nl";
  * Is the app open for everyone yet? While false, the website sends young people to the waitlist
  * instead of the login screen and shows no store buttons. Switch to true at launch.
  */
-export const APP_LIVE = false;
+export const APP_LIVE = true;
 
 /** Where young people sign up while the app is not open yet. */
 export const WAITLIST_PATH = "/wachtlijst";
