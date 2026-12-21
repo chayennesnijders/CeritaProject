@@ -41,7 +41,7 @@ import { StickerPicker, StickerView } from "@/components/chat-extras/stickers";
 import { PollCard, PollComposer, usePollsLive } from "@/components/chat-extras/polls";
 import { GroupChallenge } from "@/components/chat-extras/GroupChallenge";
 import { stickerBody, type StickerId } from "@/lib/stickers";
-import { addMessage, CHAT_PAGE } from "@/lib/chat-merge";
+import { addMessage, CHAT_MORE, CHAT_PAGE } from "@/lib/chat-merge";
 import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/community/$groupId")({
@@ -394,7 +394,7 @@ function GroupPage() {
         {data?.isMember && posts.length > 0 && <p className="text-center text-[11px] text-muted-foreground">Swipe naar rechts om te antwoorden · houd ingedrukt voor een emoji</p>}
         {data?.isMember && posts.length > 0 && !posts.some((p) => p.author_id === uid) && <ShyTip groupId={groupId} />}
         {data?.hasMore && (
-          <button onClick={() => { const el = scrollRef.current; if (el) keepFromBottom.current = el.scrollHeight - el.scrollTop; setLimit((n) => n + CHAT_PAGE); }} className="mx-auto rounded-full bg-secondary px-4 py-1.5 text-xs font-semibold text-secondary-foreground">
+          <button onClick={() => { const el = scrollRef.current; if (el) keepFromBottom.current = el.scrollHeight - el.scrollTop; setLimit((n) => n + CHAT_MORE); }} className="mx-auto rounded-full bg-secondary px-4 py-1.5 text-xs font-semibold text-secondary-foreground">
             Oudere berichten laden
           </button>
         )}

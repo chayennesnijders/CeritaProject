@@ -13,5 +13,8 @@ export function addMessage<T extends { id: string; created_at: string }>(
   return order === "oldest-first" ? next : next.reverse();
 }
 
-/** How many messages a chat loads at first; older ones load on request. */
-export const CHAT_PAGE = 60;
+/** How many messages a chat or group shows at first (light on phones); older ones load on request. */
+export const CHAT_PAGE = 8;
+
+/** How many older messages each tap on "Oudere berichten laden" adds. */
+export const CHAT_MORE = 20;

@@ -32,7 +32,7 @@ import { startChatGame, useChatGamesLive } from "@/lib/use-chat-games";
 import { Reactable, useReactions } from "@/components/chat-extras/reactions";
 import { StickerPicker, StickerView } from "@/components/chat-extras/stickers";
 import { stickerBody, type StickerId } from "@/lib/stickers";
-import { addMessage, CHAT_PAGE } from "@/lib/chat-merge";
+import { addMessage, CHAT_MORE, CHAT_PAGE } from "@/lib/chat-merge";
 import { contactRisks, RECEIVER_NOTE } from "@/lib/contact-safety";
 import { ageBracket } from "@/lib/ceritabuddy";
 
@@ -279,7 +279,7 @@ function ChatPage() {
       </div>
       <div className="space-y-2">
         {data?.hasMore && (
-          <button onClick={() => { keepFromBottom.current = document.documentElement.scrollHeight - window.scrollY; setLimit((n) => n + CHAT_PAGE); }} className="mx-auto rounded-full bg-secondary px-4 py-1.5 text-xs font-semibold text-secondary-foreground">
+          <button onClick={() => { keepFromBottom.current = document.documentElement.scrollHeight - window.scrollY; setLimit((n) => n + CHAT_MORE); }} className="mx-auto rounded-full bg-secondary px-4 py-1.5 text-xs font-semibold text-secondary-foreground">
             Oudere berichten laden
           </button>
         )}
