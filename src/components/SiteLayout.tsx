@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { HELP_LINES, ORG } from "@/lib/legal";
 import { useEffect, useState } from "react";
-import { isNativeApp, platformOf } from "@/lib/install";
+import { INSTALL_STEPS, isNativeApp, platformOf } from "@/lib/install";
+import { useAppStoreLive } from "@/lib/use-app-store";
 import { APP_LIVE, APP_URL, SITE_NAV, STUDIO_LOGIN, STUDIO_NAV, storeLinks } from "@/lib/site";
 
 /**
@@ -9,9 +10,17 @@ import { APP_LIVE, APP_URL, SITE_NAV, STUDIO_LOGIN, STUDIO_NAV, storeLinks } fro
  * Accessible on purpose: a skip link, real headings and landmarks, big tap targets, a menu that works
  * without JavaScript, and colours with enough contrast.
  */
-export function SiteLayout({ children, brand = "project" }: { children: React.ReactNode; brand?: "project" | "studio" }) {
+export function SiteLayout({
+  children,
+  brand = "project",
+}: {
+  children: React.ReactNode;
+  brand?: "project" | "studio";
+}) {
   const studio = brand === "studio";
-  const nav: readonly { to: string; emoji: string; label: string }[] = studio ? STUDIO_NAV : SITE_NAV;
+  const nav: readonly { to: string; emoji: string; label: string }[] = studio
+    ? STUDIO_NAV
+    : SITE_NAV;
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a
@@ -25,10 +34,15 @@ export function SiteLayout({ children, brand = "project" }: { children: React.Re
           <Link
             to={studio ? "/ceritastudio" : "/"}
             className="flex items-center gap-2 font-display text-lg font-bold"
-            aria-label={studio ? "CeritaStudio, naar de startpagina" : "CeritaProject, naar de startpagina"}
+            aria-label={
+              studio ? "CeritaStudio, naar de startpagina" : "CeritaProject, naar de startpagina"
+            }
           >
             {studio ? (
-              <span aria-hidden className="grid size-9 place-items-center rounded-xl bg-primary text-lg text-primary-foreground">
+              <span
+                aria-hidden
+                className="grid size-9 place-items-center rounded-xl bg-primary text-lg text-primary-foreground"
+              >
                 ✨
               </span>
             ) : (
@@ -57,13 +71,15 @@ export function SiteLayout({ children, brand = "project" }: { children: React.Re
             >
               Inloggen
             </a>
-          ) : APP_LIVE && (
-            <a
-              href={`${APP_URL}/auth`}
-              className="ml-auto rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground md:ml-2"
-            >
-              Inloggen
-            </a>
+          ) : (
+            APP_LIVE && (
+              <a
+                href={`${APP_URL}/auth`}
+                className="ml-auto rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground md:ml-2"
+              >
+                Inloggen
+              </a>
+            )
           )}
           {/* <details> opens and closes without JavaScript, and screen readers announce it as a toggle. */}
           <details className={`relative md:hidden ${APP_LIVE || studio ? "" : "ml-auto"}`}>
@@ -245,19 +261,23 @@ export function SiteCard({
 
 /**
  * "De app is er!": the button for the store of this phone (App Store or Google Play), both on a
- * computer, none inside the app itself or when it is installed from the home screen.
+ * computer, none inside the app itself or when it is installed from the home screen. Until the iPhone
+ * app is public in the App Store (Apple's lookup, useAppStoreLive), iPhones get the steps to put the
+ * web app on their home screen instead, and computers show Google Play with a line for iPhones.
  */
 export function StoreButtons({ className = "" }: { className?: string }) {
-  const [links, setLinks] = useState(() => storeLinks({ platform: "other", native: false }));
+  const appStore = useAppStoreLive();
+  const [platform, setPlatform] = useState<"ios" | "android" | "other">("other");
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     const standalone =
       typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches;
-    const native = isNativeApp(navigator.userAgent) || standalone;
-    setHidden(native);
-    setLinks(storeLinks({ platform: platformOf(navigator.userAgent), native }));
+    setHidden(isNativeApp(navigator.userAgent) || standalone);
+    setPlatform(platformOf(navigator.userAgent));
   }, []);
   if (hidden) return null;
+  const links = storeLinks({ platform, native: false, appStore });
+  if (platform === "ios" && !appStore) return <HomeScreenSteps className={className} />;
   return (
     <div className={`flex flex-wrap gap-3 ${className}`}>
       {links.map((l) => (
@@ -287,6 +307,53 @@ export function StoreButtons({ className = "" }: { className?: string }) {
           </span>
         </a>
       ))}
+      {platform === "other" && !appStore && (
+        <p className="w-full text-sm opacity-80">
+          🍎 iPhone? De app komt binnenkort in de App Store. Tot die tijd open je{" "}
+          <b>app.ceritaproject.nl</b> in Safari en zet je hem op je beginscherm.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * For iPhones while the app is not in the App Store: put the web app on the home screen, then it
+ * opens like an app. Shown straight away, no extra tap.
+ */
+export function HomeScreenSteps({ className = "" }: { className?: string }) {
+  const [onApp, setOnApp] = useState(true);
+  useEffect(() => setOnApp(window.location.host === new URL(APP_URL).host), []);
+  return (
+    <div className={`w-full max-w-md space-y-3 text-left ${className}`}>
+      <p className="font-semibold">🍎 Zo zet je CeritaProject op je iPhone</p>
+      <p className="text-sm opacity-80">
+        De app komt binnenkort in de App Store. Tot die tijd zet je hem zo op je beginscherm: hij
+        werkt dan als een gewone app, met hetzelfde account.
+      </p>
+      <ol className="space-y-2">
+        {INSTALL_STEPS.ios.map((s, i) => (
+          <li
+            key={i}
+            className="flex items-start gap-3 rounded-2xl bg-card p-3 text-sm text-foreground shadow-soft"
+          >
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-base text-primary-foreground">
+              {s.emoji}
+            </span>
+            <span className="pt-1">
+              <strong>Stap {i + 1}.</strong> {s.text}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {!onApp && (
+        <a
+          href={APP_URL}
+          className="inline-block rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground"
+        >
+          Open app.ceritaproject.nl
+        </a>
+      )}
     </div>
   );
 }

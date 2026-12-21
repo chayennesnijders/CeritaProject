@@ -12,7 +12,7 @@ import { ThemeDayCard } from "@/components/ThemeDayCard";
 import { parentDay } from "@/lib/parent";
 import { celebrate } from "@/lib/celebrate";
 import { useThemeOfMonth } from "@/lib/use-theme-month";
-import { AutoInstallGuide } from "@/components/InstallGuide";
+import { AppStoreNotice, AutoInstallGuide } from "@/components/InstallGuide";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useChallengeDay } from "@/lib/challenges";
@@ -88,7 +88,10 @@ function HomePage() {
       <ThemeDayCard day={day} audience="jongeren" />
       <StayInTouchCard />
       {p?.also_parent && (
-        <Link to="/ouderhoek" className="flex items-center gap-3 rounded-3xl bg-secondary p-4 text-secondary-foreground shadow-soft">
+        <Link
+          to="/ouderhoek"
+          className="flex items-center gap-3 rounded-3xl bg-secondary p-4 text-secondary-foreground shadow-soft"
+        >
           <span className="text-2xl">👶</span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Jouw ouderhoek</span>
@@ -100,7 +103,9 @@ function HomePage() {
 
       {/* The rest, small: everything stays one tap away without filling the screen. */}
       <section className="space-y-2">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Meer om te doen</h2>
+        <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+          Meer om te doen
+        </h2>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {theme && (
             <Link to="/thema" className={chip}>
@@ -126,6 +131,7 @@ function HomePage() {
       </section>
       {me?.isOwner && <FounderStory day={day} />}
       <AutoInstallGuide />
+      <AppStoreNotice />
     </div>
   );
 }

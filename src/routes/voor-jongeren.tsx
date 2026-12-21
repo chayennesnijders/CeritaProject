@@ -91,7 +91,12 @@ function ForYoungPeople() {
           <>
             <StoreButtons className="mb-5" />
             <ol className="max-w-2xl list-inside list-decimal space-y-2">
-              {!native && <li>Download de app gratis in de App Store of Google Play.</li>}
+              {!native && (
+                <li>
+                  Download de app gratis in Google Play. Heb je een iPhone? Zet hem op je
+                  beginscherm (zie hierboven).
+                </li>
+              )}
               <li>Maak een account met je e-mailadres en je echte geboortedatum.</li>
               <li>
                 Bevestig je e-mailadres met de link in de mail. Ben je jonger dan 16? Dan vragen we

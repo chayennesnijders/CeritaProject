@@ -22,13 +22,33 @@ export const APP_STORE_URL = "https://apps.apple.com/nl/app/ceritaproject/id6840
  * Which store button(s) to show: the one for this phone, or both on a computer. Inside the store apps
  * themselves none (Apple does not allow links to other app stores, and you already have the app).
  */
-export function storeLinks(p: { platform: "ios" | "android" | "other"; native: boolean }) {
+export function storeLinks(p: {
+  platform: "ios" | "android" | "other";
+  native: boolean;
+  /** Is the iPhone app public in the App Store yet? Until then iPhones get the home-screen steps. */
+  appStore: boolean;
+}) {
   const apple = { id: "apple" as const, label: "Download in de App Store", href: APP_STORE_URL };
   const google = { id: "google" as const, label: "Download in Google Play", href: PLAY_URL };
   if (p.native) return [];
-  if (p.platform === "ios") return [apple];
+  if (p.platform === "ios") return p.appStore ? [apple] : [];
   if (p.platform === "android") return [google];
-  return [apple, google];
+  return p.appStore ? [apple, google] : [google];
+}
+
+/** Apple's public lookup for the iPhone app: it only finds the app once it is public in the store. */
+export const APP_STORE_LOOKUP = "https://itunes.apple.com/lookup?id=6840020970&country=nl";
+
+/** Reads Apple's lookup answer: is the app public in the Dutch App Store? */
+export function appStoreLiveFrom(json: unknown): boolean {
+  if (!json || typeof json !== "object") return false;
+  const { resultCount, results } = json as { resultCount?: unknown; results?: unknown };
+  return (
+    typeof resultCount === "number" &&
+    resultCount > 0 &&
+    Array.isArray(results) &&
+    results.some((r) => String((r as { trackId?: unknown })?.trackId) === "6840020970")
+  );
 }
 
 /**
@@ -73,7 +93,11 @@ export const ABOUT_STORY = [
 ];
 
 /** Login links that open the right sign-up option straight away. */
-export const loginFor = (rol: "jongere" | "ouder" | "leraar" | "klantenzoeker" | "studio", code?: string, kant?: "org" | "talent") => {
+export const loginFor = (
+  rol: "jongere" | "ouder" | "leraar" | "klantenzoeker" | "studio",
+  code?: string,
+  kant?: "org" | "talent",
+) => {
   const q = new URLSearchParams({ rol });
   if (code) q.set("code", code);
   if (kant) q.set("kant", kant);

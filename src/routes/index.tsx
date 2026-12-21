@@ -54,18 +54,20 @@ function Home() {
       />
 
       {APP_LIVE && (
-      <section
-        aria-labelledby="app-is-er"
-        className="mt-6 flex flex-col gap-4 rounded-[2rem] border-2 border-primary bg-secondary p-6 text-secondary-foreground sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div>
-          <p id="app-is-er" className="text-2xl font-bold">
-            🎉 De app is er!
-          </p>
-          <p className="mt-1">Download CeritaProject gratis voor je telefoon.</p>
-        </div>
-        <StoreButtons />
-      </section>
+        <section
+          aria-labelledby="app-is-er"
+          className="mt-6 flex flex-col gap-4 rounded-[2rem] border-2 border-primary bg-secondary p-6 text-secondary-foreground sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div>
+            <p id="app-is-er" className="text-2xl font-bold">
+              🎉 De app is er!
+            </p>
+            <p className="mt-1">
+              Gratis voor je telefoon: Android via Google Play, iPhone via je beginscherm.
+            </p>
+          </div>
+          <StoreButtons />
+        </section>
       )}
 
       <SiteSection

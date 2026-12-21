@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Riti } from "@/components/Riti";
 import { Button } from "@/components/ui/button";
-import { StoreButtons } from "@/components/SiteLayout";
+import { HomeScreenSteps, StoreButtons } from "@/components/SiteLayout";
+import { APP_STORE_URL } from "@/lib/site";
+import { useAppStoreLive } from "@/lib/use-app-store";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +22,11 @@ import {
 
 // New key since the store apps exist, so phone users who saw the old home-screen guide see this once.
 const SEEN_KEY = "cerita-app-download-uitleg";
+// iPhones saw a version pointing to the App Store before the app was public there: show them the
+// home-screen steps once more.
+const SEEN_KEY_IOS = "cerita-beginscherm-iphone";
+// The one-time "now in the App Store" message for iPhones that use the web app.
+const APP_STORE_SEEN_KEY = "cerita-appstore-melding";
 
 /**
  * On a phone browser: download the app from the right store and log in with the same account (one
@@ -39,7 +46,35 @@ export function InstallGuide({
     setPlatform(p === "other" ? "ios" : p);
     setSamsung(isSamsungBrowser(navigator.userAgent));
   }, []);
+  const appStore = useAppStoreLive();
   const steps = INSTALL_STEPS[platform === "android" ? "android" : "ios"];
+  if (platform === "ios" && !appStore)
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent
+          className="max-h-[90dvh] max-w-sm overflow-y-auto rounded-3xl"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
+          <div className="flex justify-center">
+            <Riti size={90} expression="blij" />
+          </div>
+          <DialogHeader>
+            <DialogTitle className="text-center">Zet de app op je beginscherm 📲</DialogTitle>
+            <DialogDescription className="text-center">
+              Dan open je CeritaProject voortaan met één tik, net als een gewone app.
+            </DialogDescription>
+          </DialogHeader>
+          <HomeScreenSteps />
+          <p className="text-center text-xs text-muted-foreground">
+            Staat de app straks in de App Store? Dan laten we het je hier weten. Je account blijft
+            hetzelfde.
+          </p>
+          <Button className="w-full rounded-full" onClick={() => onOpenChange(false)}>
+            Begrepen!
+          </Button>
+        </DialogContent>
+      </Dialog>
+    );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -124,8 +159,9 @@ export function AutoInstallGuide() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     let seen = false;
+    const key = platformOf(navigator.userAgent) === "ios" ? SEEN_KEY_IOS : SEEN_KEY;
     try {
-      seen = localStorage.getItem(SEEN_KEY) === "1";
+      seen = localStorage.getItem(key) === "1";
     } catch {
       seen = true;
     }
@@ -142,10 +178,77 @@ export function AutoInstallGuide() {
     setOpen(o);
     if (!o)
       try {
-        localStorage.setItem(SEEN_KEY, "1");
+        localStorage.setItem(
+          platformOf(navigator.userAgent) === "ios" ? SEEN_KEY_IOS : SEEN_KEY,
+          "1",
+        );
       } catch {
         /* then it may show once more */
       }
   }
   return <InstallGuide open={open} onOpenChange={change} />;
+}
+
+/**
+ * Once the iPhone app is public in the App Store: tell iPhone users of the web app (also when it is on
+ * their home screen) once that they can download it, and log in with the same account.
+ */
+export function AppStoreNotice() {
+  const appStore = useAppStoreLive();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!appStore) return;
+    if (platformOf(navigator.userAgent) !== "ios" || isNativeApp(navigator.userAgent)) return;
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    let seen = false;
+    try {
+      // In Safari the download guide (AutoInstallGuide) already shows the App Store the first time.
+      seen =
+        localStorage.getItem(APP_STORE_SEEN_KEY) === "1" ||
+        (!standalone && localStorage.getItem(SEEN_KEY_IOS) !== "1");
+    } catch {
+      seen = true;
+    }
+    if (!seen) setOpen(true);
+  }, [appStore]);
+  function change(o: boolean) {
+    setOpen(o);
+    if (!o)
+      try {
+        localStorage.setItem(APP_STORE_SEEN_KEY, "1");
+      } catch {
+        /* then it may show once more */
+      }
+  }
+  return (
+    <Dialog open={open} onOpenChange={change}>
+      <DialogContent className="max-w-sm rounded-3xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <div className="flex justify-center">
+          <Riti size={100} expression="blij" />
+        </div>
+        <DialogHeader>
+          <DialogTitle className="text-center">CeritaProject staat in de App Store! 🎉</DialogTitle>
+          <DialogDescription className="text-center">
+            Download de app en log in met <b>hetzelfde e-mailadres en wachtwoord</b>. Je verhalen,
+            je diertje en je berichten staan er gewoon in. Daarna kun je het icoontje van de website
+            van je beginscherm halen.
+          </DialogDescription>
+        </DialogHeader>
+        <a
+          href={APP_STORE_URL}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => change(false)}
+          className="block rounded-full bg-primary px-5 py-3 text-center font-semibold text-primary-foreground"
+        >
+          Download in de App Store
+        </a>
+        <Button variant="ghost" className="w-full rounded-full" onClick={() => change(false)}>
+          Later
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
 }
