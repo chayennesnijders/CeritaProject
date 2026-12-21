@@ -576,10 +576,13 @@ function ProfilePage() {
           id="account"
           emoji="🚪"
           title="Account"
-          summary="Uitloggen of je account verwijderen"
+          summary="Wachtwoord wijzigen, uitloggen of je account verwijderen"
           open={open === "account"}
           onToggle={toggle}
         >
+          <Button asChild variant="outline" className="h-12 w-full rounded-full">
+            <Link to="/reset-password">🔑 Wachtwoord wijzigen</Link>
+          </Button>
           <Button onClick={signOut} variant="outline" className="h-12 w-full rounded-full">
             Uitloggen
           </Button>
