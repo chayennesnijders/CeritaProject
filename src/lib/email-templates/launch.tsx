@@ -9,6 +9,7 @@ import {
   Head,
   Heading,
   Html,
+  Link,
   Preview,
   Text,
 } from "@react-email/components";
@@ -64,21 +65,31 @@ export const LaunchEmail = ({
           </Text>
         )}
         {android ? (
-          <Text style={text}>
-            <b>🤖 Android:</b> download de app gratis in Google Play: {playUrl}
-          </Text>
+          <>
+            <Text style={text}>
+              <b>🤖 Android:</b> download de app gratis in Google Play.
+            </Text>
+            <Button className="dm-btn" style={{ ...button, margin: "0 0 20px" }} href={playUrl}>
+              ▶ Download in Google Play
+            </Button>
+          </>
         ) : null}
         {iphone && appStore ? (
-          <Text style={text}>
-            <b>🍎 iPhone:</b> download de app gratis in de App Store: {appStoreUrl}
-          </Text>
+          <>
+            <Text style={text}>
+              <b>🍎 iPhone:</b> download de app gratis in de App Store.
+            </Text>
+            <Button className="dm-btn" style={{ ...button, margin: "0 0 20px" }} href={appStoreUrl}>
+              🍎 Download in de App Store
+            </Button>
+          </>
         ) : null}
         {iphone && !appStore ? (
           <Text style={text}>
             <b>🍎 iPhone:</b> de app komt binnenkort in de App Store. Tot die tijd zet je hem zo op
             je beginscherm:
             <br />
-            1. Open {appUrl} in Safari.
+            1. Open <Link href={appUrl}>{appUrl.replace(/^https?:\/\//, "")}</Link> in Safari.
             <br />
             2. Tik onderaan op de Deel-knop (het vierkantje met de pijl omhoog).
             <br />
