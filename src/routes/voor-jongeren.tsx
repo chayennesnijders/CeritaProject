@@ -98,10 +98,7 @@ function ForYoungPeople() {
                 </li>
               )}
               <li>Maak een account met je e-mailadres en je echte geboortedatum.</li>
-              <li>
-                Bevestig je e-mailadres met de link in de mail. Ben je jonger dan 16? Dan vragen we
-                of je ouders ervan weten.
-              </li>
+              <li>Bevestig je e-mailadres met de link in de mail.</li>
             </ol>
             <a
               href={loginFor("jongere")}
