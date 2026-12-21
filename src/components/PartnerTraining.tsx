@@ -33,7 +33,8 @@ type View =
   | { id: "oefen"; task?: PracticeId }
   | { id: "certificaat" };
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Er ging iets mis. Probeer het opnieuw.");
+const errText = (e: unknown) =>
+  e instanceof Error ? e.message : "Er ging iets mis. Probeer het opnieuw.";
 
 /**
  * The verkoopschool in the klantenzoeker portal: the basistraining (required, with the oefenportaal and
@@ -51,7 +52,7 @@ export function PartnerTraining({
   name: string;
   rows: TrainingRow[];
   /** Admins without a partner row: look around, nothing is saved. */
-  previewOnly?: boolean;
+  previewOnly?: boolean | undefined;
 }) {
   const [view, setView] = useState<View>({ id: "home" });
   const qc = useQueryClient();
@@ -71,8 +72,14 @@ export function PartnerTraining({
         onBack={home}
         onDone={async () => {
           if (!previewOnly) {
-            const { error } = await supabase.rpc("complete_training_lesson", { _level: view.level, _lesson: view.lesson });
-            if (error) return toast.error(error.message);
+            const { error } = await supabase.rpc("complete_training_lesson", {
+              _level: view.level,
+              _lesson: view.lesson,
+            });
+            if (error) {
+              toast.error(error.message);
+              return;
+            }
             await refresh();
           }
           toast.success("Les klaar! ✅");
@@ -82,7 +89,9 @@ export function PartnerTraining({
       />
     );
   if (view.id === "toets")
-    return <QuizView level={view.level} previewOnly={previewOnly} onBack={home} onFinished={refresh} />;
+    return (
+      <QuizView level={view.level} previewOnly={previewOnly} onBack={home} onFinished={refresh} />
+    );
   if (view.id === "oefen")
     return (
       <PracticeView
@@ -114,8 +123,8 @@ export function PartnerTraining({
         <div className="rounded-3xl bg-card p-4 shadow-soft">
           <h2 className="text-lg">🎓 Eerst de basistraining</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Volg de lessen, oefen in het oefenportaal en maak de toets. Haal je {PASS_PERCENT}%? Dan gaat je portaal
-            meteen open en ben je <b>Leadpartner</b>.
+            Volg de lessen, oefen in het oefenportaal en maak de toets. Haal je {PASS_PERCENT}%? Dan
+            gaat je portaal meteen open en ben je <b>Leadpartner</b>.
           </p>
           <ProgressBar done={progress.done} total={progress.total} />
         </div>
@@ -123,7 +132,9 @@ export function PartnerTraining({
       {basisDone && (
         <div className="rounded-3xl bg-secondary p-4 text-sm text-secondary-foreground">
           <p className="font-semibold">✅ Basistraining gehaald: je bent Leadpartner</p>
-          <p className="mt-1">Je zoekt organisaties en meldt ze aan. Daarvoor krijg je 10% als ze klant worden.</p>
+          <p className="mt-1">
+            Je zoekt organisaties en meldt ze aan. Daarvoor krijg je 10% als ze klant worden.
+          </p>
         </div>
       )}
 
@@ -150,7 +161,11 @@ export function PartnerTraining({
           </span>
         </span>
         <span className="shrink-0 text-sm font-semibold">
-          {(basis?.practice_done ?? []).filter((p) => PRACTICE_IDS.includes(p as PracticeId)).length}/{PRACTICE_IDS.length}
+          {
+            (basis?.practice_done ?? []).filter((p) => PRACTICE_IDS.includes(p as PracticeId))
+              .length
+          }
+          /{PRACTICE_IDS.length}
         </span>
       </button>
 
@@ -182,7 +197,10 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
         aria-valuemax={100}
         aria-label="Voortgang basistraining"
       >
-        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+        <div
+          className="h-full rounded-full bg-primary transition-all"
+          style={{ width: `${pct}%` }}
+        />
       </div>
       <p className="mt-1 text-xs font-semibold text-muted-foreground">
         {done} van {total} stappen · {pct}%
@@ -212,7 +230,11 @@ function LevelCard({
   const [open, setOpen] = useState(!collapsed);
   return (
     <div className="rounded-3xl bg-card p-4 shadow-soft">
-      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-start justify-between gap-2 text-left">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-start justify-between gap-2 text-left"
+      >
         <span>
           <span className="block text-lg">
             {L.emoji} {L.title}
@@ -235,7 +257,9 @@ function LevelCard({
                 >
                   <span>
                     {l.emoji} Les {i + 1}: {l.title}
-                    <span className="block text-[11px] text-muted-foreground">± {l.minutes} minuten</span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      ± {l.minutes} minuten
+                    </span>
                   </span>
                   <span>{done.includes(l.id) ? "✅" : "▶️"}</span>
                 </button>
@@ -244,8 +268,8 @@ function LevelCard({
           </ul>
           {stage.id === "wacht" ? (
             <p className="mt-3 rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
-              ⏳ Je bent geslaagd! CeritaStudio kijkt nog even mee. Daarna ben je Salespartner en krijg je
-              verkoopopdrachten.
+              ⏳ Je bent geslaagd! CeritaStudio kijkt nog even mee. Daarna ben je Salespartner en
+              krijg je verkoopopdrachten.
             </p>
           ) : stage.id === "gecertificeerd" ? (
             <div className="mt-3 space-y-2">
@@ -257,7 +281,11 @@ function LevelCard({
               </Button>
             </div>
           ) : stage.id === "geslaagd" ? null : (
-            <Button className="mt-3 w-full" disabled={!allLessonsDone(level, done)} onClick={onQuiz}>
+            <Button
+              className="mt-3 w-full"
+              disabled={!allLessonsDone(level, done)}
+              onClick={onQuiz}
+            >
               {allLessonsDone(level, done)
                 ? `📝 Start de toets${row?.quiz_attempts ? ` (beste: ${row.quiz_best ?? 0}%)` : ""}`
                 : "📝 De toets gaat open als alle lessen klaar zijn"}
@@ -280,7 +308,7 @@ function LessonView({
   level: LevelId;
   lessonId: string;
   done: boolean;
-  previewOnly?: boolean;
+  previewOnly?: boolean | undefined;
   onBack: () => void;
   onDone: () => void;
 }) {
@@ -315,7 +343,11 @@ function LessonView({
           setBusy(false);
         }}
       >
-        {done ? "✅ Al gedaan, terug" : previewOnly ? "Klaar (voorbeeld, niets opgeslagen)" : "✅ Les klaar"}
+        {done
+          ? "✅ Al gedaan, terug"
+          : previewOnly
+            ? "Klaar (voorbeeld, niets opgeslagen)"
+            : "✅ Les klaar"}
       </Button>
     </section>
   );
@@ -328,14 +360,19 @@ function QuizView({
   onFinished,
 }: {
   level: LevelId;
-  previewOnly?: boolean;
+  previewOnly?: boolean | undefined;
   onBack: () => void;
   onFinished: () => Promise<unknown>;
 }) {
   const [questions, setQuestions] = useState<QuizQuestion[] | null>(null);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<{ score: number; right: number; passed: boolean; certified: boolean } | null>(null);
+  const [result, setResult] = useState<{
+    score: number;
+    right: number;
+    passed: boolean;
+    certified: boolean;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const start = async () => {
@@ -344,7 +381,10 @@ function QuizView({
     setStep(0);
     setQuestions(null);
     if (previewOnly) {
-      const ids = [...LEVELS[level].bank].sort(() => Math.random() - 0.5).slice(0, 10).map((x) => x.id);
+      const ids = [...LEVELS[level].bank]
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 10)
+        .map((x) => x.id);
       return setQuestions(quizFor(level, ids, String(Date.now())));
     }
     const { data, error } = await supabase.rpc("start_training_quiz", { _level: level });
@@ -365,9 +405,15 @@ function QuizView({
       return onBack();
     }
     setBusy(true);
-    const { data, error } = await supabase.rpc("submit_training_quiz", { _level: level, _answers: answers });
+    const { data, error } = await supabase.rpc("submit_training_quiz", {
+      _level: level,
+      _answers: answers,
+    });
     setBusy(false);
-    if (error || !data?.[0]) return toast.error(errText(error));
+    if (error || !data?.[0]) {
+      toast.error(errText(error));
+      return;
+    }
     const r = data[0];
     setResult({ score: r.score, right: r.right_answers, passed: r.passed, certified: r.certified });
     await onFinished();
@@ -453,7 +499,8 @@ function QuizView({
 function PracticeBanner() {
   return (
     <p className="rounded-2xl bg-[#fff4d6] p-3 text-xs font-semibold text-[#5c4300]">
-      🧪 Oefenomgeving: alles hier is nep. Er gaat niets naar echte klanten en je verdient hier niets.
+      🧪 Oefenomgeving: alles hier is nep. Er gaat niets naar echte klanten en je verdient hier
+      niets.
     </p>
   );
 }
@@ -465,7 +512,7 @@ function PracticeView({
   onBack,
   onDone,
 }: {
-  task?: PracticeId;
+  task?: PracticeId | undefined;
   done: string[];
   onOpen: (t: PracticeId) => void;
   onBack: () => void;
@@ -513,7 +560,12 @@ function PracticeView({
 }
 
 function PracticeLead({ onDone }: { onDone: () => void }) {
-  const [f, setF] = useState({ organisation: "Oefenschool De Regenboog", city: "Oefenstad", contact: "", consent: false });
+  const [f, setF] = useState({
+    organisation: "Oefenschool De Regenboog",
+    city: "Oefenstad",
+    contact: "",
+    consent: false,
+  });
   const [sent, setSent] = useState(false);
   const input = "w-full rounded-2xl border bg-background px-3 py-2 text-sm";
   if (sent)
@@ -522,8 +574,8 @@ function PracticeLead({ onDone }: { onDone: () => void }) {
         <p className="text-4xl">🎉</p>
         <p className="font-semibold">Goed gedaan!</p>
         <p className="text-sm text-muted-foreground">
-          In het echt staat {f.organisation} nu bij Resultaat met de status ‘Nieuw’. Dit was een oefening, dus er is
-          niets verstuurd.
+          In het echt staat {f.organisation} nu bij Resultaat met de status ‘Nieuw’. Dit was een
+          oefening, dus er is niets verstuurd.
         </p>
         <Button className="w-full" onClick={onDone}>
           ✅ Oefening klaar
@@ -536,25 +588,44 @@ function PracticeLead({ onDone }: { onDone: () => void }) {
       onSubmit={(e) => {
         e.preventDefault();
         const p = practiceLeadProblem(f);
-        if (p) return toast.error(p);
+        if (p) {
+          toast.error(p);
+          return;
+        }
         setSent(true);
       }}
     >
       <h2 className="text-lg">🧪 Meld een nepklant aan</h2>
       <label className="block text-sm">
         School of organisatie
-        <input className={input} value={f.organisation} onChange={(e) => setF({ ...f, organisation: e.target.value })} />
+        <input
+          className={input}
+          value={f.organisation}
+          onChange={(e) => setF({ ...f, organisation: e.target.value })}
+        />
       </label>
       <label className="block text-sm">
         Plaats
-        <input className={input} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} />
+        <input
+          className={input}
+          value={f.city}
+          onChange={(e) => setF({ ...f, city: e.target.value })}
+        />
       </label>
       <label className="block text-sm">
         Contactpersoon (verzin een naam)
-        <input className={input} value={f.contact} onChange={(e) => setF({ ...f, contact: e.target.value })} />
+        <input
+          className={input}
+          value={f.contact}
+          onChange={(e) => setF({ ...f, contact: e.target.value })}
+        />
       </label>
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} />
+        <input
+          type="checkbox"
+          checked={f.consent}
+          onChange={(e) => setF({ ...f, consent: e.target.checked })}
+        />
         De contactpersoon weet dat CeritaStudio contact opneemt.
       </label>
       <Button type="submit" className="w-full">
@@ -570,7 +641,9 @@ function PracticeAssignment({ onDone }: { onDone: () => void }) {
   return (
     <div className="space-y-3">
       <article className="rounded-3xl bg-card p-4 text-sm shadow-soft">
-        <p className="text-xs font-semibold text-muted-foreground">Voorbeeldopdracht · nog 23 uur om te reageren</p>
+        <p className="text-xs font-semibold text-muted-foreground">
+          Voorbeeldopdracht · nog 23 uur om te reageren
+        </p>
         <h2 className="mt-1 text-lg">
           🏫 {a.orgType} in {a.city}
         </h2>
@@ -585,14 +658,15 @@ function PracticeAssignment({ onDone }: { onDone: () => void }) {
           <div className="mt-3 rounded-2xl bg-secondary p-3 text-secondary-foreground">
             <p className="font-semibold">Aangenomen! (oefening)</p>
             <p className="mt-1">
-              In het echt zie je nu de naam en contactgegevens. Je hebt 3 dagen om contact op te nemen en tikt dan op
-              ‘Ik heb contact opgenomen’. Bij de andere salespartners verdwijnt de opdracht.
+              In het echt zie je nu de naam en contactgegevens. Je hebt 3 dagen om contact op te
+              nemen en tikt dan op ‘Ik heb contact opgenomen’. Bij de andere salespartners verdwijnt
+              de opdracht.
             </p>
           </div>
         ) : (
           <p className="mt-3 text-xs text-muted-foreground">
-            Je ziet de naam en contactgegevens pas als je aanneemt. Neem je niet binnen 24 uur aan, dan gaat de opdracht
-            naar iemand anders.
+            Je ziet de naam en contactgegevens pas als je aanneemt. Neem je niet binnen 24 uur aan,
+            dan gaat de opdracht naar iemand anders.
           </p>
         )}
       </article>
@@ -621,7 +695,9 @@ function PracticeConversation({ onDone }: { onDone: () => void }) {
         <p className="font-semibold">
           {good} van {PRACTICE_CONVERSATION.length} in één keer goed
         </p>
-        <p className="text-sm text-muted-foreground">Onthoud: vragen stellen, eerlijk zijn, nooit zelf een prijs.</p>
+        <p className="text-sm text-muted-foreground">
+          Onthoud: vragen stellen, eerlijk zijn, nooit zelf een prijs.
+        </p>
         <Button className="w-full" onClick={onDone}>
           ✅ Oefening klaar
         </Button>
@@ -651,7 +727,9 @@ function PracticeConversation({ onDone }: { onDone: () => void }) {
         </button>
       ))}
       {choice && (
-        <p className={`rounded-2xl p-3 text-sm ${choice.good ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"}`}>
+        <p
+          className={`rounded-2xl p-3 text-sm ${choice.good ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"}`}
+        >
           {choice.good ? "👍 " : "🤔 "}
           {choice.feedback}
           {!choice.good && " Probeer het andere antwoord."}
@@ -691,18 +769,22 @@ function PracticeCommission({ onDone }: { onDone: () => void }) {
       {c ? (
         <ul className="space-y-2 text-sm">
           <li className="rounded-2xl bg-muted p-3">
-            🤝 <b>Samen</b>: leadpartner {amountLabel(c.together.lead)} + salespartner {amountLabel(c.together.sales)}
+            🤝 <b>Samen</b>: leadpartner {amountLabel(c.together.lead)} + salespartner{" "}
+            {amountLabel(c.together.sales)}
           </li>
           <li className="rounded-2xl bg-muted p-3">
             ⭐ <b>Eén persoon doet allebei</b>: {amountLabel(c.alone)}
           </li>
-          <li className="rounded-2xl bg-muted p-3">🔎 <b>Alleen een lead, nog geen verkoop</b>: nog niets</li>
+          <li className="rounded-2xl bg-muted p-3">
+            🔎 <b>Alleen een lead, nog geen verkoop</b>: nog niets
+          </li>
         </ul>
       ) : (
         <p className="text-sm text-muted-foreground">Vul een bedrag in, bijvoorbeeld 1000.</p>
       )}
       <p className="text-xs text-muted-foreground">
-        Commissie telt pas als de school echt heeft betaald. Krijgt de school geld terug, dan gaat de commissie omlaag.
+        Commissie telt pas als de school echt heeft betaald. Krijgt de school geld terug, dan gaat
+        de commissie omlaag.
       </p>
       <Button className="w-full" onClick={onDone}>
         ✅ Oefening klaar
@@ -711,7 +793,15 @@ function PracticeCommission({ onDone }: { onDone: () => void }) {
   );
 }
 
-function Certificate({ name, date, onBack }: { name: string; date: string | null; onBack: () => void }) {
+function Certificate({
+  name,
+  date,
+  onBack,
+}: {
+  name: string;
+  date: string | null;
+  onBack: () => void;
+}) {
   return (
     <section className="space-y-3">
       <Button variant="ghost" size="sm" onClick={onBack} className="print:hidden">
@@ -725,7 +815,11 @@ function Certificate({ name, date, onBack }: { name: string; date: string | null
         <p className="font-display text-2xl">{name}</p>
         {date && (
           <p className="mt-2 text-sm text-muted-foreground">
-            {new Date(date).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}
+            {new Date(date).toLocaleDateString("nl-NL", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
           </p>
         )}
         <p className="mt-4 text-xs text-muted-foreground">{CERTIFICATE.note}</p>

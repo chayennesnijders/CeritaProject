@@ -24,7 +24,8 @@ export const field = "mt-1 w-full rounded-2xl border border-input bg-background 
 export const chip = (on: boolean) =>
   `rounded-full border px-3 py-1 text-xs font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-input"}`;
 
-export const errText = (e: { message?: string } | null) => e?.message || "Dat lukte niet. Probeer het opnieuw.";
+export const errText = (e: { message?: string } | null) =>
+  e?.message || "Dat lukte niet. Probeer het opnieuw.";
 
 /** Where a profile or opdracht stands, with CeritaStudio's message when there is one. */
 export function StatusBanner({ status, note }: { status: string; note?: string | null }) {
@@ -57,7 +58,11 @@ export function Tabs<T extends string>({
   locked?: (t: T) => boolean;
 }) {
   return (
-    <div role="tablist" aria-label="CeritaStudio" className="grid grid-cols-3 gap-1 rounded-3xl bg-muted p-1 text-xs font-semibold">
+    <div
+      role="tablist"
+      aria-label="CeritaStudio"
+      className="grid grid-cols-3 gap-1 rounded-3xl bg-muted p-1 text-xs font-semibold"
+    >
       {tabs.map(([id, label]) => (
         <button
           key={id}
@@ -84,13 +89,23 @@ export function Locked({ text }: { text: string }) {
 }
 
 /** Report something to CeritaStudio. Always reaches the team. */
-export function ReportButton({ type, id }: { type: "listing" | "org" | "talent" | "match"; id: string }) {
+export function ReportButton({
+  type,
+  id,
+}: {
+  type: "listing" | "org" | "talent" | "match";
+  id: string;
+}) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [details, setDetails] = useState("");
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-xs text-muted-foreground underline">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="text-xs text-muted-foreground underline"
+      >
         🚩 Melden
       </button>
     );
@@ -99,7 +114,12 @@ export function ReportButton({ type, id }: { type: "listing" | "org" | "talent" 
       <p className="font-semibold">🚩 Wat is er aan de hand?</p>
       <div className="flex flex-wrap gap-1">
         {REPORT_REASONS.map((r) => (
-          <button key={r.id} type="button" onClick={() => setReason(r.id)} className={chip(reason === r.id)}>
+          <button
+            key={r.id}
+            type="button"
+            onClick={() => setReason(r.id)}
+            className={chip(reason === r.id)}
+          >
             {r.label}
           </button>
         ))}
@@ -118,8 +138,16 @@ export function ReportButton({ type, id }: { type: "listing" | "org" | "talent" 
           className="rounded-full"
           disabled={!reason}
           onClick={async () => {
-            const { error } = await supabase.rpc("studio_report", { _type: type, _target: id, _reason: reason, _details: details });
-            if (error) return toast.error(errText(error));
+            const { error } = await supabase.rpc("studio_report", {
+              _type: type,
+              _target: id,
+              _reason: reason,
+              _details: details,
+            });
+            if (error) {
+              toast.error(errText(error));
+              return;
+            }
             toast.success("Dank je! CeritaStudio kijkt ernaar.");
             setOpen(false);
           }}
@@ -151,7 +179,8 @@ export type ListingSummary = {
   pay_when?: string;
   cancel_terms?: string;
 };
-const dateLabel = (d: string) => new Date(d).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+const dateLabel = (d: string) =>
+  new Date(d).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
 
 /** The facts of an opdracht in short lines. */
 export function ListingFacts({ l }: { l: ListingSummary }) {
@@ -160,7 +189,9 @@ export function ListingFacts({ l }: { l: ListingSummary }) {
       <li>{categoryLabel(l.category)}</li>
       <li>
         {whereLabel(l.where_mode)}
-        {l.where_mode !== "online" && l.city ? ` · ${l.city}${l.province ? `, ${l.province}` : ""}` : ""}
+        {l.where_mode !== "online" && l.city
+          ? ` · ${l.city}${l.province ? `, ${l.province}` : ""}`
+          : ""}
       </li>
       <li>
         {payTypeLabel(l.pay_type)}
@@ -247,15 +278,35 @@ export function AgreementBox({ m, onDone }: { m: MatchRow; onDone: () => void })
     cancel_terms: m.cancel_terms,
   });
   const [busy, setBusy] = useState(false);
-  const complete = !!m.pay_type && m.pay_type !== "overleg" && m.work_terms.trim().length >= 10 && m.cancel_terms.trim().length >= 5 && (m.pay_type === "product" || m.agreed_amount != null);
+  const complete =
+    !!m.pay_type &&
+    m.pay_type !== "overleg" &&
+    m.work_terms.trim().length >= 10 &&
+    m.cancel_terms.trim().length >= 5 &&
+    (m.pay_type === "product" || m.agreed_amount != null);
   async function send(useForm: boolean) {
     const a = useForm
-      ? { amount: f.amount.trim() ? Number(f.amount.replace(/\./g, "").replace(",", ".")) : null, pay_type: f.pay_type, pay_when: f.pay_when, work_terms: f.work_terms, cancel_terms: f.cancel_terms }
-      : { amount: m.agreed_amount, pay_type: m.pay_type ?? "", pay_when: m.pay_when ?? "", work_terms: m.work_terms, cancel_terms: m.cancel_terms };
+      ? {
+          amount: f.amount.trim() ? Number(f.amount.replace(/\./g, "").replace(",", ".")) : null,
+          pay_type: f.pay_type,
+          pay_when: f.pay_when,
+          work_terms: f.work_terms,
+          cancel_terms: f.cancel_terms,
+        }
+      : {
+          amount: m.agreed_amount,
+          pay_type: m.pay_type ?? "",
+          pay_when: m.pay_when ?? "",
+          work_terms: m.work_terms,
+          cancel_terms: m.cancel_terms,
+        };
     const p = agreementProblem(a, age);
     if (p) {
       setEdit(true);
-      return toast.error(p);
+      {
+        toast.error(p);
+        return;
+      }
     }
     setBusy(true);
     const { data, error } = await supabase.rpc("studio_agree", {
@@ -267,8 +318,13 @@ export function AgreementBox({ m, onDone }: { m: MatchRow; onDone: () => void })
       _cancel_terms: a.cancel_terms,
     });
     setBusy(false);
-    if (error) return toast.error(errText(error));
-    toast.success(data === "voorstel" ? "Voorstel verstuurd! De ander moet nu akkoord geven." : "Akkoord! 👍");
+    if (error) {
+      toast.error(errText(error));
+      return;
+    }
+    toast.success(
+      data === "voorstel" ? "Voorstel verstuurd! De ander moet nu akkoord geven." : "Akkoord! 👍",
+    );
     setEdit(false);
     onDone();
   }
@@ -278,8 +334,13 @@ export function AgreementBox({ m, onDone }: { m: MatchRow; onDone: () => void })
       {!edit ? (
         <ul className="space-y-0.5">
           <li>
-            💶 {m.pay_type && m.pay_type !== "overleg" ? payTypeLabel(m.pay_type) : "Nog af te spreken"}
-            {m.agreed_amount != null ? ` · ${amountLabel(m.agreed_amount)}${m.pay_type === "uur" ? " per uur" : ""}` : ""}
+            💶{" "}
+            {m.pay_type && m.pay_type !== "overleg"
+              ? payTypeLabel(m.pay_type)
+              : "Nog af te spreken"}
+            {m.agreed_amount != null
+              ? ` · ${amountLabel(m.agreed_amount)}${m.pay_type === "uur" ? " per uur" : ""}`
+              : ""}
           </li>
           <li>📅 Betalen: {payWhenLabel(m.pay_when) || "nog af te spreken"}</li>
           <li>🧰 Werk: {m.work_terms || "nog af te spreken"}</li>
@@ -293,23 +354,56 @@ export function AgreementBox({ m, onDone }: { m: MatchRow; onDone: () => void })
         <div className="space-y-2">
           <div className="flex flex-wrap gap-1">
             {PAY_TYPES.filter((p) => p.id !== "overleg").map((p) => (
-              <button key={p.id} type="button" onClick={() => setF({ ...f, pay_type: p.id })} className={chip(f.pay_type === p.id)}>
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setF({ ...f, pay_type: p.id })}
+                className={chip(f.pay_type === p.id)}
+              >
                 {p.label}
               </button>
             ))}
           </div>
           {f.pay_type !== "product" && (
-            <input inputMode="decimal" className={field} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder={f.pay_type === "uur" ? "Bedrag per uur in €" : "Bedrag in €"} aria-label="Bedrag" />
+            <input
+              inputMode="decimal"
+              className={field}
+              value={f.amount}
+              onChange={(e) => setF({ ...f, amount: e.target.value })}
+              placeholder={f.pay_type === "uur" ? "Bedrag per uur in €" : "Bedrag in €"}
+              aria-label="Bedrag"
+            />
           )}
-          <select className={field} value={f.pay_when} onChange={(e) => setF({ ...f, pay_when: e.target.value })} aria-label="Wanneer betalen">
+          <select
+            className={field}
+            value={f.pay_when}
+            onChange={(e) => setF({ ...f, pay_when: e.target.value })}
+            aria-label="Wanneer betalen"
+          >
             {PAY_WHEN.map((p) => (
               <option key={p.id} value={p.id}>
                 Betalen: {p.label}
               </option>
             ))}
           </select>
-          <textarea rows={2} maxLength={1000} className={field} value={f.work_terms} onChange={(e) => setF({ ...f, work_terms: e.target.value })} placeholder="Wat wordt er gedaan, hoe vaak en hoe lang?" aria-label="Werk" />
-          <textarea rows={2} maxLength={500} className={field} value={f.cancel_terms} onChange={(e) => setF({ ...f, cancel_terms: e.target.value })} placeholder="Wat als iemand afzegt? Bijv. 'een dag van tevoren laten weten'" aria-label="Afzeggen" />
+          <textarea
+            rows={2}
+            maxLength={1000}
+            className={field}
+            value={f.work_terms}
+            onChange={(e) => setF({ ...f, work_terms: e.target.value })}
+            placeholder="Wat wordt er gedaan, hoe vaak en hoe lang?"
+            aria-label="Werk"
+          />
+          <textarea
+            rows={2}
+            maxLength={500}
+            className={field}
+            value={f.cancel_terms}
+            onChange={(e) => setF({ ...f, cancel_terms: e.target.value })}
+            placeholder="Wat als iemand afzegt? Bijv. 'een dag van tevoren laten weten'"
+            aria-label="Afzeggen"
+          />
         </div>
       )}
       {edit ? (
@@ -317,7 +411,12 @@ export function AgreementBox({ m, onDone }: { m: MatchRow; onDone: () => void })
           <Button size="sm" className="rounded-full" disabled={busy} onClick={() => send(true)}>
             Voorstel versturen
           </Button>
-          <Button size="sm" variant="outline" className="rounded-full" onClick={() => setEdit(false)}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => setEdit(false)}
+          >
             Annuleren
           </Button>
         </div>
@@ -328,13 +427,19 @@ export function AgreementBox({ m, onDone }: { m: MatchRow; onDone: () => void })
               👍 Akkoord
             </Button>
           )}
-          <Button size="sm" variant="outline" className="rounded-full" onClick={() => setEdit(true)}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => setEdit(true)}
+          >
             ✏️ {complete ? "Iets anders voorstellen" : "Afspraak invullen"}
           </Button>
         </div>
       )}
       <p className="text-[10px] text-muted-foreground">
-        Pas als jullie allebei akkoord zijn, bevestigt CeritaStudio de match en zien jullie elkaars contactgegevens.
+        Pas als jullie allebei akkoord zijn, bevestigt CeritaStudio de match en zien jullie elkaars
+        contactgegevens.
       </p>
     </div>
   );
@@ -366,7 +471,8 @@ export function MatchList({
           <article key={m.id} className="space-y-1 rounded-3xl bg-card p-4 text-sm shadow-soft">
             <p className="font-semibold">{m.listing_title}</p>
             <p className="text-xs text-muted-foreground">
-              {categoryLabel(m.category)} · {side === "org" ? "jongere" : "organisatie"}: {m.other_name}
+              {categoryLabel(m.category)} · {side === "org" ? "jongere" : "organisatie"}:{" "}
+              {m.other_name}
             </p>
             <p className="text-xs font-semibold">
               {st.emoji} {st.label}
@@ -384,10 +490,16 @@ export function MatchList({
             )}
             {m.other_email ? (
               <p className="rounded-2xl bg-secondary p-2 text-xs text-secondary-foreground">
-                ✉️ <a className="underline" href={`mailto:${m.other_email}`}>{m.other_email}</a>
+                ✉️{" "}
+                <a className="underline" href={`mailto:${m.other_email}`}>
+                  {m.other_email}
+                </a>
                 {m.other_phone ? (
                   <>
-                    {" · "}📞 <a className="underline" href={`tel:${m.other_phone}`}>{m.other_phone}</a>
+                    {" · "}📞{" "}
+                    <a className="underline" href={`tel:${m.other_phone}`}>
+                      {m.other_phone}
+                    </a>
                   </>
                 ) : null}
               </p>

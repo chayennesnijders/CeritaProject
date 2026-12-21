@@ -61,7 +61,7 @@ function ForOrganisations() {
 }
 
 /** The start screen: the promise, four big entrances and the free trial lessons. Nothing else to read. */
-function Entrances({ code }: { code?: string }) {
+function Entrances({ code }: { code?: string | undefined }) {
   return (
     <>
       <SiteHero
@@ -105,7 +105,10 @@ function Entrances({ code }: { code?: string }) {
         </div>
       </SiteSection>
       <SiteSection title="Heeft u al een code?">
-        <a href={loginFor("leraar")} className="inline-block rounded-full border-2 border-primary px-6 py-3 font-semibold">
+        <a
+          href={loginFor("leraar")}
+          className="inline-block rounded-full border-2 border-primary px-6 py-3 font-semibold"
+        >
           Maak een account
         </a>
       </SiteSection>
@@ -114,7 +117,7 @@ function Entrances({ code }: { code?: string }) {
 }
 
 /** One audience on its own screen: what they get, the packages, how it works and their questions. */
-function AudienceScreen({ a, code }: { a: Audience; code?: string }) {
+function AudienceScreen({ a, code }: { a: Audience; code?: string | undefined }) {
   const others = AUDIENCES.filter((x) => x.id !== a.id);
   return (
     <>
@@ -123,7 +126,11 @@ function AudienceScreen({ a, code }: { a: Audience; code?: string }) {
           ← Alle ingangen
         </a>
         {others.map((o) => (
-          <a key={o.id} href={href(o.id, code)} className="rounded-full border border-input px-3 py-1.5">
+          <a
+            key={o.id}
+            href={href(o.id, code)}
+            className="rounded-full border border-input px-3 py-1.5"
+          >
             {o.emoji} {o.label}
           </a>
         ))}
@@ -135,9 +142,7 @@ function AudienceScreen({ a, code }: { a: Audience; code?: string }) {
         primary={{ label: "Doe de intake (2 minuten)", href: intakeHref(code) }}
         secondary={{ label: `Probeer ${FREE_TRIAL_COUNT} lessen gratis`, href: lessonsHref(code) }}
       />
-      {a.note && (
-        <p className="mt-4 max-w-2xl rounded-2xl bg-muted p-4 text-sm">ℹ️ {a.note}</p>
-      )}
+      {a.note && <p className="mt-4 max-w-2xl rounded-2xl bg-muted p-4 text-sm">ℹ️ {a.note}</p>}
 
       <SiteSection title="Wat u krijgt">
         <div className="grid gap-4 sm:grid-cols-3">
@@ -209,7 +214,10 @@ function AudienceScreen({ a, code }: { a: Audience; code?: string }) {
           >
             Doe de intake (2 minuten)
           </a>
-          <a href={loginFor("leraar")} className="inline-block rounded-full border-2 border-primary px-6 py-3 font-semibold">
+          <a
+            href={loginFor("leraar")}
+            className="inline-block rounded-full border-2 border-primary px-6 py-3 font-semibold"
+          >
             Ik heb al een code
           </a>
         </div>

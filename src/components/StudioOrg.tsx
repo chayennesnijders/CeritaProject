@@ -53,7 +53,11 @@ export function StudioOrg({ uid }: { uid: string }) {
     queryFn: async () => {
       const [o, l, s, m] = await Promise.all([
         supabase.from("studio_orgs").select("*").eq("user_id", uid).maybeSingle(),
-        supabase.from("studio_listings").select("*").eq("org_id", uid).order("created_at", { ascending: false }),
+        supabase
+          .from("studio_listings")
+          .select("*")
+          .eq("org_id", uid)
+          .order("created_at", { ascending: false }),
         supabase.from("studio_settings").select("*").maybeSingle(),
         supabase.rpc("my_studio_matches"),
       ]);
@@ -76,21 +80,62 @@ export function StudioOrg({ uid }: { uid: string }) {
       <section className="rounded-3xl bg-warm p-5 text-blush shadow-soft">
         <p className="text-xs uppercase tracking-widest opacity-75">CeritaStudio · organisatie</p>
         <h1 className="mt-1 text-2xl">Hoi {data.org.name} 👋</h1>
-        <p className="mt-1 text-sm opacity-90">Vind jongeren die bij je opdracht passen, met een echte link met jongeren.</p>
+        <p className="mt-1 text-sm opacity-90">
+          Vind jongeren die bij je opdracht passen, met een echte link met jongeren.
+        </p>
       </section>
-      <Tabs tabs={tabs} value={tab} onChange={setTab} locked={(t) => !ok && !["start", "profiel"].includes(t)} />
-      {tab === "start" && <OrgStart org={data.org} listings={data.listings} matches={data.matches.length} go={setTab} />}
+      <Tabs
+        tabs={tabs}
+        value={tab}
+        onChange={setTab}
+        locked={(t) => !ok && !["start", "profiel"].includes(t)}
+      />
+      {tab === "start" && (
+        <OrgStart
+          org={data.org}
+          listings={data.listings}
+          matches={data.matches.length}
+          go={setTab}
+        />
+      )}
       {tab === "profiel" && <OrgProfile org={data.org} />}
       {tab === "opdrachten" &&
-        (ok ? <OrgListings listings={data.listings} open={open} uid={uid} /> : <Locked text="Je kunt opdrachten plaatsen zodra je profiel is goedgekeurd." />)}
+        (ok ? (
+          <OrgListings listings={data.listings} open={open} uid={uid} />
+        ) : (
+          <Locked text="Je kunt opdrachten plaatsen zodra je profiel is goedgekeurd." />
+        ))}
       {tab === "talent" &&
-        (ok ? <TalentBrowser listings={data.listings.filter((l) => l.status === "open")} /> : <Locked text="Je ziet talent zodra je profiel is goedgekeurd." />)}
-      {tab === "matches" && (ok ? <MatchList rows={data.matches} side="org" onChange={() => qc.invalidateQueries({ queryKey: ["studio-org", uid] })} /> : <Locked text="Eerst je profiel laten goedkeuren." />)}
+        (ok ? (
+          <TalentBrowser listings={data.listings.filter((l) => l.status === "open")} />
+        ) : (
+          <Locked text="Je ziet talent zodra je profiel is goedgekeurd." />
+        ))}
+      {tab === "matches" &&
+        (ok ? (
+          <MatchList
+            rows={data.matches}
+            side="org"
+            onChange={() => qc.invalidateQueries({ queryKey: ["studio-org", uid] })}
+          />
+        ) : (
+          <Locked text="Eerst je profiel laten goedkeuren." />
+        ))}
     </div>
   );
 }
 
-function OrgStart({ org, listings, matches, go }: { org: Org; listings: Listing[]; matches: number; go: (t: Tab) => void }) {
+function OrgStart({
+  org,
+  listings,
+  matches,
+  go,
+}: {
+  org: Org;
+  listings: Listing[];
+  matches: number;
+  go: (t: Tab) => void;
+}) {
   const steps: [boolean, string, Tab][] = [
     [org.status !== "concept", "Profiel ingevuld en ingestuurd", "profiel"],
     [org.status === "goedgekeurd", "Goedgekeurd door CeritaStudio", "profiel"],
@@ -104,7 +149,11 @@ function OrgStart({ org, listings, matches, go }: { org: Org; listings: Listing[
       <ol className="space-y-2">
         {steps.map(([done, label, t], i) => (
           <li key={label}>
-            <button type="button" onClick={() => go(t)} className="flex w-full items-center justify-between rounded-2xl bg-card p-3 text-left text-sm shadow-soft">
+            <button
+              type="button"
+              onClick={() => go(t)}
+              className="flex w-full items-center justify-between rounded-2xl bg-card p-3 text-left text-sm shadow-soft"
+            >
               <span>
                 {i + 1}. {label}
               </span>
@@ -114,7 +163,8 @@ function OrgStart({ org, listings, matches, go }: { org: Org; listings: Listing[
         ))}
       </ol>
       <p className="rounded-2xl bg-muted p-3 text-xs">
-        💛 De gouden regel: elke opdracht heeft een duidelijke en echte link met jongeren, met een eerlijke vergoeding.
+        💛 De gouden regel: elke opdracht heeft een duidelijke en echte link met jongeren, met een
+        eerlijke vergoeding.
       </p>
     </section>
   );
@@ -138,10 +188,16 @@ function OrgProfile({ org }: { org: Org }) {
   async function save(submit: boolean) {
     if (submit) {
       const p = orgProblem(f);
-      if (p) return toast.error(p);
+      if (p) {
+        toast.error(p);
+        return;
+      }
     }
     const site = f.website.trim();
-    if (site && !/^https:\/\/\S+\.\S+$/.test(site)) return toast.error("Je website begint met https://");
+    if (site && !/^https:\/\/\S+\.\S+$/.test(site)) {
+      toast.error("Je website begint met https://");
+      return;
+    }
     setBusy(true);
     const { error } = await supabase
       .from("studio_orgs")
@@ -160,7 +216,10 @@ function OrgProfile({ org }: { org: Org }) {
       })
       .eq("user_id", org.user_id);
     setBusy(false);
-    if (error) return toast.error(errText(error));
+    if (error) {
+      toast.error(errText(error));
+      return;
+    }
     toast.success(submit ? "Ingestuurd! CeritaStudio kijkt ernaar. ⏳" : "Opgeslagen.");
     void qc.invalidateQueries({ queryKey: ["studio-org"] });
   }
@@ -169,11 +228,20 @@ function OrgProfile({ org }: { org: Org }) {
       <StatusBanner status={org.status} note={org.admin_note} />
       <label className="block text-sm">
         Naam van je organisatie
-        <input className={field} value={f.name} maxLength={120} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <input
+          className={field}
+          value={f.name}
+          maxLength={120}
+          onChange={(e) => setF({ ...f, name: e.target.value })}
+        />
       </label>
       <label className="block text-sm">
         Wat voor organisatie ben je?
-        <select className={field} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+        <select
+          className={field}
+          value={f.kind}
+          onChange={(e) => setF({ ...f, kind: e.target.value })}
+        >
           {ORG_KINDS.map((k) => (
             <option key={k.id} value={k.id}>
               {k.label}
@@ -184,11 +252,20 @@ function OrgProfile({ org }: { org: Org }) {
       <div className="grid grid-cols-2 gap-2">
         <label className="block text-sm">
           Plaats
-          <input className={field} value={f.city} maxLength={80} onChange={(e) => setF({ ...f, city: e.target.value })} />
+          <input
+            className={field}
+            value={f.city}
+            maxLength={80}
+            onChange={(e) => setF({ ...f, city: e.target.value })}
+          />
         </label>
         <label className="block text-sm">
           Provincie
-          <select className={field} value={f.province ?? ""} onChange={(e) => setF({ ...f, province: e.target.value || null })}>
+          <select
+            className={field}
+            value={f.province ?? ""}
+            onChange={(e) => setF({ ...f, province: e.target.value || null })}
+          >
             <option value="">Kies…</option>
             {PROVINCES.map((p) => (
               <option key={p}>{p}</option>
@@ -198,11 +275,22 @@ function OrgProfile({ org }: { org: Org }) {
       </div>
       <label className="block text-sm">
         Website (mag leeg)
-        <input className={field} value={f.website} placeholder="https://" onChange={(e) => setF({ ...f, website: e.target.value })} />
+        <input
+          className={field}
+          value={f.website}
+          placeholder="https://"
+          onChange={(e) => setF({ ...f, website: e.target.value })}
+        />
       </label>
       <label className="block text-sm">
         Wat doet je organisatie?
-        <textarea rows={3} className={field} value={f.about} maxLength={2000} onChange={(e) => setF({ ...f, about: e.target.value })} />
+        <textarea
+          rows={3}
+          className={field}
+          value={f.about}
+          maxLength={2000}
+          onChange={(e) => setF({ ...f, about: e.target.value })}
+        />
       </label>
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">💛 Wat wil je met jongeren bereiken?</legend>
@@ -214,7 +302,14 @@ function OrgProfile({ org }: { org: Org }) {
                 key={g.id}
                 type="button"
                 aria-pressed={on}
-                onClick={() => setF({ ...f, youth_goals: on ? f.youth_goals.filter((x) => x !== g.id) : [...f.youth_goals, g.id] })}
+                onClick={() =>
+                  setF({
+                    ...f,
+                    youth_goals: on
+                      ? f.youth_goals.filter((x) => x !== g.id)
+                      : [...f.youth_goals, g.id],
+                  })
+                }
                 className={chip(on)}
               >
                 {g.emoji} {g.label}
@@ -234,7 +329,12 @@ function OrgProfile({ org }: { org: Org }) {
       </fieldset>
       <label className="block text-sm">
         Telefoonnummer (mag leeg; jongeren zien het pas na een bevestigde match)
-        <input className={field} value={f.phone} maxLength={30} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+        <input
+          className={field}
+          value={f.phone}
+          maxLength={30}
+          onChange={(e) => setF({ ...f, phone: e.target.value })}
+        />
       </label>
       <div className="rounded-2xl bg-muted p-3 text-xs">
         <p className="font-semibold">📜 De regels</p>
@@ -244,7 +344,11 @@ function OrgProfile({ org }: { org: Org }) {
           ))}
         </ul>
         <label className="mt-2 flex items-start gap-2">
-          <input type="checkbox" checked={f.rules_ok} onChange={(e) => setF({ ...f, rules_ok: e.target.checked })} />
+          <input
+            type="checkbox"
+            checked={f.rules_ok}
+            onChange={(e) => setF({ ...f, rules_ok: e.target.checked })}
+          />
           Ik volg deze regels.
         </label>
       </div>
@@ -252,12 +356,17 @@ function OrgProfile({ org }: { org: Org }) {
         <Button variant="outline" disabled={busy} onClick={() => save(false)}>
           Opslaan
         </Button>
-        <Button disabled={busy || org.status === "wacht" || org.status === "geblokkeerd"} onClick={() => save(true)}>
+        <Button
+          disabled={busy || org.status === "wacht" || org.status === "geblokkeerd"}
+          onClick={() => save(true)}
+        >
           {org.status === "goedgekeurd" ? "Opnieuw insturen" : "Insturen"}
         </Button>
       </div>
       {org.status === "goedgekeurd" && (
-        <p className="text-xs text-muted-foreground">Verander je naam, uitleg of jongerenlink? Dan kijkt CeritaStudio er opnieuw naar.</p>
+        <p className="text-xs text-muted-foreground">
+          Verander je naam, uitleg of jongerenlink? Dan kijkt CeritaStudio er opnieuw naar.
+        </p>
       )}
     </section>
   );
@@ -288,10 +397,26 @@ const emptyListing: ListingForm = {
   youth_link: "",
 };
 
-function OrgListings({ listings, open, uid }: { listings: Listing[]; open: string[]; uid: string }) {
+function OrgListings({
+  listings,
+  open,
+  uid,
+}: {
+  listings: Listing[];
+  open: string[];
+  uid: string;
+}) {
   const [editing, setEditing] = useState<Listing | "new" | null>(null);
   const [viewing, setViewing] = useState<Listing | null>(null);
-  if (editing) return <ListingEditor listing={editing === "new" ? null : editing} open={open} uid={uid} onDone={() => setEditing(null)} />;
+  if (editing)
+    return (
+      <ListingEditor
+        listing={editing === "new" ? null : editing}
+        open={open}
+        uid={uid}
+        onDone={() => setEditing(null)}
+      />
+    );
   if (viewing) return <Applicants listing={viewing} onBack={() => setViewing(null)} />;
   return (
     <section className="space-y-3">
@@ -299,7 +424,9 @@ function OrgListings({ listings, open, uid }: { listings: Listing[]; open: strin
         ➕ Nieuwe opdracht
       </Button>
       {listings.length === 0 && (
-        <p className="rounded-3xl bg-card p-4 text-sm text-muted-foreground shadow-soft">Nog geen opdrachten. Plaats je eerste!</p>
+        <p className="rounded-3xl bg-card p-4 text-sm text-muted-foreground shadow-soft">
+          Nog geen opdrachten. Plaats je eerste!
+        </p>
       )}
       {listings.map((l) => {
         const st = statusOf(l.status);
@@ -317,7 +444,12 @@ function OrgListings({ listings, open, uid }: { listings: Listing[]; open: strin
             )}
             <div className="flex flex-wrap gap-2">
               {l.status !== "gesloten" && (
-                <Button size="sm" variant="outline" className="rounded-full" onClick={() => setEditing(l)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() => setEditing(l)}
+                >
                   ✏️ Aanpassen
                 </Button>
               )}
@@ -334,7 +466,17 @@ function OrgListings({ listings, open, uid }: { listings: Listing[]; open: strin
   );
 }
 
-function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null; open: string[]; uid: string; onDone: () => void }) {
+function ListingEditor({
+  listing,
+  open,
+  uid,
+  onDone,
+}: {
+  listing: Listing | null;
+  open: string[];
+  uid: string;
+  onDone: () => void;
+}) {
   const qc = useQueryClient();
   const [f, setF] = useState<ListingForm>(
     listing
@@ -365,8 +507,12 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
       : emptyListing,
   );
   const [skills, setSkills] = useState(f.skills.join(", "));
-  const [amount, setAmount] = useState(f.pay_amount != null ? String(f.pay_amount).replace(".", ",") : "");
-  const [hours, setHours] = useState(f.pay_hours != null ? String(f.pay_hours).replace(".", ",") : "");
+  const [amount, setAmount] = useState(
+    f.pay_amount != null ? String(f.pay_amount).replace(".", ",") : "",
+  );
+  const [hours, setHours] = useState(
+    f.pay_hours != null ? String(f.pay_hours).replace(".", ",") : "",
+  );
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => setF({ ...f, [k]: v });
   async function save(status: "concept" | "wacht" | "gesloten") {
@@ -378,8 +524,14 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
     };
     if (status === "wacht") {
       const p = listingProblem(form, open);
-      if (p) return toast.error(p);
-    } else if (form.title.trim().length < 5) return toast.error("Geef je opdracht een duidelijke titel.");
+      if (p) {
+        toast.error(p);
+        return;
+      }
+    } else if (form.title.trim().length < 5) {
+      toast.error("Geef je opdracht een duidelijke titel.");
+      return;
+    }
     setBusy(true);
     const row = {
       ...form,
@@ -397,8 +549,17 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
       ? await supabase.from("studio_listings").update(row).eq("id", listing.id)
       : await supabase.from("studio_listings").insert({ ...row, org_id: uid });
     setBusy(false);
-    if (error) return toast.error(errText(error));
-    toast.success(status === "wacht" ? "Ingestuurd! CeritaStudio kijkt ernaar. ⏳" : status === "gesloten" ? "Gesloten." : "Opgeslagen.");
+    if (error) {
+      toast.error(errText(error));
+      return;
+    }
+    toast.success(
+      status === "wacht"
+        ? "Ingestuurd! CeritaStudio kijkt ernaar. ⏳"
+        : status === "gesloten"
+          ? "Gesloten."
+          : "Opgeslagen.",
+    );
     void qc.invalidateQueries({ queryKey: ["studio-org"] });
     onDone();
   }
@@ -411,30 +572,64 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
       {listing && <StatusBanner status={listing.status} note={listing.admin_note} />}
       <div className="flex flex-wrap gap-1">
         {CATEGORIES.filter((c) => c.id !== "aanbod" && open.includes(c.id)).map((c) => (
-          <button key={c.id} type="button" onClick={() => set("category", c.id)} className={chip(f.category === c.id)}>
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => set("category", c.id)}
+            className={chip(f.category === c.id)}
+          >
             {c.emoji} {c.label}
           </button>
         ))}
       </div>
       <label className="block text-sm">
         Titel
-        <input className={field} value={f.title} maxLength={120} placeholder="Bijv. 3 jongeren gezocht voor een campagnevideo" onChange={(e) => set("title", e.target.value)} />
+        <input
+          className={field}
+          value={f.title}
+          maxLength={120}
+          placeholder="Bijv. 3 jongeren gezocht voor een campagnevideo"
+          onChange={(e) => set("title", e.target.value)}
+        />
       </label>
       <label className="block text-sm">
         Wat zoek je?
-        <textarea rows={3} className={field} value={f.description} maxLength={3000} onChange={(e) => set("description", e.target.value)} />
+        <textarea
+          rows={3}
+          className={field}
+          value={f.description}
+          maxLength={3000}
+          onChange={(e) => set("description", e.target.value)}
+        />
       </label>
       <label className="block text-sm">
         Wat gaat iemand doen?
-        <textarea rows={2} className={field} value={f.tasks} maxLength={2000} onChange={(e) => set("tasks", e.target.value)} />
+        <textarea
+          rows={2}
+          className={field}
+          value={f.tasks}
+          maxLength={2000}
+          onChange={(e) => set("tasks", e.target.value)}
+        />
       </label>
       <label className="block text-sm">
         Voor wie is het? (mag leeg)
-        <input className={field} value={f.for_whom} maxLength={500} placeholder="Bijv. beginners zijn welkom" onChange={(e) => set("for_whom", e.target.value)} />
+        <input
+          className={field}
+          value={f.for_whom}
+          maxLength={500}
+          placeholder="Bijv. beginners zijn welkom"
+          onChange={(e) => set("for_whom", e.target.value)}
+        />
       </label>
       <div className="flex flex-wrap gap-1">
         {WHERE.map((w) => (
-          <button key={w.id} type="button" onClick={() => set("where_mode", w.id)} className={chip(f.where_mode === w.id)}>
+          <button
+            key={w.id}
+            type="button"
+            onClick={() => set("where_mode", w.id)}
+            className={chip(f.where_mode === w.id)}
+          >
             {w.label}
           </button>
         ))}
@@ -447,7 +642,11 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
           </label>
           <label className="block text-sm">
             Provincie
-            <select className={field} value={f.province ?? ""} onChange={(e) => set("province", e.target.value || null)}>
+            <select
+              className={field}
+              value={f.province ?? ""}
+              onChange={(e) => set("province", e.target.value || null)}
+            >
               <option value="">Kies…</option>
               {PROVINCES.map((p) => (
                 <option key={p}>{p}</option>
@@ -459,34 +658,73 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
       <div className="grid grid-cols-3 gap-2">
         <label className="block text-xs">
           Van
-          <input type="date" className={field} value={f.starts_on ?? ""} onChange={(e) => set("starts_on", e.target.value || null)} />
+          <input
+            type="date"
+            className={field}
+            value={f.starts_on ?? ""}
+            onChange={(e) => set("starts_on", e.target.value || null)}
+          />
         </label>
         <label className="block text-xs">
           Tot
-          <input type="date" className={field} value={f.ends_on ?? ""} onChange={(e) => set("ends_on", e.target.value || null)} />
+          <input
+            type="date"
+            className={field}
+            value={f.ends_on ?? ""}
+            onChange={(e) => set("ends_on", e.target.value || null)}
+          />
         </label>
         <label className="block text-xs">
           Plekken
-          <input type="number" min={1} max={50} className={field} value={f.spots} onChange={(e) => set("spots", Number(e.target.value))} />
+          <input
+            type="number"
+            min={1}
+            max={50}
+            className={field}
+            value={f.spots}
+            onChange={(e) => set("spots", Number(e.target.value))}
+          />
         </label>
       </div>
       <fieldset>
         <legend className="text-sm font-semibold">🎂 Welke leeftijd zoek je?</legend>
         <div className="mt-1 flex items-center gap-2 text-sm">
-          <input type="number" min={TALENT_MIN_AGE} max={TALENT_MAX_AGE} className={field} value={f.min_age} onChange={(e) => set("min_age", Number(e.target.value))} aria-label="Vanaf leeftijd" />
+          <input
+            type="number"
+            min={TALENT_MIN_AGE}
+            max={TALENT_MAX_AGE}
+            className={field}
+            value={f.min_age}
+            onChange={(e) => set("min_age", Number(e.target.value))}
+            aria-label="Vanaf leeftijd"
+          />
           <span>tot en met</span>
-          <input type="number" min={TALENT_MIN_AGE} max={TALENT_MAX_AGE} className={field} value={f.max_age} onChange={(e) => set("max_age", Number(e.target.value))} aria-label="Tot en met leeftijd" />
+          <input
+            type="number"
+            min={TALENT_MIN_AGE}
+            max={TALENT_MAX_AGE}
+            className={field}
+            value={f.max_age}
+            onChange={(e) => set("max_age", Number(e.target.value))}
+            aria-label="Tot en met leeftijd"
+          />
           <span>jaar</span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          Alleen jongeren van deze leeftijd zien je opdracht. Op CeritaStudio kan het nu van {TALENT_MIN_AGE} tot en met {TALENT_MAX_AGE}.
+          Alleen jongeren van deze leeftijd zien je opdracht. Op CeritaStudio kan het nu van{" "}
+          {TALENT_MIN_AGE} tot en met {TALENT_MAX_AGE}.
         </p>
       </fieldset>
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">💶 Vergoeding</legend>
         <div className="flex flex-wrap gap-1">
           {PAY_TYPES.map((p) => (
-            <button key={p.id} type="button" onClick={() => set("pay_type", p.id)} className={chip(f.pay_type === p.id)}>
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => set("pay_type", p.id)}
+              className={chip(f.pay_type === p.id)}
+            >
               {p.label}
             </button>
           ))}
@@ -496,20 +734,46 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
             inputMode="decimal"
             className={field}
             value={amount}
-            placeholder={f.pay_type === "uur" ? `Bedrag per uur in € (minstens € ${minHourly(f.min_age).toFixed(2).replace(".", ",")})` : "Bedrag per jongere in €, bijv. 100"}
+            placeholder={
+              f.pay_type === "uur"
+                ? `Bedrag per uur in € (minstens € ${minHourly(f.min_age).toFixed(2).replace(".", ",")})`
+                : "Bedrag per jongere in €, bijv. 100"
+            }
             onChange={(e) => setAmount(e.target.value)}
             aria-label="Bedrag"
           />
         )}
         {f.pay_type === "overleg" && (
-          <p className="rounded-xl bg-muted p-2 text-xs">🤝 De jongere stelt een bedrag voor of stelt eerst een vraag. Jullie spreken het samen af voordat de opdracht vastligt.</p>
+          <p className="rounded-xl bg-muted p-2 text-xs">
+            🤝 De jongere stelt een bedrag voor of stelt eerst een vraag. Jullie spreken het samen
+            af voordat de opdracht vastligt.
+          </p>
         )}
         {["product", "combinatie"].includes(f.pay_type) && (
-          <input className={field} value={f.pay_note} maxLength={300} placeholder="Welk product of welke beloning?" onChange={(e) => set("pay_note", e.target.value)} aria-label="Product of beloning" />
+          <input
+            className={field}
+            value={f.pay_note}
+            maxLength={300}
+            placeholder="Welk product of welke beloning?"
+            onChange={(e) => set("pay_note", e.target.value)}
+            aria-label="Product of beloning"
+          />
         )}
         <div className="grid grid-cols-2 gap-2">
-          <input inputMode="decimal" className={field} value={hours} placeholder="Ongeveer hoeveel uur? (mag leeg)" onChange={(e) => setHours(e.target.value)} aria-label="Aantal uur" />
-          <select className={field} value={f.pay_when} onChange={(e) => set("pay_when", e.target.value)} aria-label="Wanneer betalen">
+          <input
+            inputMode="decimal"
+            className={field}
+            value={hours}
+            placeholder="Ongeveer hoeveel uur? (mag leeg)"
+            onChange={(e) => setHours(e.target.value)}
+            aria-label="Aantal uur"
+          />
+          <select
+            className={field}
+            value={f.pay_when}
+            onChange={(e) => set("pay_when", e.target.value)}
+            aria-label="Wanneer betalen"
+          >
             {PAY_WHEN.map((p) => (
               <option key={p.id} value={p.id}>
                 Betalen: {p.label}
@@ -517,14 +781,27 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
             ))}
           </select>
         </div>
-        <input className={field} value={f.cancel_terms} maxLength={500} placeholder="Wat als iemand afzegt? (mag leeg)" onChange={(e) => set("cancel_terms", e.target.value)} aria-label="Afzeggen" />
+        <input
+          className={field}
+          value={f.cancel_terms}
+          maxLength={500}
+          placeholder="Wat als iemand afzegt? (mag leeg)"
+          onChange={(e) => set("cancel_terms", e.target.value)}
+          aria-label="Afzeggen"
+        />
         <p className="text-[11px] text-muted-foreground">
-          CeritaStudio legt geen vaste prijzen op. Een uurtarief is wel minstens het minimumuurloon voor de leeftijd.
+          CeritaStudio legt geen vaste prijzen op. Een uurtarief is wel minstens het minimumuurloon
+          voor de leeftijd.
         </p>
       </fieldset>
       <label className="block text-sm">
         Gewenste vaardigheden (met komma's, mag leeg)
-        <input className={field} value={skills} placeholder="video, montage, fotografie" onChange={(e) => setSkills(e.target.value)} />
+        <input
+          className={field}
+          value={skills}
+          placeholder="video, montage, fotografie"
+          onChange={(e) => setSkills(e.target.value)}
+        />
       </label>
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">💛 Wat levert deze opdracht jongeren op?</legend>
@@ -532,13 +809,31 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
           {YOUTH_GOALS.map((g) => {
             const on = f.youth_goals.includes(g.id);
             return (
-              <button key={g.id} type="button" onClick={() => set("youth_goals", on ? f.youth_goals.filter((x) => x !== g.id) : [...f.youth_goals, g.id])} className={chip(on)}>
+              <button
+                key={g.id}
+                type="button"
+                onClick={() =>
+                  set(
+                    "youth_goals",
+                    on ? f.youth_goals.filter((x) => x !== g.id) : [...f.youth_goals, g.id],
+                  )
+                }
+                className={chip(on)}
+              >
                 {g.emoji} {g.label}
               </button>
             );
           })}
         </div>
-        <textarea rows={2} className={field} value={f.youth_link} maxLength={1500} placeholder="Leg uit wat de link met jongeren is." onChange={(e) => set("youth_link", e.target.value)} aria-label="Link met jongeren" />
+        <textarea
+          rows={2}
+          className={field}
+          value={f.youth_link}
+          maxLength={1500}
+          placeholder="Leg uit wat de link met jongeren is."
+          onChange={(e) => set("youth_link", e.target.value)}
+          aria-label="Link met jongeren"
+        />
       </fieldset>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" disabled={busy} onClick={() => save("concept")}>
@@ -549,7 +844,12 @@ function ListingEditor({ listing, open, uid, onDone }: { listing: Listing | null
         </Button>
       </div>
       {listing && listing.status !== "concept" && (
-        <Button variant="ghost" className="w-full text-muted-foreground" disabled={busy} onClick={() => save("gesloten")}>
+        <Button
+          variant="ghost"
+          className="w-full text-muted-foreground"
+          disabled={busy}
+          onClick={() => save("gesloten")}
+        >
           🔒 Opdracht sluiten
         </Button>
       )}
@@ -561,11 +861,19 @@ function Applicants({ listing, onBack }: { listing: Listing; onBack: () => void 
   const qc = useQueryClient();
   const { data, refetch } = useQuery({
     queryKey: ["studio-applicants", listing.id],
-    queryFn: async () => (await supabase.rpc("studio_applicants", { _listing: listing.id })).data ?? [],
+    queryFn: async () =>
+      (await supabase.rpc("studio_applicants", { _listing: listing.id })).data ?? [],
   });
   async function decide(id: string, choose: boolean) {
-    const { error } = await supabase.rpc("studio_decide", { _application: id, _choose: choose, _note: "" });
-    if (error) return toast.error(errText(error));
+    const { error } = await supabase.rpc("studio_decide", {
+      _application: id,
+      _choose: choose,
+      _note: "",
+    });
+    if (error) {
+      toast.error(errText(error));
+      return;
+    }
     toast.success(choose ? "Gekozen! CeritaStudio bevestigt de match. 🤝" : "Oké, verwerkt.");
     void refetch();
     void qc.invalidateQueries({ queryKey: ["studio-org"] });
@@ -584,7 +892,9 @@ function Applicants({ listing, onBack }: { listing: Listing; onBack: () => void 
         </p>
       ) : (
         data.map((a) => {
-          const st = APPLICATION_STATUS[a.status as keyof typeof APPLICATION_STATUS] ?? APPLICATION_STATUS.nieuw;
+          const st =
+            APPLICATION_STATUS[a.status as keyof typeof APPLICATION_STATUS] ??
+            APPLICATION_STATUS.nieuw;
           return (
             <article key={a.id} className="space-y-2 rounded-3xl bg-card p-4 text-sm shadow-soft">
               <div className="flex items-start justify-between gap-2">
@@ -597,7 +907,8 @@ function Applicants({ listing, onBack }: { listing: Listing; onBack: () => void 
               </div>
               <p className="text-xs text-muted-foreground">
                 {a.city}
-                {a.province ? `, ${a.province}` : ""} · {a.categories.map(categoryLabel).join(" · ")}
+                {a.province ? `, ${a.province}` : ""} ·{" "}
+                {a.categories.map(categoryLabel).join(" · ")}
               </p>
               <MatchBox listing={listing} talent={a} />
               <p className="rounded-2xl bg-muted p-2 text-xs">💬 {a.motivation}</p>
@@ -607,9 +918,18 @@ function Applicants({ listing, onBack }: { listing: Listing; onBack: () => void 
                   ? `: ${amountLabel(a.proposed_amount)}${listing.pay_type === "uur" ? " per uur" : ""}`
                   : ""}
               </p>
-              {a.question && <QuestionReply id={a.id} question={a.question} reply={a.org_reply} onDone={() => void refetch()} />}
+              {a.question && (
+                <QuestionReply
+                  id={a.id}
+                  question={a.question}
+                  reply={a.org_reply}
+                  onDone={() => void refetch()}
+                />
+              )}
               {a.about && <p className="text-xs">{a.about}</p>}
-              {a.experience && <p className="text-xs text-muted-foreground">Ervaring: {a.experience}</p>}
+              {a.experience && (
+                <p className="text-xs text-muted-foreground">Ervaring: {a.experience}</p>
+              )}
               {[...a.examples, ...a.portfolio].length > 0 && (
                 <ul className="text-xs">
                   {[...new Set([...a.examples, ...a.portfolio])].map((u) => (
@@ -628,7 +948,12 @@ function Applicants({ listing, onBack }: { listing: Listing; onBack: () => void 
                   <Button size="sm" className="rounded-full" onClick={() => decide(a.id, true)}>
                     ⭐ Kiezen
                   </Button>
-                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => decide(a.id, false)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full"
+                    onClick={() => decide(a.id, false)}
+                  >
                     Niet nu
                   </Button>
                 </div>
@@ -654,9 +979,19 @@ function TalentBrowser({ listings }: { listings: Listing[] }) {
   if (!data) return <p className="text-sm text-muted-foreground">Laden…</p>;
   const shown = data.filter((t) => cat === "alle" || t.categories.includes(cat));
   async function invite(talent: string) {
-    if (!pick) return toast.error("Kies voor welke opdracht je uitnodigt.");
-    const { error } = await supabase.rpc("studio_invite", { _listing: pick, _talent: talent, _message: msg });
-    if (error) return toast.error(errText(error));
+    if (!pick) {
+      toast.error("Kies voor welke opdracht je uitnodigt.");
+      return;
+    }
+    const { error } = await supabase.rpc("studio_invite", {
+      _listing: pick,
+      _talent: talent,
+      _message: msg,
+    });
+    if (error) {
+      toast.error(errText(error));
+      return;
+    }
     toast.success("Uitgenodigd! De jongere ziet je opdracht bovenaan. ✨");
     setInviting(null);
     setMsg("");
@@ -668,12 +1003,21 @@ function TalentBrowser({ listings }: { listings: Listing[] }) {
           Alles
         </button>
         {CATEGORIES.map((c) => (
-          <button key={c.id} type="button" onClick={() => setCat(c.id)} className={chip(cat === c.id)}>
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => setCat(c.id)}
+            className={chip(cat === c.id)}
+          >
             {c.emoji} {c.label}
           </button>
         ))}
       </div>
-      {shown.length === 0 && <p className="rounded-3xl bg-card p-4 text-sm text-muted-foreground shadow-soft">Nog geen jongeren in deze groep.</p>}
+      {shown.length === 0 && (
+        <p className="rounded-3xl bg-card p-4 text-sm text-muted-foreground shadow-soft">
+          Nog geen jongeren in deze groep.
+        </p>
+      )}
       {shown.map((t) => (
         <article key={t.user_id} className="space-y-2 rounded-3xl bg-card p-4 text-sm shadow-soft">
           <p className="font-semibold">
@@ -691,7 +1035,10 @@ function TalentBrowser({ listings }: { listings: Listing[] }) {
               </span>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">🗓️ {t.availability}{t.rate_wish ? ` · 💶 ${t.rate_wish}` : ""}</p>
+          <p className="text-xs text-muted-foreground">
+            🗓️ {t.availability}
+            {t.rate_wish ? ` · 💶 ${t.rate_wish}` : ""}
+          </p>
           {t.portfolio.length > 0 && (
             <ul className="text-xs">
               {t.portfolio.map((u) => (
@@ -710,7 +1057,12 @@ function TalentBrowser({ listings }: { listings: Listing[] }) {
                 <p>Je hebt nog geen opdracht die openstaat. Plaats er eerst een.</p>
               ) : (
                 <>
-                  <select className={field} value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Opdracht">
+                  <select
+                    className={field}
+                    value={pick}
+                    onChange={(e) => setPick(e.target.value)}
+                    aria-label="Opdracht"
+                  >
                     <option value="">Kies je opdracht…</option>
                     {listings.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -718,7 +1070,14 @@ function TalentBrowser({ listings }: { listings: Listing[] }) {
                       </option>
                     ))}
                   </select>
-                  <textarea rows={2} maxLength={500} className={field} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Kort bericht (mag leeg)" />
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    className={field}
+                    value={msg}
+                    onChange={(e) => setMsg(e.target.value)}
+                    placeholder="Kort bericht (mag leeg)"
+                  />
                   <Button size="sm" className="rounded-full" onClick={() => invite(t.user_id)}>
                     Uitnodiging sturen
                   </Button>
@@ -726,7 +1085,12 @@ function TalentBrowser({ listings }: { listings: Listing[] }) {
               )}
             </div>
           ) : (
-            <Button size="sm" variant="outline" className="rounded-full" onClick={() => setInviting(t.user_id)}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setInviting(t.user_id)}
+            >
               ✉️ Uitnodigen voor een opdracht
             </Button>
           )}
@@ -737,23 +1101,50 @@ function TalentBrowser({ listings }: { listings: Listing[] }) {
   );
 }
 
-function QuestionReply({ id, question, reply, onDone }: { id: string; question: string; reply: string | null; onDone: () => void }) {
+function QuestionReply({
+  id,
+  question,
+  reply,
+  onDone,
+}: {
+  id: string;
+  question: string;
+  reply: string | null;
+  onDone: () => void;
+}) {
   const [text, setText] = useState("");
   return (
     <div className="space-y-1 rounded-2xl bg-secondary/60 p-2 text-xs">
-      <p>❓ <b>Vraag:</b> {question}</p>
+      <p>
+        ❓ <b>Vraag:</b> {question}
+      </p>
       {reply ? (
-        <p>💬 <b>Jouw antwoord:</b> {reply}</p>
+        <p>
+          💬 <b>Jouw antwoord:</b> {reply}
+        </p>
       ) : (
         <>
-          <textarea rows={2} maxLength={500} className={field} value={text} onChange={(e) => setText(e.target.value)} placeholder="Je antwoord (je kunt één keer antwoorden)" />
+          <textarea
+            rows={2}
+            maxLength={500}
+            className={field}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Je antwoord (je kunt één keer antwoorden)"
+          />
           <Button
             size="sm"
             className="rounded-full"
             disabled={text.trim().length < 2}
             onClick={async () => {
-              const { error } = await supabase.rpc("studio_reply", { _application: id, _reply: text });
-              if (error) return toast.error(errText(error));
+              const { error } = await supabase.rpc("studio_reply", {
+                _application: id,
+                _reply: text,
+              });
+              if (error) {
+                toast.error(errText(error));
+                return;
+              }
               toast.success("Antwoord verstuurd.");
               onDone();
             }}

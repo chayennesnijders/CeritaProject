@@ -74,7 +74,10 @@ export function PartnersAdmin() {
       // Assignments for the campaign numbers (update-90); empty while that update is not in yet.
       const [asg, acc] = await Promise.all([
         supabase.from("assignments").select("status"),
-        supabase.from("assignment_invites").select("assignment_id", { count: "exact", head: true }).eq("status", "geaccepteerd"),
+        supabase
+          .from("assignment_invites")
+          .select("assignment_id", { count: "exact", head: true })
+          .eq("status", "geaccepteerd"),
       ]);
       // The verkoopschool (update-92); empty while that update is not in yet.
       const tr = await supabase.from("partner_training").select("*");
@@ -102,7 +105,9 @@ export function PartnersAdmin() {
   const nameOf = (uid: string) =>
     data.partners.find((p) => p.user_id === uid)?.name ?? "Klantenzoeker";
   const open = data.apps.filter((a) => a.status === "nieuw").length;
-  const waiting = data.training.filter((t) => t.level === "groot" && t.passed_at && !t.approved_at).length;
+  const waiting = data.training.filter(
+    (t) => t.level === "groot" && t.passed_at && !t.approved_at,
+  ).length;
   // Salespartners: the salestraining approved. Only they can be chosen as the seller of a customer.
   const certified = data.partners.filter((p) =>
     data.training.some((t) => t.user_id === p.user_id && t.level === "groot" && t.approved_at),
@@ -126,8 +131,9 @@ export function PartnersAdmin() {
         })}
       />
       <p className="text-xs text-muted-foreground">
-        Mensen die vanuit huis scholen en organisaties zoeken voor de lespakketten van CeritaStudio, op commissiebasis.
-        Ze melden zich aan op ceritaproject.nl/klantenzoeker en doen daar eerst de test.
+        Mensen die vanuit huis scholen en organisaties zoeken voor de lespakketten van CeritaStudio,
+        op commissiebasis. Ze melden zich aan op ceritaproject.nl/klantenzoeker en doen daar eerst
+        de test.
       </p>
       <div className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1 text-xs font-semibold sm:grid-cols-5">
         {views.map(([id, label]) => (
@@ -154,7 +160,12 @@ export function PartnersAdmin() {
         <Partners partners={data.partners} leads={data.leads} payouts={data.payouts} />
       )}
       {view === "training" && (
-        <TrainingAdmin partners={data.partners} training={data.training} leads={data.leads} settings={data.settings} />
+        <TrainingAdmin
+          partners={data.partners}
+          training={data.training}
+          leads={data.leads}
+          settings={data.settings}
+        />
       )}
       {view === "instellingen" && <SettingsForm settings={data.settings} />}
     </section>
@@ -429,7 +440,9 @@ function LeadCard({
   const [asg, setAsg] = useState<{ ways: string[]; value: string; question: string } | null>(null);
   const [base, setBase] = useState("");
   const [cancelling, setCancelling] = useState<string | null>(null);
-  const [revenue, setRevenue] = useState(l.revenue != null ? String(l.revenue).replace(".", ",") : "");
+  const [revenue, setRevenue] = useState(
+    l.revenue != null ? String(l.revenue).replace(".", ",") : "",
+  );
   const [note, setNote] = useState(l.admin_note ?? "");
   const [fixed, setFixed] = useState(false);
   const [label, setLabel] = useState("");
@@ -450,13 +463,21 @@ function LeadCard({
         admin_note: note.trim() || null,
       })
       .eq("id", l.id);
-    toast[error ? "error" : "success"](error ? error.message || "Opslaan lukte niet." : "Opgeslagen.");
+    toast[error ? "error" : "success"](
+      error ? error.message || "Opslaan lukte niet." : "Opgeslagen.",
+    );
     void refresh();
   }
   async function makeAssignment() {
-    if (!asg || asg.ways.length === 0) return toast.error("Kies minstens één manier van contact.");
+    if (!asg || asg.ways.length === 0) {
+      toast.error("Kies minstens één manier van contact.");
+      return;
+    }
     const value = asg.value.trim() === "" ? null : parseAmount(asg.value);
-    if (asg.value.trim() !== "" && value == null) return toast.error("Vul een geldige verwachte verkoopwaarde in.");
+    if (asg.value.trim() !== "" && value == null) {
+      toast.error("Vul een geldige verwachte verkoopwaarde in.");
+      return;
+    }
     const { error } = await supabase.rpc("admin_assignment_from_lead", {
       _lead: l.id,
       _ways: asg.ways,
@@ -464,7 +485,9 @@ function LeadCard({
       _question: asg.question.trim() || null,
     });
     toast[error ? "error" : "success"](
-      error ? error.message : "Verkoopopdracht gemaakt. Passende salespartners krijgen hem nu te zien.",
+      error
+        ? error.message
+        : "Verkoopopdracht gemaakt. Passende salespartners krijgen hem nu te zien.",
     );
     if (!error) setAsg(null);
     void refresh();
@@ -476,7 +499,9 @@ function LeadCard({
     if (fixed) {
       // A fixed amount, such as the bonus for an appointment that took place: counts straight away.
       if (baseValue == null || label.trim().length < 2) {
-        toast.error("Vul het bedrag in en schrijf erbij waarvoor het is, bijvoorbeeld ‘Gesprek gehad’.");
+        toast.error(
+          "Vul het bedrag in en schrijf erbij waarvoor het is, bijvoorbeeld ‘Gesprek gehad’.",
+        );
         return;
       }
       const { error } = await supabase.from("partner_payouts").insert({
@@ -494,7 +519,9 @@ function LeadCard({
       return;
     }
     if (split.length === 0) {
-      toast.error("Deze klant heeft nog niemand die commissie krijgt. Kies eerst een salespartner en sla op.");
+      toast.error(
+        "Deze klant heeft nog niemand die commissie krijgt. Kies eerst een salespartner en sla op.",
+      );
       return;
     }
     if (baseValue == null) {
@@ -508,7 +535,11 @@ function LeadCard({
       return;
     }
     // One payment makes the lines for leadpartner and salespartner (admin_add_payment, update-92).
-    const { error } = await supabase.rpc("admin_add_payment", { _lead: l.id, _base: baseValue, _label: name });
+    const { error } = await supabase.rpc("admin_add_payment", {
+      _lead: l.id,
+      _base: baseValue,
+      _label: name,
+    });
     toast[error ? "error" : "success"](
       error
         ? error.message || "Toevoegen lukte niet."
@@ -546,8 +577,8 @@ function LeadCard({
             {l.brand === "project" && marketOf(l.org_type)
               ? `${MARKETS[marketOf(l.org_type)!].emoji} ${MARKETS[marketOf(l.org_type)!].label}`
               : `${BRANDS[b].emoji} ${brandName(l.brand)}`}{" "}
-            · {orgTypeLabel(l.org_type)} · {l.city} · via{" "}
-            {partner} · {new Date(l.created_at).toLocaleDateString("nl-NL")}
+            · {orgTypeLabel(l.org_type)} · {l.city} · via {partner} ·{" "}
+            {new Date(l.created_at).toLocaleDateString("nl-NL")}
           </p>
         </div>
         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold">
@@ -622,7 +653,9 @@ function LeadCard({
             </option>
           ))}
           {l.sales_partner_id && !certified.some((c) => c.user_id === l.sales_partner_id) && (
-            <option value={l.sales_partner_id}>{nameOf(l.sales_partner_id)} (geen salespartner meer)</option>
+            <option value={l.sales_partner_id}>
+              {nameOf(l.sales_partner_id)} (geen salespartner meer)
+            </option>
           )}
         </select>
       </label>
@@ -667,8 +700,8 @@ function LeadCard({
         <div className="space-y-2 rounded-2xl bg-muted/50 p-3 text-xs">
           <p className="font-semibold">📋 Verkoopopdracht voor salespartners</p>
           <p className="text-muted-foreground">
-            Salespartners zien de organisatie, het product, de verwachte waarde en de contactmanier. Wie aanneemt,
-            wordt de salespartner; {partner} blijft de leadpartner.
+            Salespartners zien de organisatie, het product, de verwachte waarde en de contactmanier.
+            Wie aanneemt, wordt de salespartner; {partner} blijft de leadpartner.
           </p>
           <div className="flex flex-wrap gap-1">
             {CONTACT_WAYS.map((w) => {
@@ -679,7 +712,10 @@ function LeadCard({
                   type="button"
                   aria-pressed={on}
                   onClick={() =>
-                    setAsg({ ...asg, ways: on ? asg.ways.filter((x) => x !== w.id) : [...asg.ways, w.id] })
+                    setAsg({
+                      ...asg,
+                      ways: on ? asg.ways.filter((x) => x !== w.id) : [...asg.ways, w.id],
+                    })
                   }
                   className={`rounded-full border px-2 py-1 ${on ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}
                 >
@@ -706,7 +742,12 @@ function LeadCard({
             <Button size="sm" className="rounded-full" onClick={() => void makeAssignment()}>
               Maken
             </Button>
-            <Button size="sm" variant="outline" className="rounded-full" onClick={() => setAsg(null)}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setAsg(null)}
+            >
               Annuleren
             </Button>
           </div>
@@ -725,8 +766,8 @@ function LeadCard({
             <div key={p.id} className="space-y-1 rounded-2xl bg-muted/50 p-2 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className={p.cancelled_at ? "line-through" : ""}>
-                  {PAYOUT_ROLES[p.role as keyof typeof PAYOUT_ROLES]?.emoji ?? "💶"} {nameOf(p.partner_id)} ·{" "}
-                  {p.label} · <b>{amountLabel(p.amount)}</b>
+                  {PAYOUT_ROLES[p.role as keyof typeof PAYOUT_ROLES]?.emoji ?? "💶"}{" "}
+                  {nameOf(p.partner_id)} · {p.label} · <b>{amountLabel(p.amount)}</b>
                   {p.base_amount != null && p.percent != null
                     ? ` (${percentLabel(p.percent)} van ${amountLabel(p.base_amount)})`
                     : ""}
@@ -748,14 +789,23 @@ function LeadCard({
                     onClick={() =>
                       void patchPayment(
                         p,
-                        { cancelled_at: now, cancel_note: l.deal === "maand" ? "Opgezegd" : "Geannuleerd of terugbetaald" },
+                        {
+                          cancelled_at: now,
+                          cancel_note:
+                            l.deal === "maand" ? "Opgezegd" : "Geannuleerd of terugbetaald",
+                        },
                         "Op vervallen gezet.",
                       )
                     }
                   >
                     Ja
                   </Button>
-                  <Button size="sm" variant="outline" className="h-7 rounded-full" onClick={() => setCancelling(null)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 rounded-full"
+                    onClick={() => setCancelling(null)}
+                  >
                     Nee
                   </Button>
                 </div>
@@ -763,7 +813,9 @@ function LeadCard({
                 <div className="flex flex-wrap gap-2">
                   {p.cancelled_at ? (
                     <button
-                      onClick={() => void patchPayment(p, { cancelled_at: null, cancel_note: null }, "Hersteld.")}
+                      onClick={() =>
+                        void patchPayment(p, { cancelled_at: null, cancel_note: null }, "Hersteld.")
+                      }
                       className="rounded-full border border-input px-2 py-1"
                     >
                       Herstellen
@@ -772,7 +824,13 @@ function LeadCard({
                     <>
                       {!p.school_paid_at && (
                         <button
-                          onClick={() => void patchPayment(p, { school_paid_at: now }, "Top! Nu telt de commissie.")}
+                          onClick={() =>
+                            void patchPayment(
+                              p,
+                              { school_paid_at: now },
+                              "Top! Nu telt de commissie.",
+                            )
+                          }
                           className="rounded-full bg-primary px-2 py-1 font-semibold text-primary-foreground"
                         >
                           School heeft betaald
@@ -781,7 +839,11 @@ function LeadCard({
                       {p.school_paid_at && (
                         <button
                           onClick={() =>
-                            void patchPayout(p, { paid_at: p.paid_at ? null : now }, p.paid_at ? "Teruggezet." : "Gemarkeerd als uitbetaald.")
+                            void patchPayout(
+                              p,
+                              { paid_at: p.paid_at ? null : now },
+                              p.paid_at ? "Teruggezet." : "Gemarkeerd als uitbetaald.",
+                            )
                           }
                           className="rounded-full border border-input px-2 py-1"
                         >
@@ -838,7 +900,10 @@ function LeadCard({
             : split.length === 0
               ? "Kies een salespartner en sla op, dan verdeelt de app de commissie."
               : `Per betaling: ${split
-                  .map((x) => `${PAYOUT_ROLES[x.role].emoji} ${nameOf(x.partner)} ${percentLabel(x.percent)}${baseValue != null ? ` (${amountLabel(Math.round(baseValue * x.percent) / 100)})` : ""}`)
+                  .map(
+                    (x) =>
+                      `${PAYOUT_ROLES[x.role].emoji} ${nameOf(x.partner)} ${percentLabel(x.percent)}${baseValue != null ? ` (${amountLabel(Math.round(baseValue * x.percent) / 100)})` : ""}`,
+                  )
                   .join(" + ")}. Telt pas mee als de school heeft betaald.`}
         </p>
       </div>
@@ -869,20 +934,37 @@ function TrainingAdmin({
   const stage = (uid: string, level: "basis" | "groot") => trainingStage(level, row(uid, level)).id;
   const count = (f: (uid: string) => boolean) => partners.filter((p) => f(p.user_id)).length;
   const numbers: [string, number][] = [
-    ["Volgen de training", count((u) => ["bezig", "afgerond"].includes(stage(u, "basis")) || ["bezig", "afgerond"].includes(stage(u, "groot")))],
-    ["Alle basislessen af", count((u) => !!row(u, "basis")?.passed_at || stage(u, "basis") === "afgerond")],
+    [
+      "Volgen de training",
+      count(
+        (u) =>
+          ["bezig", "afgerond"].includes(stage(u, "basis")) ||
+          ["bezig", "afgerond"].includes(stage(u, "groot")),
+      ),
+    ],
+    [
+      "Alle basislessen af",
+      count((u) => !!row(u, "basis")?.passed_at || stage(u, "basis") === "afgerond"),
+    ],
     ["🔎 Leadpartners", count((u) => !!row(u, "basis")?.passed_at)],
     ["⏳ Wachten op goedkeuring", count((u) => stage(u, "groot") === "wacht")],
     ["🤝 Salespartners", count((u) => stage(u, "groot") === "gecertificeerd")],
   ];
   async function approve(uid: string, ok: boolean) {
     const { error } = await supabase.rpc("admin_approve_training", { _user: uid, _ok: ok });
-    toast[error ? "error" : "success"](error ? error.message : ok ? "Goedgekeurd: nu salespartner. 🏅" : "Goedkeuring ingetrokken.");
+    toast[error ? "error" : "success"](
+      error ? error.message : ok ? "Goedgekeurd: nu salespartner. 🏅" : "Goedkeuring ingetrokken.",
+    );
     void refresh();
   }
   async function setAuto(on: boolean) {
-    const { error } = await supabase.from("partner_settings").update({ training_auto_approve: on }).eq("id", true);
-    toast[error ? "error" : "success"](error ? "Dat lukte niet." : on ? "Geslaagd = meteen salespartner." : "Jij keurt eerst goed.");
+    const { error } = await supabase
+      .from("partner_settings")
+      .update({ training_auto_approve: on })
+      .eq("id", true);
+    toast[error ? "error" : "success"](
+      error ? "Dat lukte niet." : on ? "Geslaagd = meteen salespartner." : "Jij keurt eerst goed.",
+    );
     void refresh();
   }
   return (
@@ -908,7 +990,9 @@ function TrainingAdmin({
           </span>
         </span>
       </label>
-      {partners.length === 0 && <p className="text-sm text-muted-foreground">Nog geen klantenzoekers.</p>}
+      {partners.length === 0 && (
+        <p className="text-sm text-muted-foreground">Nog geen klantenzoekers.</p>
+      )}
       {partners.map((p) => {
         const b = row(p.user_id, "basis");
         const g = row(p.user_id, "groot");
@@ -916,9 +1000,13 @@ function TrainingAdmin({
         const gs = trainingStage("groot", g);
         const sold = leads.filter((l) => l.sales_partner_id === p.user_id);
         return (
-          <article key={p.user_id} className="space-y-2 rounded-3xl bg-card p-4 text-sm shadow-soft">
+          <article
+            key={p.user_id}
+            className="space-y-2 rounded-3xl bg-card p-4 text-sm shadow-soft"
+          >
             <p className="font-semibold">
-              {p.name} {!p.active && <span className="text-xs text-muted-foreground">(op pauze)</span>}
+              {p.name}{" "}
+              {!p.active && <span className="text-xs text-muted-foreground">(op pauze)</span>}
             </p>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-2xl bg-muted/60 p-2">
@@ -928,7 +1016,8 @@ function TrainingAdmin({
                 </p>
                 {b && (
                   <p className="text-muted-foreground">
-                    Lessen {b.lessons_done.length}/{LEVELS.basis.lessons.length} · oefenen {b.practice_done?.length ?? 0}/4
+                    Lessen {b.lessons_done.length}/{LEVELS.basis.lessons.length} · oefenen{" "}
+                    {b.practice_done?.length ?? 0}/4
                     {b.quiz_attempts ? ` · toets ${b.quiz_best ?? 0}% (${b.quiz_attempts}×)` : ""}
                   </p>
                 )}
@@ -953,12 +1042,21 @@ function TrainingAdmin({
               </p>
             )}
             {gs.id === "wacht" && (
-              <Button size="sm" className="rounded-full" onClick={() => void approve(p.user_id, true)}>
+              <Button
+                size="sm"
+                className="rounded-full"
+                onClick={() => void approve(p.user_id, true)}
+              >
                 🏅 Goedkeuren als salespartner
               </Button>
             )}
             {gs.id === "gecertificeerd" && (
-              <Button size="sm" variant="outline" className="rounded-full" onClick={() => void approve(p.user_id, false)}>
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                onClick={() => void approve(p.user_id, false)}
+              >
                 Goedkeuring intrekken
               </Button>
             )}
@@ -974,7 +1072,13 @@ function Partners({
   leads,
   payouts,
 }: {
-  partners: { user_id: string; name: string; active: boolean; created_at: string; ref_code: string | null }[];
+  partners: {
+    user_id: string;
+    name: string;
+    active: boolean;
+    created_at: string;
+    ref_code: string | null;
+  }[];
   leads: Lead[];
   payouts: Payout[];
 }) {
@@ -1017,7 +1121,8 @@ function Partners({
               <p className="text-xs text-muted-foreground">
                 {p.ref_code && <span className="font-mono">{p.ref_code} · </span>}
                 {mine.length} doorgegeven · {e.counts["licentie"] ?? 0} klanten · omzet{" "}
-                {amountLabel(revenueTotal(mine))} · verkocht {sold.filter((l) => l.status === "licentie").length} (
+                {amountLabel(revenueTotal(mine))} · verkocht{" "}
+                {sold.filter((l) => l.status === "licentie").length} (
                 {amountLabel(revenueTotal(sold))}) · verdiend {amountLabel(e.earned)} · onderweg{" "}
                 {amountLabel(e.pending)} · nog te betalen {amountLabel(e.open)}
               </p>
@@ -1102,9 +1207,9 @@ function SettingsForm({ settings }: { settings: Settings }) {
   return (
     <div className="space-y-4 rounded-3xl bg-card p-4 text-sm shadow-soft">
       <p className="text-xs text-muted-foreground">
-        Het percentage gaat over wat de school betaalt (zonder btw). Per klant kies je bij Klanten de
-        salespartner; de app verdeelt de commissie dan zelf. Een commissie telt pas mee als de school
-        heeft betaald.
+        Het percentage gaat over wat de school betaalt (zonder btw). Per klant kies je bij Klanten
+        de salespartner; de app verdeelt de commissie dan zelf. Een commissie telt pas mee als de
+        school heeft betaald.
       </p>
       <div className="space-y-2">
         <p className="font-semibold">💛 Lespakketten (CeritaProject)</p>
@@ -1119,12 +1224,24 @@ function SettingsForm({ settings }: { settings: Settings }) {
         </label>
         <label className="block">
           🔎 Leadpartner: vond de klant (%)
-          <input inputMode="decimal" className={field} value={f.lead_percent} onChange={set("lead_percent")} />
+          <input
+            inputMode="decimal"
+            className={field}
+            value={f.lead_percent}
+            onChange={set("lead_percent")}
+          />
         </label>
         <label className="block">
           🤝 Salespartner: verkocht (%)
-          <input inputMode="decimal" className={field} value={f.sales_percent} onChange={set("sales_percent")} />
-          <span className="mt-1 block text-xs text-muted-foreground">Doet één persoon allebei? Dan krijgt die beide percentages.</span>
+          <input
+            inputMode="decimal"
+            className={field}
+            value={f.sales_percent}
+            onChange={set("sales_percent")}
+          />
+          <span className="mt-1 block text-xs text-muted-foreground">
+            Doet één persoon allebei? Dan krijgt die beide percentages.
+          </span>
         </label>
       </div>
       <label className="block">
@@ -1181,7 +1298,10 @@ function Campaign({ numbers }: { numbers: Record<CampaignId, number> }) {
           const n = numbers[t.id];
           const done = n >= t.target;
           return (
-            <div key={t.id} className="rounded-2xl bg-background/80 p-2 text-center text-foreground">
+            <div
+              key={t.id}
+              className="rounded-2xl bg-background/80 p-2 text-center text-foreground"
+            >
               <p className="font-display text-xl">
                 {n}
                 <span className="text-sm text-muted-foreground"> / {t.target}</span>

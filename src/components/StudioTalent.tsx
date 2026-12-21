@@ -22,7 +22,17 @@ import {
   type TalentForm,
 } from "@/lib/studio";
 import type { Database } from "@/integrations/supabase/types";
-import { chip, errText, field, ListingFacts, Locked, MatchList, ReportButton, StatusBanner, Tabs } from "@/components/StudioParts";
+import {
+  chip,
+  errText,
+  field,
+  ListingFacts,
+  Locked,
+  MatchList,
+  ReportButton,
+  StatusBanner,
+  Tabs,
+} from "@/components/StudioParts";
 
 type Talent = Database["public"]["Tables"]["studio_talents"]["Row"];
 type OpenListing = Database["public"]["Functions"]["studio_open_listings"]["Returns"][number];
@@ -58,19 +68,62 @@ export function StudioTalent({ uid }: { uid: string }) {
       <section className="rounded-3xl bg-warm p-5 text-blush shadow-soft">
         <p className="text-xs uppercase tracking-widest opacity-75">CeritaStudio · jongere</p>
         <h1 className="mt-1 text-2xl">Hoi {data.me.display_name} 👋</h1>
-        <p className="mt-1 text-sm opacity-90">Ontdek kansen, laat zien wat je kunt en reageer op opdrachten.</p>
+        <p className="mt-1 text-sm opacity-90">
+          Ontdek kansen, laat zien wat je kunt en reageer op opdrachten.
+        </p>
       </section>
-      <Tabs tabs={tabs} value={tab} onChange={setTab} locked={(t) => !ok && !["start", "profiel"].includes(t)} />
-      {tab === "start" && <TalentStart me={data.me} applications={data.applications.length} matches={data.matches.length} go={setTab} />}
+      <Tabs
+        tabs={tabs}
+        value={tab}
+        onChange={setTab}
+        locked={(t) => !ok && !["start", "profiel"].includes(t)}
+      />
+      {tab === "start" && (
+        <TalentStart
+          me={data.me}
+          applications={data.applications.length}
+          matches={data.matches.length}
+          go={setTab}
+        />
+      )}
       {tab === "profiel" && <TalentProfile me={data.me} />}
-      {tab === "opdrachten" && (ok ? <OpenListings uid={uid} /> : <Locked text="Je ziet opdrachten zodra je profiel is goedgekeurd." />)}
-      {tab === "reacties" && (ok ? <MyApplications rows={data.applications} uid={uid} /> : <Locked text="Eerst je profiel laten goedkeuren." />)}
-      {tab === "matches" && (ok ? <MatchList rows={data.matches} side="talent" onChange={() => qc.invalidateQueries({ queryKey: ["studio-talent-me", uid] })} /> : <Locked text="Eerst je profiel laten goedkeuren." />)}
+      {tab === "opdrachten" &&
+        (ok ? (
+          <OpenListings uid={uid} />
+        ) : (
+          <Locked text="Je ziet opdrachten zodra je profiel is goedgekeurd." />
+        ))}
+      {tab === "reacties" &&
+        (ok ? (
+          <MyApplications rows={data.applications} uid={uid} />
+        ) : (
+          <Locked text="Eerst je profiel laten goedkeuren." />
+        ))}
+      {tab === "matches" &&
+        (ok ? (
+          <MatchList
+            rows={data.matches}
+            side="talent"
+            onChange={() => qc.invalidateQueries({ queryKey: ["studio-talent-me", uid] })}
+          />
+        ) : (
+          <Locked text="Eerst je profiel laten goedkeuren." />
+        ))}
     </div>
   );
 }
 
-function TalentStart({ me, applications, matches, go }: { me: Talent; applications: number; matches: number; go: (t: Tab) => void }) {
+function TalentStart({
+  me,
+  applications,
+  matches,
+  go,
+}: {
+  me: Talent;
+  applications: number;
+  matches: number;
+  go: (t: Tab) => void;
+}) {
   const steps: [boolean, string, Tab][] = [
     [me.status !== "concept", "Profiel ingevuld en ingestuurd", "profiel"],
     [me.status === "goedgekeurd", "Goedgekeurd door CeritaStudio", "profiel"],
@@ -83,7 +136,11 @@ function TalentStart({ me, applications, matches, go }: { me: Talent; applicatio
       <ol className="space-y-2">
         {steps.map(([done, label, t], i) => (
           <li key={label}>
-            <button type="button" onClick={() => go(t)} className="flex w-full items-center justify-between rounded-2xl bg-card p-3 text-left text-sm shadow-soft">
+            <button
+              type="button"
+              onClick={() => go(t)}
+              className="flex w-full items-center justify-between rounded-2xl bg-card p-3 text-left text-sm shadow-soft"
+            >
               <span>
                 {i + 1}. {label}
               </span>
@@ -93,8 +150,8 @@ function TalentStart({ me, applications, matches, go }: { me: Talent; applicatio
         ))}
       </ol>
       <p className="rounded-2xl bg-muted p-3 text-xs">
-        🛡️ Organisaties zien nooit je e-mail of telefoon, tot CeritaStudio een match bevestigt. Voelt iets niet goed?
-        Tik op 🚩 Melden.
+        🛡️ Organisaties zien nooit je e-mail of telefoon, tot CeritaStudio een match bevestigt.
+        Voelt iets niet goed? Tik op 🚩 Melden.
       </p>
     </section>
   );
@@ -124,7 +181,10 @@ function TalentProfile({ me }: { me: Talent }) {
     const form = { ...f, skills: parseSkills(skills) };
     if (submit) {
       const p = talentProblem(form);
-      if (p) return toast.error(p);
+      if (p) {
+        toast.error(p);
+        return;
+      }
     }
     setBusy(true);
     const { error } = await supabase
@@ -148,7 +208,10 @@ function TalentProfile({ me }: { me: Talent }) {
       })
       .eq("user_id", me.user_id);
     setBusy(false);
-    if (error) return toast.error(errText(error));
+    if (error) {
+      toast.error(errText(error));
+      return;
+    }
     toast.success(submit ? "Ingestuurd! CeritaStudio kijkt ernaar. ⏳" : "Opgeslagen.");
     void qc.invalidateQueries({ queryKey: ["studio-talent-me"] });
   }
@@ -157,16 +220,30 @@ function TalentProfile({ me }: { me: Talent }) {
       <StatusBanner status={me.status} note={me.admin_note} />
       <label className="block text-sm">
         Je naam (je voornaam is genoeg)
-        <input className={field} value={f.display_name} maxLength={60} onChange={(e) => setF({ ...f, display_name: e.target.value })} />
+        <input
+          className={field}
+          value={f.display_name}
+          maxLength={60}
+          onChange={(e) => setF({ ...f, display_name: e.target.value })}
+        />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="block text-sm">
           Woonplaats
-          <input className={field} value={f.city} maxLength={80} onChange={(e) => setF({ ...f, city: e.target.value })} />
+          <input
+            className={field}
+            value={f.city}
+            maxLength={80}
+            onChange={(e) => setF({ ...f, city: e.target.value })}
+          />
         </label>
         <label className="block text-sm">
           Provincie
-          <select className={field} value={f.province ?? ""} onChange={(e) => setF({ ...f, province: e.target.value || null })}>
+          <select
+            className={field}
+            value={f.province ?? ""}
+            onChange={(e) => setF({ ...f, province: e.target.value || null })}
+          >
             <option value="">Kies…</option>
             {PROVINCES.map((p) => (
               <option key={p}>{p}</option>
@@ -178,7 +255,12 @@ function TalentProfile({ me }: { me: Talent }) {
         <legend className="text-sm font-semibold">📍 Waar kun je werken?</legend>
         <div className="mt-1 flex flex-wrap gap-1">
           {TRAVEL.map((t) => (
-            <button key={t.id} type="button" onClick={() => setF({ ...f, travel: t.id })} className={chip(f.travel === t.id)}>
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setF({ ...f, travel: t.id })}
+              className={chip(f.travel === t.id)}
+            >
               {t.label}
             </button>
           ))}
@@ -190,7 +272,19 @@ function TalentProfile({ me }: { me: Talent }) {
           {CATEGORIES.map((c) => {
             const on = f.categories.includes(c.id);
             return (
-              <button key={c.id} type="button" onClick={() => setF({ ...f, categories: on ? f.categories.filter((x) => x !== c.id) : [...f.categories, c.id] })} className={chip(on)}>
+              <button
+                key={c.id}
+                type="button"
+                onClick={() =>
+                  setF({
+                    ...f,
+                    categories: on
+                      ? f.categories.filter((x) => x !== c.id)
+                      : [...f.categories, c.id],
+                  })
+                }
+                className={chip(on)}
+              >
                 {c.emoji} {c.label}
               </button>
             );
@@ -199,36 +293,79 @@ function TalentProfile({ me }: { me: Talent }) {
       </fieldset>
       <label className="block text-sm">
         Wat kun je? (met komma's)
-        <input className={field} value={skills} placeholder="video, fotografie, presenteren" onChange={(e) => setSkills(e.target.value)} />
+        <input
+          className={field}
+          value={skills}
+          placeholder="video, fotografie, presenteren"
+          onChange={(e) => setSkills(e.target.value)}
+        />
       </label>
       <label className="block text-sm">
         Wie ben je en wat zoek je?
-        <textarea rows={3} className={field} value={f.about} maxLength={1500} onChange={(e) => setF({ ...f, about: e.target.value })} />
+        <textarea
+          rows={3}
+          className={field}
+          value={f.about}
+          maxLength={1500}
+          onChange={(e) => setF({ ...f, about: e.target.value })}
+        />
       </label>
       <label className="block text-sm">
         Ervaring (mag leeg, beginners zijn welkom!)
-        <textarea rows={2} className={field} value={f.experience} maxLength={1500} onChange={(e) => setF({ ...f, experience: e.target.value })} />
+        <textarea
+          rows={2}
+          className={field}
+          value={f.experience}
+          maxLength={1500}
+          onChange={(e) => setF({ ...f, experience: e.target.value })}
+        />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="block text-sm">
           Beschikbaar
-          <input className={field} value={f.availability} maxLength={200} placeholder="woensdag en weekend" onChange={(e) => setF({ ...f, availability: e.target.value })} />
+          <input
+            className={field}
+            value={f.availability}
+            maxLength={200}
+            placeholder="woensdag en weekend"
+            onChange={(e) => setF({ ...f, availability: e.target.value })}
+          />
         </label>
         <label className="block text-sm">
           Vergoeding die je zoekt
-          <input className={field} value={f.rate_wish} maxLength={120} placeholder="bijv. € 15 per uur" onChange={(e) => setF({ ...f, rate_wish: e.target.value })} />
+          <input
+            className={field}
+            value={f.rate_wish}
+            maxLength={120}
+            placeholder="bijv. € 15 per uur"
+            onChange={(e) => setF({ ...f, rate_wish: e.target.value })}
+          />
         </label>
       </div>
       <label className="block text-sm">
         Links naar je werk (mag leeg, één per regel, met https://)
-        <textarea rows={2} className={field} value={links} onChange={(e) => setLinks(e.target.value)} />
+        <textarea
+          rows={2}
+          className={field}
+          value={links}
+          onChange={(e) => setLinks(e.target.value)}
+        />
       </label>
       <label className="block text-sm">
         Telefoon (mag leeg; organisaties zien het pas na een bevestigde match)
-        <input className={field} value={f.phone} maxLength={30} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+        <input
+          className={field}
+          value={f.phone}
+          maxLength={30}
+          onChange={(e) => setF({ ...f, phone: e.target.value })}
+        />
       </label>
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={f.visible} onChange={(e) => setF({ ...f, visible: e.target.checked })} />
+        <input
+          type="checkbox"
+          checked={f.visible}
+          onChange={(e) => setF({ ...f, visible: e.target.checked })}
+        />
         Organisaties mogen mijn profiel zien en mij uitnodigen
       </label>
       <div className="rounded-2xl bg-muted p-3 text-xs">
@@ -239,7 +376,11 @@ function TalentProfile({ me }: { me: Talent }) {
           ))}
         </ul>
         <label className="mt-2 flex items-start gap-2">
-          <input type="checkbox" checked={f.rules_ok} onChange={(e) => setF({ ...f, rules_ok: e.target.checked })} />
+          <input
+            type="checkbox"
+            checked={f.rules_ok}
+            onChange={(e) => setF({ ...f, rules_ok: e.target.checked })}
+          />
           Ik volg deze regels.
         </label>
       </div>
@@ -247,13 +388,17 @@ function TalentProfile({ me }: { me: Talent }) {
         <Button variant="outline" disabled={busy} onClick={() => save(false)}>
           Opslaan
         </Button>
-        <Button disabled={busy || me.status === "wacht" || me.status === "geblokkeerd"} onClick={() => save(true)}>
+        <Button
+          disabled={busy || me.status === "wacht" || me.status === "geblokkeerd"}
+          onClick={() => save(true)}
+        >
           {me.status === "goedgekeurd" ? "Opnieuw insturen" : "Insturen"}
         </Button>
       </div>
       {me.status === "goedgekeurd" && (
         <p className="text-xs text-muted-foreground">
-          Verander je naam, uitleg, ervaring, vaardigheden of links? Dan kijkt CeritaStudio er opnieuw naar.
+          Verander je naam, uitleg, ervaring, vaardigheden of links? Dan kijkt CeritaStudio er
+          opnieuw naar.
         </p>
       )}
     </section>
@@ -288,14 +433,20 @@ function OpenListings({ uid }: { uid: string }) {
           Alles
         </button>
         {CATEGORIES.filter((c) => c.id !== "aanbod").map((c) => (
-          <button key={c.id} type="button" onClick={() => setCat(c.id)} className={chip(cat === c.id)}>
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => setCat(c.id)}
+            className={chip(cat === c.id)}
+          >
             {c.emoji} {c.label}
           </button>
         ))}
       </div>
       {shown.length === 0 && (
         <p className="rounded-3xl bg-card p-4 text-sm text-muted-foreground shadow-soft">
-          Nu nog geen opdrachten voor jou hier. Kijk snel weer! Organisaties kunnen je ook zelf uitnodigen.
+          Nu nog geen opdrachten voor jou hier. Kijk snel weer! Organisaties kunnen je ook zelf
+          uitnodigen.
         </p>
       )}
       {shown.map((l) => (
@@ -308,7 +459,9 @@ function OpenListings({ uid }: { uid: string }) {
 function ListingCard({ l, onApply, uid }: { l: OpenListing; onApply: () => void; uid: string }) {
   const [more, setMore] = useState(false);
   const qc = useQueryClient();
-  const mine = l.my_status ? APPLICATION_STATUS[l.my_status as keyof typeof APPLICATION_STATUS] : null;
+  const mine = l.my_status
+    ? APPLICATION_STATUS[l.my_status as keyof typeof APPLICATION_STATUS]
+    : null;
   return (
     <article className="space-y-2 rounded-3xl bg-card p-4 text-sm shadow-soft">
       {l.invited && (
@@ -323,7 +476,9 @@ function ListingCard({ l, onApply, uid }: { l: OpenListing; onApply: () => void;
         {l.org_city ? ` · ${l.org_city}` : ""}
       </p>
       <ListingFacts l={l} />
-      <p className="rounded-2xl bg-muted p-2 text-xs">💛 {l.youth_goals.map(goalLabel).join(" · ")}</p>
+      <p className="rounded-2xl bg-muted p-2 text-xs">
+        💛 {l.youth_goals.map(goalLabel).join(" · ")}
+      </p>
       {more ? (
         <div className="space-y-1 text-xs">
           <p>{l.description}</p>
@@ -346,7 +501,12 @@ function ListingCard({ l, onApply, uid }: { l: OpenListing; onApply: () => void;
           {l.org_website && (
             <p>
               🔗{" "}
-              <a className="underline" href={l.org_website} target="_blank" rel="noreferrer noopener">
+              <a
+                className="underline"
+                href={l.org_website}
+                target="_blank"
+                rel="noreferrer noopener"
+              >
                 Website van {l.org_name}
               </a>
             </p>
@@ -354,7 +514,11 @@ function ListingCard({ l, onApply, uid }: { l: OpenListing; onApply: () => void;
           <ReportButton type="listing" id={l.id} />
         </div>
       ) : (
-        <button type="button" onClick={() => setMore(true)} className="text-xs font-semibold text-primary underline">
+        <button
+          type="button"
+          onClick={() => setMore(true)}
+          className="text-xs font-semibold text-primary underline"
+        >
           Meer lezen
         </button>
       )}
@@ -404,11 +568,22 @@ function ApplyForm({ listing, onDone }: { listing: OpenListing; onDone: () => vo
       <h2 className="text-lg">🙋 Reageren op “{listing.title}”</h2>
       <label className="block text-sm">
         Waarom wil jij dit doen?
-        <textarea rows={4} className={field} value={motivation} maxLength={1500} onChange={(e) => setMotivation(e.target.value)} />
+        <textarea
+          rows={4}
+          className={field}
+          value={motivation}
+          maxLength={1500}
+          onChange={(e) => setMotivation(e.target.value)}
+        />
       </label>
       <label className="block text-sm">
         Voorbeelden van je werk (mag leeg, links met https://)
-        <textarea rows={2} className={field} value={links} onChange={(e) => setLinks(e.target.value)} />
+        <textarea
+          rows={2}
+          className={field}
+          value={links}
+          onChange={(e) => setLinks(e.target.value)}
+        />
       </label>
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">💶 De vergoeding</legend>
@@ -419,7 +594,12 @@ function ApplyForm({ listing, onDone }: { listing: OpenListing; onDone: () => vo
         </p>
         <div className="flex flex-col gap-1">
           {PAY_RESPONSES.filter((r) => !(overleg && r.id === "akkoord")).map((r) => (
-            <button key={r.id} type="button" onClick={() => setResp(r.id)} className={`${chip(resp === r.id)} text-left`}>
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => setResp(r.id)}
+              className={`${chip(resp === r.id)} text-left`}
+            >
               {r.label}
             </button>
           ))}
@@ -430,12 +610,22 @@ function ApplyForm({ listing, onDone }: { listing: OpenListing; onDone: () => vo
             className={field}
             value={proposal}
             onChange={(e) => setProposal(e.target.value)}
-            placeholder={listing.pay_type === "uur" ? "Jouw bedrag per uur in €" : "Jouw bedrag in €"}
+            placeholder={
+              listing.pay_type === "uur" ? "Jouw bedrag per uur in €" : "Jouw bedrag in €"
+            }
             aria-label="Jouw voorstel"
           />
         )}
         {resp === "vraag" && (
-          <textarea rows={2} maxLength={500} className={field} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Wat wil je weten?" aria-label="Je vraag" />
+          <textarea
+            rows={2}
+            maxLength={500}
+            className={field}
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Wat wil je weten?"
+            aria-label="Je vraag"
+          />
         )}
       </fieldset>
       <div className="rounded-2xl bg-muted p-3 text-xs">
@@ -445,7 +635,9 @@ function ApplyForm({ listing, onDone }: { listing: OpenListing; onDone: () => vo
             <li key={x}>{x}</li>
           ))}
         </ul>
-        <p className="mt-1">Je e-mail en telefoon zien ze pas als CeritaStudio een match bevestigt.</p>
+        <p className="mt-1">
+          Je e-mail en telefoon zien ze pas als CeritaStudio een match bevestigt.
+        </p>
         <label className="mt-2 flex items-start gap-2">
           <input type="checkbox" checked={shareOk} onChange={(e) => setShareOk(e.target.checked)} />
           Dat is goed.
@@ -466,14 +658,19 @@ function ApplyForm({ listing, onDone }: { listing: OpenListing; onDone: () => vo
             _question: resp === "vraag" ? question : null,
           });
           setBusy(false);
-          if (error) return toast.error(errText(error));
+          if (error) {
+            toast.error(errText(error));
+            return;
+          }
           toast.success("Verstuurd! Succes! 🍀");
           onDone();
         }}
       >
         Versturen
       </Button>
-      {motivation.trim().length < 20 && <p className="text-xs text-muted-foreground">Schrijf minstens een paar zinnen.</p>}
+      {motivation.trim().length < 20 && (
+        <p className="text-xs text-muted-foreground">Schrijf minstens een paar zinnen.</p>
+      )}
     </section>
   );
 }
@@ -487,11 +684,17 @@ function MyApplications({
 }) {
   const qc = useQueryClient();
   if (rows.length === 0)
-    return <p className="rounded-3xl bg-card p-4 text-sm text-muted-foreground shadow-soft">Nog geen reacties. Kijk bij Opdrachten!</p>;
+    return (
+      <p className="rounded-3xl bg-card p-4 text-sm text-muted-foreground shadow-soft">
+        Nog geen reacties. Kijk bij Opdrachten!
+      </p>
+    );
   return (
     <section className="space-y-2">
       {rows.map((a) => {
-        const st = APPLICATION_STATUS[a.status as keyof typeof APPLICATION_STATUS] ?? APPLICATION_STATUS.nieuw;
+        const st =
+          APPLICATION_STATUS[a.status as keyof typeof APPLICATION_STATUS] ??
+          APPLICATION_STATUS.nieuw;
         return (
           <article key={a.id} className="space-y-1 rounded-3xl bg-card p-4 text-sm shadow-soft">
             <p className="font-semibold">{a.listing_title}</p>
@@ -508,7 +711,9 @@ function MyApplications({
             {a.question && (
               <div className="rounded-2xl bg-muted p-2 text-xs">
                 <p>❓ {a.question}</p>
-                <p className="mt-1">{a.org_reply ? `💬 ${a.org_name}: ${a.org_reply}` : "⏳ Nog geen antwoord"}</p>
+                <p className="mt-1">
+                  {a.org_reply ? `💬 ${a.org_name}: ${a.org_reply}` : "⏳ Nog geen antwoord"}
+                </p>
               </div>
             )}
             {a.status === "nieuw" && (
@@ -517,7 +722,10 @@ function MyApplications({
                 className="text-xs text-muted-foreground underline"
                 onClick={async () => {
                   const { error } = await supabase.rpc("studio_withdraw", { _application: a.id });
-                  if (error) return toast.error(errText(error));
+                  if (error) {
+                    toast.error(errText(error));
+                    return;
+                  }
                   toast.success("Ingetrokken.");
                   void qc.invalidateQueries({ queryKey: ["studio-talent-me", uid] });
                 }}

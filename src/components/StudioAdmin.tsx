@@ -23,7 +23,14 @@ import type { Database } from "@/integrations/supabase/types";
 import { chip, errText, field, ListingFacts } from "@/components/StudioParts";
 
 type T = Database["public"]["Tables"];
-export type StudioView = "controle" | "organisaties" | "jongeren" | "opdrachten" | "matches" | "meldingen" | "instellingen";
+export type StudioView =
+  | "controle"
+  | "organisaties"
+  | "jongeren"
+  | "opdrachten"
+  | "matches"
+  | "meldingen"
+  | "instellingen";
 type View = StudioView;
 
 /**
@@ -41,7 +48,11 @@ export function useStudioAdminData() {
         supabase.from("studio_talents").select("*").order("updated_at", { ascending: false }),
         supabase.from("studio_listings").select("*").order("updated_at", { ascending: false }),
         supabase.from("studio_matches").select("*").order("created_at", { ascending: false }),
-        supabase.from("studio_reports").select("*").order("created_at", { ascending: false }).limit(300),
+        supabase
+          .from("studio_reports")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(300),
         supabase.from("studio_settings").select("*").maybeSingle(),
         supabase.rpc("studio_admin_emails"),
       ]);
@@ -67,14 +78,23 @@ export function StudioAdmin({ only }: { only?: StudioView } = {}) {
   const [chosen, setView] = useState<View>("controle");
   const view = only ?? chosen;
   const { data, error } = useStudioAdminData();
-  if (error) return <p className="text-sm text-muted-foreground">Plak eerst update-93 in Supabase, dan verschijnt CeritaStudio hier.</p>;
+  if (error)
+    return (
+      <p className="text-sm text-muted-foreground">
+        Plak eerst update-93 in Supabase, dan verschijnt CeritaStudio hier.
+      </p>
+    );
   if (!data) return <p className="text-sm text-muted-foreground">Laden…</p>;
   const n = controlNumbers(data);
   const openReports = data.reports.filter((r) => r.status === "nieuw").length;
   const orgName = (id: string) => data.orgs.find((o) => o.user_id === id)?.name ?? "Organisatie";
-  const talentName = (id: string) => data.talents.find((t) => t.user_id === id)?.display_name ?? "Jongere";
+  const talentName = (id: string) =>
+    data.talents.find((t) => t.user_id === id)?.display_name ?? "Jongere";
   const views: [View, string][] = [
-    ["controle", `🔍 Te controleren${n.aanvragen + n.profielen ? ` (${n.aanvragen + n.profielen})` : ""}`],
+    [
+      "controle",
+      `🔍 Te controleren${n.aanvragen + n.profielen ? ` (${n.aanvragen + n.profielen})` : ""}`,
+    ],
     ["organisaties", "🏢 Organisaties"],
     ["jongeren", "🙋 Jongeren"],
     ["opdrachten", "📋 Opdrachten"],
@@ -91,29 +111,33 @@ export function StudioAdmin({ only }: { only?: StudioView } = {}) {
     <section className="space-y-3">
       {!only && (
         <>
-      <h2 className="text-lg">✨ CeritaStudio · controlecentrum</h2>
-      <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-        {(
-          [
-            ["Nieuwe aanvragen", n.aanvragen],
-            ["Te beoordelen profielen", n.profielen],
-            ["Actieve opdrachten", n.actief],
-            ["Afgeronde matches", n.afgerond],
-          ] as const
-        ).map(([label, v]) => (
-          <div key={label} className="rounded-2xl bg-card p-3 shadow-soft">
-            <p className="font-display text-2xl">{v}</p>
-            <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
+          <h2 className="text-lg">✨ CeritaStudio · controlecentrum</h2>
+          <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+            {(
+              [
+                ["Nieuwe aanvragen", n.aanvragen],
+                ["Te beoordelen profielen", n.profielen],
+                ["Actieve opdrachten", n.actief],
+                ["Afgeronde matches", n.afgerond],
+              ] as const
+            ).map(([label, v]) => (
+              <div key={label} className="rounded-2xl bg-card p-3 shadow-soft">
+                <p className="font-display text-2xl">{v}</p>
+                <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 text-xs font-semibold sm:grid-cols-4">
-        {views.map(([id, label]) => (
-          <button key={id} onClick={() => setView(id)} className={`rounded-xl px-2 py-2 ${view === id ? "bg-primary text-primary-foreground" : ""}`}>
-            {label}
-          </button>
-        ))}
-      </div>
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 text-xs font-semibold sm:grid-cols-4">
+            {views.map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setView(id)}
+                className={`rounded-xl px-2 py-2 ${view === id ? "bg-primary text-primary-foreground" : ""}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </>
       )}
       {view === "controle" && (
@@ -125,22 +149,38 @@ export function StudioAdmin({ only }: { only?: StudioView } = {}) {
             <OrgCard key={o.user_id} o={o} email={data.emails.get(o.user_id)} />
           ))}
           {waiting.listings.map((l) => (
-            <ListingCard key={l.id} l={l} org={orgName(l.org_id)} orgOk={data.orgs.some((o) => o.user_id === l.org_id && o.status === "goedgekeurd")} />
+            <ListingCard
+              key={l.id}
+              l={l}
+              org={orgName(l.org_id)}
+              orgOk={data.orgs.some((o) => o.user_id === l.org_id && o.status === "goedgekeurd")}
+            />
           ))}
           {waiting.talents.map((t) => (
             <TalentCard key={t.user_id} t={t} email={data.emails.get(t.user_id)} />
           ))}
         </div>
       )}
-      {view === "organisaties" && data.orgs.map((o) => <OrgCard key={o.user_id} o={o} email={data.emails.get(o.user_id)} />)}
-      {view === "jongeren" && data.talents.map((t) => <TalentCard key={t.user_id} t={t} email={data.emails.get(t.user_id)} />)}
+      {view === "organisaties" &&
+        data.orgs.map((o) => <OrgCard key={o.user_id} o={o} email={data.emails.get(o.user_id)} />)}
+      {view === "jongeren" &&
+        data.talents.map((t) => (
+          <TalentCard key={t.user_id} t={t} email={data.emails.get(t.user_id)} />
+        ))}
       {view === "opdrachten" &&
         data.listings.map((l) => (
-          <ListingCard key={l.id} l={l} org={orgName(l.org_id)} orgOk={data.orgs.some((o) => o.user_id === l.org_id && o.status === "goedgekeurd")} />
+          <ListingCard
+            key={l.id}
+            l={l}
+            org={orgName(l.org_id)}
+            orgOk={data.orgs.some((o) => o.user_id === l.org_id && o.status === "goedgekeurd")}
+          />
         ))}
       {view === "matches" && (
         <div className="space-y-2">
-          {data.matches.length === 0 && <p className="text-sm text-muted-foreground">Nog geen matches.</p>}
+          {data.matches.length === 0 && (
+            <p className="text-sm text-muted-foreground">Nog geen matches.</p>
+          )}
           {data.matches.map((m) => (
             <MatchCard
               key={m.id}
@@ -164,7 +204,9 @@ export function StudioAdmin({ only }: { only?: StudioView } = {}) {
                   ? `📋 ${data.listings.find((l) => l.id === r.target_id)?.title ?? "Opdracht"}`
                   : "🤝 Match"
           }
-          reporter={(id) => (data.orgs.some((o) => o.user_id === id) ? orgName(id) : talentName(id))}
+          reporter={(id) =>
+            data.orgs.some((o) => o.user_id === id) ? orgName(id) : talentName(id)
+          }
         />
       )}
       {view === "instellingen" && <Settings settings={data.settings} />}
@@ -178,12 +220,28 @@ function useRefresh() {
 }
 
 /** Approve, reject with a reason, ask for more, block or unblock. */
-function Review({ kind, id, status }: { kind: "org" | "talent" | "listing"; id: string; status: string }) {
+function Review({
+  kind,
+  id,
+  status,
+}: {
+  kind: "org" | "talent" | "listing";
+  id: string;
+  status: string;
+}) {
   const refresh = useRefresh();
   const [note, setNote] = useState("");
   async function decide(d: string) {
-    const { error } = await supabase.rpc("studio_admin_review", { _kind: kind, _id: id, _decision: d, _note: note });
-    if (error) return toast.error(errText(error));
+    const { error } = await supabase.rpc("studio_admin_review", {
+      _kind: kind,
+      _id: id,
+      _decision: d,
+      _note: note,
+    });
+    if (error) {
+      toast.error(errText(error));
+      return;
+    }
     toast.success("Verwerkt.");
     setNote("");
     void refresh();
@@ -206,19 +264,39 @@ function Review({ kind, id, status }: { kind: "org" | "talent" | "listing"; id: 
         )}
         {!blocked && (
           <>
-            <Button size="sm" variant="outline" className="rounded-full" onClick={() => decide("info")}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => decide("info")}
+            >
               💬 Aanvullen vragen
             </Button>
-            <Button size="sm" variant="outline" className="rounded-full" onClick={() => decide("afkeuren")}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => decide("afkeuren")}
+            >
               ✖️ Afkeuren
             </Button>
-            <Button size="sm" variant="ghost" className="rounded-full text-destructive" onClick={() => decide("blokkeren")}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="rounded-full text-destructive"
+              onClick={() => decide("blokkeren")}
+            >
               {kind === "listing" ? "🔒 Sluiten" : "⛔ Blokkeren"}
             </Button>
           </>
         )}
         {blocked && kind !== "listing" && (
-          <Button size="sm" variant="outline" className="rounded-full" onClick={() => decide("deblokkeren")}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => decide("deblokkeren")}
+          >
             Deblokkeren (terug naar controle)
           </Button>
         )}
@@ -236,7 +314,7 @@ function Badge({ status }: { status: string }) {
   );
 }
 
-function OrgCard({ o, email }: { o: T["studio_orgs"]["Row"]; email?: string }) {
+function OrgCard({ o, email }: { o: T["studio_orgs"]["Row"]; email?: string | undefined }) {
   return (
     <article className="space-y-2 rounded-3xl bg-card p-4 text-sm shadow-soft">
       <div className="flex items-start justify-between gap-2">
@@ -268,14 +346,18 @@ function OrgCard({ o, email }: { o: T["studio_orgs"]["Row"]; email?: string }) {
         <p>{o.youth_goals.map(goalLabel).join(" · ") || "—"}</p>
         <p className="mt-1">{o.youth_link || "—"}</p>
       </div>
-      <p className="text-xs text-muted-foreground">Regels geaccepteerd: {o.rules_ok ? "ja" : "nee"}</p>
-      {o.admin_note && <p className="text-xs text-muted-foreground">Laatste bericht: {o.admin_note}</p>}
+      <p className="text-xs text-muted-foreground">
+        Regels geaccepteerd: {o.rules_ok ? "ja" : "nee"}
+      </p>
+      {o.admin_note && (
+        <p className="text-xs text-muted-foreground">Laatste bericht: {o.admin_note}</p>
+      )}
       <Review kind="org" id={o.user_id} status={o.status} />
     </article>
   );
 }
 
-function TalentCard({ t, email }: { t: T["studio_talents"]["Row"]; email?: string }) {
+function TalentCard({ t, email }: { t: T["studio_talents"]["Row"]; email?: string | undefined }) {
   return (
     <article className="space-y-2 rounded-3xl bg-card p-4 text-sm shadow-soft">
       <div className="flex items-start justify-between gap-2">
@@ -318,14 +400,23 @@ function TalentCard({ t, email }: { t: T["studio_talents"]["Row"]; email?: strin
         </ul>
       )}
       <p className="text-xs text-muted-foreground">
-        {t.visible ? "Zichtbaar voor organisaties" : "Niet zichtbaar voor organisaties"} · regels: {t.rules_ok ? "ja" : "nee"}
+        {t.visible ? "Zichtbaar voor organisaties" : "Niet zichtbaar voor organisaties"} · regels:{" "}
+        {t.rules_ok ? "ja" : "nee"}
       </p>
       <Review kind="talent" id={t.user_id} status={t.status} />
     </article>
   );
 }
 
-function ListingCard({ l, org, orgOk }: { l: T["studio_listings"]["Row"]; org: string; orgOk: boolean }) {
+function ListingCard({
+  l,
+  org,
+  orgOk,
+}: {
+  l: T["studio_listings"]["Row"];
+  org: string;
+  orgOk: boolean;
+}) {
   return (
     <article className="space-y-2 rounded-3xl bg-card p-4 text-sm shadow-soft">
       <div className="flex items-start justify-between gap-2">
@@ -356,25 +447,55 @@ function ListingCard({ l, org, orgOk }: { l: T["studio_listings"]["Row"]; org: s
   );
 }
 
-function MatchCard({ m, title, org, talent }: { m: T["studio_matches"]["Row"]; title: string; org: string; talent: string }) {
+function MatchCard({
+  m,
+  title,
+  org,
+  talent,
+}: {
+  m: T["studio_matches"]["Row"];
+  title: string;
+  org: string;
+  talent: string;
+}) {
   const refresh = useRefresh();
-  const [amount, setAmount] = useState(m.agreed_amount != null ? String(m.agreed_amount).replace(".", ",") : "");
+  const [amount, setAmount] = useState(
+    m.agreed_amount != null ? String(m.agreed_amount).replace(".", ",") : "",
+  );
   const [note, setNote] = useState("");
   const st = MATCH_STATUS[m.status as keyof typeof MATCH_STATUS] ?? MATCH_STATUS.voorgesteld;
   async function set(status: string) {
     const value = amount.trim() ? parseAmount(amount) : null;
-    if (amount.trim() && value == null) return toast.error("Vul een geldig bedrag in.");
-    const { error } = await supabase.rpc("studio_admin_match", { _id: m.id, _status: status, _amount: value, _note: note });
-    if (error) return toast.error(errText(error));
+    if (amount.trim() && value == null) {
+      toast.error("Vul een geldig bedrag in.");
+      return;
+    }
+    const { error } = await supabase.rpc("studio_admin_match", {
+      _id: m.id,
+      _status: status,
+      _amount: value,
+      _note: note,
+    });
+    if (error) {
+      toast.error(errText(error));
+      return;
+    }
     toast.success("Verwerkt.");
     void refresh();
   }
   async function paid(col: "org_paid_at" | "talent_paid_at") {
     const { error } = await supabase
       .from("studio_matches")
-      .update({ [col]: m[col] ? null : new Date().toISOString() })
+      .update(
+        col === "org_paid_at"
+          ? { org_paid_at: m.org_paid_at ? null : new Date().toISOString() }
+          : { talent_paid_at: m.talent_paid_at ? null : new Date().toISOString() },
+      )
       .eq("id", m.id);
-    if (error) return toast.error(errText(error));
+    if (error) {
+      toast.error(errText(error));
+      return;
+    }
     void refresh();
   }
   return (
@@ -389,8 +510,12 @@ function MatchCard({ m, title, org, talent }: { m: T["studio_matches"]["Row"]; t
       <ul className="rounded-2xl bg-muted p-2 text-xs">
         <li>
           💶 {m.pay_type ? payTypeLabel(m.pay_type) : "—"}
-          {m.agreed_amount != null ? ` · ${amountLabel(m.agreed_amount)}${m.pay_type === "uur" ? " per uur" : ""}` : ""}
-          {m.fee_amount != null ? ` · platformvergoeding ${amountLabel(m.fee_amount)} (${m.fee_percent}%)` : ""}
+          {m.agreed_amount != null
+            ? ` · ${amountLabel(m.agreed_amount)}${m.pay_type === "uur" ? " per uur" : ""}`
+            : ""}
+          {m.fee_amount != null
+            ? ` · platformvergoeding ${amountLabel(m.fee_amount)} (${m.fee_percent}%)`
+            : ""}
         </li>
         <li>📅 Betalen: {payWhenLabel(m.pay_when) || "—"}</li>
         <li>🧰 {m.work_terms || "—"}</li>
@@ -400,13 +525,34 @@ function MatchCard({ m, title, org, talent }: { m: T["studio_matches"]["Row"]; t
         </li>
       </ul>
       <div className="grid grid-cols-2 gap-2">
-        <input inputMode="decimal" className={field} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Bedrag aanpassen (na bevestigen)" aria-label="Bedrag aanpassen" />
-        <input className={field} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} placeholder="Notitie voor beide (mag leeg)" aria-label="Notitie" />
+        <input
+          inputMode="decimal"
+          className={field}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          placeholder="Bedrag aanpassen (na bevestigen)"
+          aria-label="Bedrag aanpassen"
+        />
+        <input
+          className={field}
+          value={note}
+          maxLength={1000}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Notitie voor beide (mag leeg)"
+          aria-label="Notitie"
+        />
       </div>
       <div className="flex flex-wrap gap-2">
         {m.status === "voorgesteld" && (
-          <Button size="sm" className="rounded-full" disabled={!m.org_ok_at || !m.talent_ok_at} onClick={() => set("bevestigd")}>
-            {m.org_ok_at && m.talent_ok_at ? "🤝 Bevestigen (contact vrijgeven)" : "⏳ Wacht tot allebei akkoord"}
+          <Button
+            size="sm"
+            className="rounded-full"
+            disabled={!m.org_ok_at || !m.talent_ok_at}
+            onClick={() => set("bevestigd")}
+          >
+            {m.org_ok_at && m.talent_ok_at
+              ? "🤝 Bevestigen (contact vrijgeven)"
+              : "⏳ Wacht tot allebei akkoord"}
           </Button>
         )}
         {m.status === "bevestigd" && (
@@ -415,22 +561,40 @@ function MatchCard({ m, title, org, talent }: { m: T["studio_matches"]["Row"]; t
           </Button>
         )}
         {m.status !== "geannuleerd" && m.status !== "afgerond" && (
-          <Button size="sm" variant="outline" className="rounded-full" onClick={() => set("geannuleerd")}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => set("geannuleerd")}
+          >
             ✖️ Annuleren
           </Button>
         )}
         {m.status !== "voorgesteld" && (
-          <Button size="sm" variant="outline" className="rounded-full" onClick={() => set(m.status)}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => set(m.status)}
+          >
             Bedrag/notitie opslaan
           </Button>
         )}
       </div>
       {["bevestigd", "afgerond"].includes(m.status) && (
         <div className="flex flex-wrap gap-2 text-xs">
-          <button type="button" onClick={() => paid("org_paid_at")} className={chip(!!m.org_paid_at)}>
+          <button
+            type="button"
+            onClick={() => paid("org_paid_at")}
+            className={chip(!!m.org_paid_at)}
+          >
             {m.org_paid_at ? "✓ Organisatie heeft betaald" : "Organisatie heeft betaald"}
           </button>
-          <button type="button" onClick={() => paid("talent_paid_at")} className={chip(!!m.talent_paid_at)}>
+          <button
+            type="button"
+            onClick={() => paid("talent_paid_at")}
+            className={chip(!!m.talent_paid_at)}
+          >
             {m.talent_paid_at ? "✓ Jongere is betaald" : "Jongere is betaald"}
           </button>
         </div>
@@ -453,11 +617,14 @@ function Reports({
   return (
     <div className="space-y-2">
       {rows.map((r) => (
-        <article key={r.id} className={`space-y-1 rounded-3xl bg-card p-4 text-sm shadow-soft ${r.status === "afgehandeld" ? "opacity-60" : ""}`}>
+        <article
+          key={r.id}
+          className={`space-y-1 rounded-3xl bg-card p-4 text-sm shadow-soft ${r.status === "afgehandeld" ? "opacity-60" : ""}`}
+        >
           <p className="font-semibold">{label(r)}</p>
           <p className="text-xs">
-            🚩 {REPORT_REASONS.find((x) => x.id === r.reason)?.label ?? r.reason} · door {reporter(r.reporter)} ·{" "}
-            {new Date(r.created_at).toLocaleDateString("nl-NL")}
+            🚩 {REPORT_REASONS.find((x) => x.id === r.reason)?.label ?? r.reason} · door{" "}
+            {reporter(r.reporter)} · {new Date(r.created_at).toLocaleDateString("nl-NL")}
           </p>
           {r.details && <p className="text-xs text-muted-foreground">{r.details}</p>}
           <Button
@@ -465,7 +632,10 @@ function Reports({
             variant="outline"
             className="rounded-full"
             onClick={async () => {
-              await supabase.from("studio_reports").update({ status: r.status === "nieuw" ? "afgehandeld" : "nieuw" }).eq("id", r.id);
+              await supabase
+                .from("studio_reports")
+                .update({ status: r.status === "nieuw" ? "afgehandeld" : "nieuw" })
+                .eq("id", r.id);
               void refresh();
             }}
           >
@@ -479,27 +649,46 @@ function Reports({
 
 function Settings({ settings }: { settings: T["studio_settings"]["Row"] | null }) {
   const refresh = useRefresh();
-  const [cats, setCats] = useState<string[]>(settings?.open_categories ?? CATEGORIES.map((c) => c.id));
+  const [cats, setCats] = useState<string[]>(
+    settings?.open_categories ?? CATEGORIES.map((c) => c.id),
+  );
   const [fee, setFee] = useState(String(settings?.fee_percent ?? 15).replace(".", ","));
   const startMin = (settings?.min_hourly as Record<string, number> | undefined) ?? MIN_HOURLY;
   const [mins, setMins] = useState<Record<string, string>>(
-    Object.fromEntries(["18", "19", "20", "21"].map((a) => [a, String(startMin[a] ?? "").replace(".", ",")])),
+    Object.fromEntries(
+      ["18", "19", "20", "21"].map((a) => [a, String(startMin[a] ?? "").replace(".", ",")]),
+    ),
   );
   const [minFrom, setMinFrom] = useState(settings?.min_hourly_from ?? "2027-01-01");
   async function save() {
     const f = parseAmount(fee);
-    if (f == null || f > 50) return toast.error("Vul een percentage van 0 tot 50 in.");
+    if (f == null || f > 50) {
+      toast.error("Vul een percentage van 0 tot 50 in.");
+      return;
+    }
     const table: Record<string, number> = {};
     for (const a of ["18", "19", "20", "21"]) {
       const v = parseAmount(mins[a] ?? "");
-      if (v == null || v <= 0) return toast.error(`Vul het minimumuurloon voor ${a} jaar in.`);
+      if (v == null || v <= 0) {
+        toast.error(`Vul het minimumuurloon voor ${a} jaar in.`);
+        return;
+      }
       table[a] = v;
     }
     const { error } = await supabase
       .from("studio_settings")
-      .update({ open_categories: cats, fee_percent: f, min_hourly: table, min_hourly_from: minFrom, updated_at: new Date().toISOString() })
+      .update({
+        open_categories: cats,
+        fee_percent: f,
+        min_hourly: table,
+        min_hourly_from: minFrom,
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", true);
-    if (error) return toast.error(errText(error));
+    if (error) {
+      toast.error(errText(error));
+      return;
+    }
     toast.success("Opgeslagen.");
     void refresh();
   }
@@ -510,7 +699,12 @@ function Settings({ settings }: { settings: T["studio_settings"]["Row"] | null }
         {CATEGORIES.map((c) => {
           const on = cats.includes(c.id);
           return (
-            <button key={c.id} type="button" onClick={() => setCats(on ? cats.filter((x) => x !== c.id) : [...cats, c.id])} className={chip(on)}>
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setCats(on ? cats.filter((x) => x !== c.id) : [...cats, c.id])}
+              className={chip(on)}
+            >
               {c.emoji} {c.label}
             </button>
           );
@@ -518,7 +712,12 @@ function Settings({ settings }: { settings: T["studio_settings"]["Row"] | null }
       </div>
       <label className="block">
         Platformvergoeding bij betaalde opdrachten (%)
-        <input inputMode="decimal" className={field} value={fee} onChange={(e) => setFee(e.target.value)} />
+        <input
+          inputMode="decimal"
+          className={field}
+          value={fee}
+          onChange={(e) => setFee(e.target.value)}
+        />
         <span className="mt-1 block text-xs text-muted-foreground">
           Wordt vastgezet als je een match bevestigt. Dit is een testprijs.
         </span>
@@ -529,17 +728,27 @@ function Settings({ settings }: { settings: T["studio_settings"]["Row"] | null }
           {["18", "19", "20", "21"].map((a) => (
             <label key={a} className="text-xs">
               {a === "21" ? "21+" : a} jaar
-              <input inputMode="decimal" className={field} value={mins[a] ?? ""} onChange={(e) => setMins({ ...mins, [a]: e.target.value })} />
+              <input
+                inputMode="decimal"
+                className={field}
+                value={mins[a] ?? ""}
+                onChange={(e) => setMins({ ...mins, [a]: e.target.value })}
+              />
             </label>
           ))}
         </div>
         <label className="mt-2 block text-xs">
           Geldt vanaf
-          <input type="date" className={field} value={minFrom} onChange={(e) => setMinFrom(e.target.value)} />
+          <input
+            type="date"
+            className={field}
+            value={minFrom}
+            onChange={(e) => setMinFrom(e.target.value)}
+          />
         </label>
         <span className="mt-1 block text-xs text-muted-foreground">
-          Een uurtarief op CeritaStudio is nooit lager. De overheid past het elk jaar op 1 januari en 1 juli aan: werk het dan
-          hier bij (rijksoverheid.nl → minimumloon).
+          Een uurtarief op CeritaStudio is nooit lager. De overheid past het elk jaar op 1 januari
+          en 1 juli aan: werk het dan hier bij (rijksoverheid.nl → minimumloon).
         </span>
       </fieldset>
       <Button className="rounded-full" onClick={save}>
