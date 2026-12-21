@@ -42,58 +42,78 @@ export function AdminStart({
       const { data: fromAt } = await supabase.rpc("impact_counted_from" as never);
       const from = typeof fromAt === "string" ? fromAt : "1970-01-01T00:00:00Z";
       const since = from > week ? from : week;
-      const [alerts, memberMsgs, contact, questions, stories, members, waitlist, waitWeek] =
-        await Promise.all([
-          count(
-            supabase
-              .from("safety_alerts")
-              .select("id", { count: "exact", head: true })
-              .eq("status", "open")
-              .gte("created_at", from),
-          ),
-          count(
-            supabase
-              .from("admin_messages")
-              .select("id", { count: "exact", head: true })
-              .eq("status", "nieuw")
-              .gte("created_at", from),
-          ),
-          count(
-            supabase
-              .from("public_messages")
-              .select("id", { count: "exact", head: true })
-              .eq("status", "nieuw")
-              .gte("created_at", from),
-          ),
-          count(
-            supabase
-              .from("anon_questions")
-              .select("id", { count: "exact", head: true })
-              .eq("status", "nieuw")
-              .gte("created_at", from),
-          ),
-          count(
-            supabase
-              .from("story_submissions")
-              .select("id", { count: "exact", head: true })
-              .eq("status", "nieuw")
-              .gte("created_at", from),
-          ),
-          count(
-            supabase
-              .from("profiles")
-              .select("id", { count: "exact", head: true })
-              .gte("created_at", since),
-          ),
-          count(supabase.from("waitlist").select("id", { count: "exact", head: true })),
-          count(
-            supabase
-              .from("waitlist")
-              .select("id", { count: "exact", head: true })
-              .gte("created_at", since),
-          ),
-        ]);
-      return { alerts, memberMsgs, contact, questions, stories, members, waitlist, waitWeek };
+      const [
+        alerts,
+        memberMsgs,
+        contact,
+        questions,
+        stories,
+        members,
+        membersWeek,
+        waitlist,
+        waitWeek,
+      ] = await Promise.all([
+        count(
+          supabase
+            .from("safety_alerts")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "open")
+            .gte("created_at", from),
+        ),
+        count(
+          supabase
+            .from("admin_messages")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "nieuw")
+            .gte("created_at", from),
+        ),
+        count(
+          supabase
+            .from("public_messages")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "nieuw")
+            .gte("created_at", from),
+        ),
+        count(
+          supabase
+            .from("anon_questions")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "nieuw")
+            .gte("created_at", from),
+        ),
+        count(
+          supabase
+            .from("story_submissions")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "nieuw")
+            .gte("created_at", from),
+        ),
+        count(supabase.from("profiles").select("id", { count: "exact", head: true })),
+        count(
+          supabase
+            .from("profiles")
+            .select("id", { count: "exact", head: true })
+            .gte("created_at", week),
+        ),
+        count(supabase.from("waitlist").select("id", { count: "exact", head: true })),
+        count(
+          supabase
+            .from("waitlist")
+            .select("id", { count: "exact", head: true })
+            .gte("created_at", since),
+        ),
+      ]);
+      return {
+        alerts,
+        memberMsgs,
+        contact,
+        questions,
+        stories,
+        members,
+        membersWeek,
+        waitlist,
+        waitWeek,
+      };
     },
   });
   const d = data ?? {
@@ -103,6 +123,7 @@ export function AdminStart({
     questions: 0,
     stories: 0,
     members: 0,
+    membersWeek: 0,
     waitlist: 0,
     waitWeek: 0,
   };
@@ -162,8 +183,12 @@ export function AdminStart({
             className="rounded-2xl bg-card p-3 text-left shadow-soft"
           >
             <span className="block text-2xl font-bold">{d.members}</span>
-            <span className="text-sm">🙋 nieuwe leden</span>
-            <span className="block text-xs text-muted-foreground">afgelopen 7 dagen</span>
+            <span className="text-sm">🙋 accounts in totaal</span>
+            {d.membersWeek > 0 && (
+              <span className="block text-xs text-muted-foreground">
+                +{d.membersWeek} deze week
+              </span>
+            )}
           </button>
         </section>
       )}
