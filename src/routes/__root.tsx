@@ -41,9 +41,12 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
     if (!isStaleVersion(error)) return;
+    // Reload by itself, at most once a minute (so a new version later in the same visit also gets one,
+    // but a file that is really missing never loops).
     try {
-      if (sessionStorage.getItem("cerita-reloaded")) return;
-      sessionStorage.setItem("cerita-reloaded", "1");
+      const last = Number(sessionStorage.getItem("cerita-reloaded")) || 0;
+      if (Date.now() - last < 60_000) return;
+      sessionStorage.setItem("cerita-reloaded", String(Date.now()));
     } catch {
       return;
     }
@@ -53,8 +56,14 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold text-foreground">Er ging iets mis</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Probeer het opnieuw. Blijft het gebeuren? Maak een screenshot van dit scherm.</p>
+        <h1 className="text-xl font-semibold text-foreground">
+          {isStaleVersion(error) ? "Er is een nieuwe versie" : "Er ging iets mis"}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {isStaleVersion(error)
+            ? "Tik op ‘Pagina herladen’ om verder te gaan."
+            : "Probeer het opnieuw. Blijft het gebeuren? Maak een screenshot van dit scherm."}
+        </p>
         <button
           onClick={() => { router.invalidate(); reset(); }}
           className="mt-6 rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground"
