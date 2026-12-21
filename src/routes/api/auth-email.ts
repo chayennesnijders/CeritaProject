@@ -25,12 +25,30 @@ export const Route = createFileRoute("/api/auth-email")({
         const secret = process.env["SEND_EMAIL_HOOK_SECRET"]?.trim();
         const resendKey = process.env["RESEND_API_KEY"]?.trim();
         const supabaseUrl = process.env["SUPABASE_URL"]?.trim();
-        if (!secret || !resendKey || !supabaseUrl) return fail(500, "Email hook is not configured");
+        if (!secret || !resendKey || !supabaseUrl) {
+          console.error("auth-email: missing setting", {
+            secret: !!secret,
+            resendKey: !!resendKey,
+            supabaseUrl: !!supabaseUrl,
+          });
+          return fail(500, "Email hook is not configured");
+        }
 
         const { verifyHook, mailsFor, sendWithResend } = await import("@/lib/auth-email.server");
         const body = await request.text();
-        if (!(await verifyHook(secret, request.headers, body)))
+        if (!(await verifyHook(secret, request.headers, body))) {
+          console.error(
+            "auth-email: invalid signature (SEND_EMAIL_HOOK_SECRET in Vercel differs from Supabase)",
+          );
           return fail(401, "Invalid signature");
+        }
+        let action = "?";
+        try {
+          action = String(JSON.parse(body)?.email_data?.email_action_type ?? "?");
+        } catch {
+          /* logged below as '?' */
+        }
+        console.log("auth-email: request", action);
 
         const siteUrl = process.env["SITE_URL"] ?? new URL(request.url).origin;
         const from = process.env["EMAIL_FROM"] ?? "CeritaProject <noreply@notify.ceritaproject.nl>";
@@ -44,6 +62,7 @@ export const Route = createFileRoute("/api/auth-email")({
           const reason = e instanceof Error ? e.message : String(e);
           return fail(500, `Sending the email failed: ${reason}`.slice(0, 500));
         }
+        console.log("auth-email: sent", action);
         return Response.json({});
       },
     },
