@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ADMIN_PAGES, visibleGroups, type AdminPage } from "@/lib/admin-nav";
 import { AdminUsage } from "@/components/AdminUsage";
+import { AccountsSince } from "@/components/AccountsSince";
 
 // "berichten:contact" opens Berichten on the contact form.
 type Tile = {
@@ -142,6 +143,7 @@ export function AdminStart({
 
   return (
     <div className="space-y-5">
+      {canSee("overzicht") && <AccountsSince />}
       <section className="space-y-2">
         <h2 className="text-lg">Vandaag</h2>
         {waiting.length === 0 ? (

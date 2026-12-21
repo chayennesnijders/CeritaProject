@@ -74,3 +74,14 @@ export function topUses(
     .slice(0, max)
     .map(([k, n]) => ({ emoji: byKey.get(k)!.emoji, label: byKey.get(k)!.label, n }));
 }
+
+/** Beheer → Start counts accounts made and logins from this day on (Dutch date, launch of the app). */
+export const TRACK_FROM = "2026-12-21";
+
+export type AccountsSince = {
+  from: string;
+  gemaakt: number;
+  ingelogd: number;
+  gemaakt_vandaag: number;
+  ingelogd_vandaag: number;
+};
