@@ -10,6 +10,9 @@ import {
   type UsageStats,
 } from "@/lib/usage";
 
+/** How many parts show before "Toon alle". */
+const TOP = 6;
+
 const dayName = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString("nl-NL", { weekday: "short", day: "numeric" });
 
@@ -20,6 +23,7 @@ const dayName = (d: string) =>
 export function AdminUsage() {
   const [days, setDays] = useState(7);
   const [showPeople, setShowPeople] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const { data, isLoading, isError } = useQuery({
     queryKey: ["usage-stats", days],
     refetchInterval: 5 * 60_000,
@@ -58,6 +62,8 @@ export function AdminUsage() {
           data={data}
           showPeople={showPeople}
           onTogglePeople={() => setShowPeople((v) => !v)}
+          showAll={showAll}
+          onToggleAll={() => setShowAll((v) => !v)}
         />
       )}
     </section>
@@ -68,32 +74,48 @@ function UsageBody({
   data,
   showPeople,
   onTogglePeople,
+  showAll,
+  onToggleAll,
 }: {
   data: UsageStats;
   showPeople: boolean;
   onTogglePeople: () => void;
+  showAll: boolean;
+  onToggleAll: () => void;
 }) {
   const features = rankFeatures(data.features);
   const maxUsers = Math.max(1, ...features.map((f) => f.users));
   const maxDay = Math.max(1, ...data.per_dag.map((d) => d.n));
   const little = features.filter((f) => isLittleUsed(f, data.active));
+  const used = features.filter((f) => f.users > 0);
+  const shown = showAll ? features : used.slice(0, TOP);
+  const today = data.per_dag.at(-1)?.n ?? 0;
+  const perDay = data.per_dag.length
+    ? Math.round(data.per_dag.reduce((t, d) => t + d.n, 0) / data.per_dag.length)
+    : 0;
   const sinceReset = new Date(data.since).getTime() > Date.now() - data.days * 86400000 + 60_000;
 
   return (
     <div className="space-y-4">
-      <div>
-        <p className="text-3xl font-bold leading-none">
-          {data.active}
-          <span className="ml-1 text-base font-semibold">actief</span>
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {Object.entries(data.per_soort)
-            .map(([s, n]) => `${n} ${SOORT_LABEL[s] ?? s}`)
-            .join(" · ") || "Nog niemand"}
-          {sinceReset &&
-            ` · sinds ${new Date(data.since).toLocaleDateString("nl-NL", { day: "numeric", month: "long" })} (op nul gezet)`}
-        </p>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        {[
+          { n: data.active, label: `actief in ${data.days} dagen` },
+          { n: today, label: "vandaag" },
+          { n: perDay, label: "gemiddeld per dag" },
+        ].map((t) => (
+          <div key={t.label} className="rounded-2xl bg-muted p-2">
+            <p className="text-2xl font-bold leading-tight">{t.n}</p>
+            <p className="text-[11px] leading-tight text-muted-foreground">{t.label}</p>
+          </div>
+        ))}
       </div>
+      <p className="-mt-2 text-xs text-muted-foreground">
+        {Object.entries(data.per_soort)
+          .map(([s, n]) => `${n} ${SOORT_LABEL[s] ?? s}`)
+          .join(" · ") || "Nog niemand"}
+        {sinceReset &&
+          ` · geteld sinds ${new Date(data.since).toLocaleDateString("nl-NL", { day: "numeric", month: "long" })}`}
+      </p>
 
       {data.per_dag.length > 0 && (
         <div>
@@ -119,10 +141,10 @@ function UsageBody({
 
       <div>
         <p className="mb-1 text-xs font-semibold text-muted-foreground">
-          Wat wordt gebruikt (aantal leden · hoe vaak)
+          Meest gebruikt (aantal leden · hoe vaak)
         </p>
         <ul className="space-y-1.5">
-          {features.map((f) => (
+          {shown.map((f) => (
             <li key={f.key} className="text-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate">
@@ -149,12 +171,17 @@ function UsageBody({
             </li>
           ))}
         </ul>
+        {features.length > TOP && (
+          <button onClick={onToggleAll} className="mt-2 text-xs font-semibold text-primary">
+            {showAll ? "Toon minder" : `Toon alle onderdelen (${features.length})`}
+          </button>
+        )}
         <p className="mt-2 text-[11px] text-muted-foreground">
           🔒 Privé-onderdelen tellen alleen als totaal en staan nooit bij een naam.
         </p>
       </div>
 
-      {little.length > 0 && (
+      {!showAll && little.length > 0 && (
         <div className="rounded-2xl bg-muted p-3 text-sm">
           <p className="font-semibold">💤 Weinig gebruikt</p>
           <p className="mt-0.5 text-xs text-muted-foreground">

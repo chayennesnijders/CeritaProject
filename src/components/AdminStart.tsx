@@ -3,7 +3,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { ADMIN_PAGES, visibleGroups, type AdminPage } from "@/lib/admin-nav";
 import { AdminUsage } from "@/components/AdminUsage";
 
-type Tile = { page: AdminPage; emoji: string; label: string; count: number; urgent?: boolean };
+// "berichten:contact" opens Berichten on the contact form.
+type Tile = {
+  page: AdminPage | "berichten:contact";
+  emoji: string;
+  label: string;
+  count: number;
+  urgent?: boolean;
+};
 
 /** Count rows quickly (head request); 0 when the table isn't there yet or can't be read. */
 async function count(q: PromiseLike<{ count: number | null; error: unknown }>) {
@@ -24,7 +31,7 @@ export function AdminStart({
   openReports: number;
   newsUnread: number;
   canSee: (page: AdminPage) => boolean;
-  onOpen: (page: AdminPage) => void;
+  onOpen: (page: string) => void;
 }) {
   const { data } = useQuery({
     queryKey: ["admin-start"],
@@ -104,12 +111,12 @@ export function AdminStart({
     { page: "inbox", emoji: "🚩", label: "Open meldingen", count: openReports, urgent: true },
     { page: "inbox", emoji: "🆘", label: "Zorgsignalen", count: d.alerts, urgent: true },
     { page: "berichten", emoji: "💌", label: "Berichten van leden", count: d.memberMsgs },
-    { page: "berichten", emoji: "✉️", label: "Contactformulier", count: d.contact },
+    { page: "berichten:contact", emoji: "✉️", label: "Contactformulier", count: d.contact },
     { page: "vragen", emoji: "❓", label: "Anonieme vragen", count: d.questions },
     { page: "verhalen", emoji: "📖", label: "Ingestuurde verhalen", count: d.stories },
     { page: "nieuws", emoji: "📰", label: "Nieuws", count: newsUnread },
   ];
-  const shownTodo = todo.filter((t) => canSee(t.page));
+  const shownTodo = todo.filter((t) => canSee(t.page.split(":")[0] as AdminPage));
   const waiting = shownTodo.filter((t) => t.count > 0);
 
   return (

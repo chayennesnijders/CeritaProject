@@ -20,7 +20,7 @@ export const NEWS_KINDS = {
   retour: { emoji: "↩️", label: "Retour aangevraagd", tab: "overzicht" },
   verhaal: { emoji: "✍️", label: "Verhaal ingestuurd", tab: "verhalen" },
   bericht: { emoji: "💌", label: "Bericht van een lid", tab: "berichten" },
-  contact: { emoji: "📬", label: "Contactformulier", tab: "berichten" },
+  contact: { emoji: "📬", label: "Contactformulier", tab: "berichten:contact" },
   melding: { emoji: "🚩", label: "Melding", tab: "inbox" },
   zorg: { emoji: "🆘", label: "Zorgsignaal", tab: "inbox" },
 } as const;
@@ -114,17 +114,28 @@ export function signupPushes(
   const out: { title: string; body: string }[] = [];
   members.forEach((m, i) => {
     const nr = totals.members - members.length + i + 1;
-    out.push({ title: "🎉 Nieuwe aanmelding!", body: `${m.name || "Iemand"} doet mee. Lid nummer ${nr} 💛` });
+    out.push({
+      title: "🎉 Nieuwe aanmelding!",
+      body: `${m.name || "Iemand"} doet mee. Lid nummer ${nr} 💛`,
+    });
   });
   waitlist.forEach((w, i) => {
     const nr = totals.waitlist - waitlist.length + i + 1;
     const who = w.kind === "ouder" ? "Een ouder" : "Een jongere";
-    out.push({ title: "🎉 Nieuw op de wachtlijst!", body: `${who} wil erbij. Nummer ${nr} op de wachtlijst ✨` });
+    out.push({
+      title: "🎉 Nieuw op de wachtlijst!",
+      body: `${who} wil erbij. Nummer ${nr} op de wachtlijst ✨`,
+    });
   });
   if (out.length <= MAX_SIGNUP_PUSHES) return out;
   const parts = [
     members.length ? `${members.length} nieuwe ${members.length === 1 ? "lid" : "leden"}` : "",
     waitlist.length ? `${waitlist.length} op de wachtlijst` : "",
   ].filter(Boolean);
-  return [{ title: `🎉 ${out.length} nieuwe aanmeldingen!`, body: `${parts.join(" en ")}. Nu ${totals.members} leden 💛` }];
+  return [
+    {
+      title: `🎉 ${out.length} nieuwe aanmeldingen!`,
+      body: `${parts.join(" en ")}. Nu ${totals.members} leden 💛`,
+    },
+  ];
 }

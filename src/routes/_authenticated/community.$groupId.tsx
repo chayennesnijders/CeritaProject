@@ -46,8 +46,18 @@ import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/community/$groupId")({
   // ?spel=… opens a game straight away (from a "jouw beurt" push).
-  validateSearch: (s: Record<string, unknown>): { spel?: string } => (typeof s["spel"] === "string" ? { spel: s["spel"] } : {}),
-  head: () => ({ meta: [{ title: "Groep — CeritaProject" }, { name: "description", content: "Praat mee in je communitygroep op CeritaProject." }, { property: "og:title", content: "Groep — CeritaProject" }, { property: "og:description", content: "Praat mee in je communitygroep op CeritaProject." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  validateSearch: (s: Record<string, unknown>): { spel?: string } =>
+    typeof s["spel"] === "string" ? { spel: s["spel"] } : {},
+  head: () => ({
+    meta: [
+      { title: "Groep — CeritaProject" },
+      { name: "description", content: "Praat mee in je communitygroep op CeritaProject." },
+      { property: "og:title", content: "Groep — CeritaProject" },
+      { property: "og:description", content: "Praat mee in je communitygroep op CeritaProject." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: GroupPage,
 });
 
@@ -58,7 +68,8 @@ function useKeyboardInset() {
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
-    const read = () => setInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    const read = () =>
+      setInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
     read();
     vv.addEventListener("resize", read);
     vv.addEventListener("scroll", read);
@@ -76,10 +87,24 @@ type PostTableRow = Database["public"]["Tables"]["posts"]["Row"];
 async function loadGroup(groupId: string, uid: string, limit: number) {
   const [g, m, p, mem, reads] = await Promise.all([
     supabase.from("groups").select("*").eq("id", groupId).maybeSingle(),
-    supabase.from("group_members").select("user_id").eq("group_id", groupId).eq("user_id", uid).maybeSingle(),
-    supabase.from("posts").select("*, author:profiles(display_name), post_comments(id, body, author_id, created_at, author:profiles(display_name))")
-      .eq("group_id", groupId).order("created_at", { ascending: false }).limit(limit),
-    supabase.from("group_members").select("user_id, profiles(display_name, username)").eq("group_id", groupId),
+    supabase
+      .from("group_members")
+      .select("user_id")
+      .eq("group_id", groupId)
+      .eq("user_id", uid)
+      .maybeSingle(),
+    supabase
+      .from("posts")
+      .select(
+        "*, author:profiles(display_name), post_comments(id, body, author_id, created_at, author:profiles(display_name))",
+      )
+      .eq("group_id", groupId)
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    supabase
+      .from("group_members")
+      .select("user_id, profiles(display_name, username)")
+      .eq("group_id", groupId),
     supabase.from("group_reads").select("user_id, last_read_at").eq("group_id", groupId),
   ]);
   const members: Mentionable[] = (mem.data ?? []).map((r) => ({
@@ -88,7 +113,14 @@ async function loadGroup(groupId: string, uid: string, limit: number) {
     username: (r.profiles as { username?: string | null } | null)?.username ?? null,
   }));
   const posts = p.data ?? [];
-  return { group: g.data, isMember: !!m.data, posts, hasMore: posts.length >= limit, members, reads: reads.data ?? [] };
+  return {
+    group: g.data,
+    isMember: !!m.data,
+    posts,
+    hasMore: posts.length >= limit,
+    members,
+    reads: reads.data ?? [],
+  };
 }
 type GroupData = Awaited<ReturnType<typeof loadGroup>>;
 type GroupPost = GroupData["posts"][number];
@@ -118,7 +150,9 @@ function GroupPage() {
   // Not a member yet? Ask once when the group opens; "Eerst even rondkijken" closes it.
   const [browsing, setBrowsing] = useState(false);
   const [joining, setJoining] = useState(false);
-  useEffect(() => { if (spel) setOpenGame(spel); }, [spel]);
+  useEffect(() => {
+    if (spel) setOpenGame(spel);
+  }, [spel]);
   useChatGamesLive({ groupId });
   usePollsLive(groupId);
 
@@ -137,7 +171,11 @@ function GroupPage() {
       qc.setQueriesData<GroupData>({ queryKey: ["group", groupId] }, (old) => {
         if (!old) return old;
         const name = old.members.find((m) => m.user_id === row.author_id)?.display_name ?? "Lid";
-        const post = { ...row, author: { display_name: name }, post_comments: [] } as unknown as GroupPost;
+        const post = {
+          ...row,
+          author: { display_name: name },
+          post_comments: [],
+        } as unknown as GroupPost;
         return { ...old, posts: addMessage(old.posts, post, "newest-first") };
       }),
     [groupId, qc],
@@ -146,21 +184,36 @@ function GroupPage() {
 
   // Live groepschat: nieuwe of verwijderde berichten verschijnen meteen.
   useEffect(() => {
-    const ch = supabase.channel(`group-${groupId}`)
+    const ch = supabase
+      .channel(`group-${groupId}`)
       // New messages are added directly; edits and deletions (rare) reload the chat.
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "posts", filter: `group_id=eq.${groupId}` },
-        (e) => addPost(e.new as PostTableRow))
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "posts", filter: `group_id=eq.${groupId}` },
-        () => qc.invalidateQueries({ queryKey: ["group", groupId] }))
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "posts", filter: `group_id=eq.${groupId}` },
-        () => qc.invalidateQueries({ queryKey: ["group", groupId] }))
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "posts", filter: `group_id=eq.${groupId}` },
+        (e) => addPost(e.new as PostTableRow),
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "posts", filter: `group_id=eq.${groupId}` },
+        () => qc.invalidateQueries({ queryKey: ["group", groupId] }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "posts", filter: `group_id=eq.${groupId}` },
+        () => qc.invalidateQueries({ queryKey: ["group", groupId] }),
+      )
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => {
+      supabase.removeChannel(ch);
+    };
   }, [groupId, qc, addPost]);
 
   // Terugkomen uit een ander app-venster: even ophalen zodat niets ontbreekt.
   useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === "visible") qc.invalidateQueries({ queryKey: ["group", groupId] }); };
+    const onVisible = () => {
+      if (document.visibilityState === "visible")
+        qc.invalidateQueries({ queryKey: ["group", groupId] });
+    };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [groupId, qc]);
@@ -178,13 +231,18 @@ function GroupPage() {
     return () => clearTimeout(t);
   }, [uid, groupId, data?.isMember, data?.posts?.length, qc]);
 
-  const { map: reactionMap, react } = useReactions({ kind: "post", ids: (data?.posts ?? []).map((p) => p.id).reverse(), channel: groupId });
-
+  const { map: reactionMap, react } = useReactions({
+    kind: "post",
+    ids: (data?.posts ?? []).map((p) => p.id).reverse(),
+    channel: groupId,
+  });
 
   async function join() {
     if (!uid) return;
     setJoining(true);
-    const { error } = await supabase.from("group_members").insert({ group_id: groupId, user_id: uid });
+    const { error } = await supabase
+      .from("group_members")
+      .insert({ group_id: groupId, user_id: uid });
     setJoining(false);
     // Already a member (e.g. tapped twice)? That is fine, not an error.
     if (error && error.code !== "23505") {
@@ -203,29 +261,52 @@ function GroupPage() {
       ? await supabase.from("group_members").delete().eq("group_id", groupId).eq("user_id", uid!)
       : await supabase.from("group_members").insert({ group_id: groupId, user_id: uid! });
     if (error) toast.error(error.message);
-    refresh(); qc.invalidateQueries({ queryKey: ["groups"] });
+    refresh();
+    qc.invalidateQueries({ queryKey: ["groups"] });
   }
-  async function post(text: string, audio: File | null, file: File | null, need: NeedId | null = null) {
+  async function post(
+    text: string,
+    audio: File | null,
+    file: File | null,
+    need: NeedId | null = null,
+  ) {
     if (!uid) return false;
     if (!(await confirmKind(text))) return false;
     let path: string | null = null;
     let attachment: Awaited<ReturnType<typeof uploadChatFile>> | null = null;
     try {
-    if (audio) path = await uploadChatAudio(audio, uid, "group", groupId);
-    if (file) attachment = await uploadChatFile(file, uid, "group", groupId);
-    const mentions = parseMentions(text, data?.members ?? []);
-    const fallback = attachment ? attachmentLabel(attachment.attachment_type, attachment.attachment_name) : "🎙️ Spraakmemo";
-    const { data: created, error } = await supabase.from("posts").insert({ group_id: groupId, author_id: uid, body: text || fallback, audio_path: path, ...attachment, reply_to: replyTo?.id ?? null, mentions, need }).select("*").single();
-    if (error) throw error;
-    if (needsCare(text)) showCareHelp();
-    if (replyTo && created) notifyReply({ data: { postId: created.id } }).catch(() => {});
-    if (created && mentions.length > 0) notifyMention({ data: { postId: created.id } }).catch(() => {});
-    setReplyTo(null);
-    if (created) addPost(created);
-    return true;
+      if (audio) path = await uploadChatAudio(audio, uid, "group", groupId);
+      if (file) attachment = await uploadChatFile(file, uid, "group", groupId);
+      const mentions = parseMentions(text, data?.members ?? []);
+      const fallback = attachment
+        ? attachmentLabel(attachment.attachment_type, attachment.attachment_name)
+        : "🎙️ Spraakmemo";
+      const { data: created, error } = await supabase
+        .from("posts")
+        .insert({
+          group_id: groupId,
+          author_id: uid,
+          body: text || fallback,
+          audio_path: path,
+          ...attachment,
+          reply_to: replyTo?.id ?? null,
+          mentions,
+          need,
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+      if (needsCare(text)) showCareHelp();
+      if (replyTo && created) notifyReply({ data: { postId: created.id } }).catch(() => {});
+      if (created && mentions.length > 0)
+        notifyMention({ data: { postId: created.id } }).catch(() => {});
+      setReplyTo(null);
+      if (created) addPost(created);
+      return true;
     } catch (e) {
       if (path) await supabase.storage.from("chat-audio").remove([path]);
-      if (attachment) await supabase.storage.from("chat-files").remove([attachment.attachment_path]);
+      if (attachment)
+        await supabase.storage.from("chat-files").remove([attachment.attachment_path]);
       toast.error(e instanceof Error ? e.message : "Plaatsen lukte niet");
       return false;
     }
@@ -249,22 +330,43 @@ function GroupPage() {
     return true;
   }
   async function saveGroup(v: { name: string; description: string; emoji: string }) {
-    const { error } = await supabase.rpc("update_my_group", { _group: groupId, _name: v.name, _description: v.description, _emoji: v.emoji });
-    if (error) { toast.error(error.message); return; }
-    setEditing(false); refresh(); qc.invalidateQueries({ queryKey: ["groups"] });
+    const { error } = await supabase.rpc("update_my_group", {
+      _group: groupId,
+      _name: v.name,
+      _description: v.description,
+      _emoji: v.emoji,
+    });
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setEditing(false);
+    refresh();
+    qc.invalidateQueries({ queryKey: ["groups"] });
     toast.success("Opgeslagen");
   }
   async function closeGroup() {
     const { error } = await supabase.rpc("close_my_group", { _group: groupId });
-    if (error) { toast.error(error.message); return; }
-    setEditing(false); qc.invalidateQueries({ queryKey: ["groups"] });
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setEditing(false);
+    qc.invalidateQueries({ queryKey: ["groups"] });
     toast.success("De groep is opgeheven.");
     goTo({ to: "/community" });
   }
   async function sendSticker(sticker: StickerId) {
     if (!uid) return;
-    const { data: created, error } = await supabase.from("posts").insert({ group_id: groupId, author_id: uid, body: stickerBody(sticker), sticker }).select("*").single();
-    if (error) { toast.error("Sticker sturen lukte niet."); return; }
+    const { data: created, error } = await supabase
+      .from("posts")
+      .insert({ group_id: groupId, author_id: uid, body: stickerBody(sticker), sticker })
+      .select("*")
+      .single();
+    if (error) {
+      toast.error("Sticker sturen lukte niet.");
+      return;
+    }
     addPost(created);
   }
   async function playGame(game: ChatGameId) {
@@ -280,12 +382,17 @@ function GroupPage() {
     setOpenGame(null);
     if (spel) navigate({ search: {}, replace: true });
   }
-  const nameOf = (pid: string) => (pid === uid ? "Jij" : data?.members.find((m) => m.user_id === pid)?.display_name ?? "Lid");
+  const nameOf = (pid: string) =>
+    pid === uid ? "Jij" : (data?.members.find((m) => m.user_id === pid)?.display_name ?? "Lid");
   async function report(postId: string) {
     const reason = await askReason("Bericht melden");
     if (!reason) return;
-    const { error } = await supabase.from("reports").insert({ post_id: postId, reporter_id: uid!, reason });
-    toast[error ? "error" : "success"](error ? "Melden lukte niet" : "Bedankt, een beheerder kijkt ernaar.");
+    const { error } = await supabase
+      .from("reports")
+      .insert({ post_id: postId, reporter_id: uid!, reason });
+    toast[error ? "error" : "success"](
+      error ? "Melden lukte niet" : "Bedankt, een beheerder kijkt ernaar.",
+    );
   }
   /** Report a member (not one message) from the ⋯ menu; the admins see who in reported_user. */
   async function reportMember() {
@@ -299,7 +406,9 @@ function GroupPage() {
       person: who,
       reason: `Lid gemeld in groep ${data?.group?.name ?? ""}: ${name} · Reden: ${reason.slice(0, 300)}`,
     });
-    toast[error ? "error" : "success"](error ? "Melden lukte niet" : "Bedankt, een beheerder kijkt ernaar.");
+    toast[error ? "error" : "success"](
+      error ? "Melden lukte niet" : "Bedankt, een beheerder kijkt ernaar.",
+    );
   }
   /** Block a member: they can no longer send you private messages or chat requests. */
   async function blockMember() {
@@ -308,10 +417,14 @@ function GroupPage() {
     const name = data?.members.find((m) => m.user_id === who)?.display_name ?? "Lid";
     const { error } = await supabase.from("blocks").insert({ blocker_id: uid, blocked_id: who });
     if (error && error.code !== "23505") toast.error("Blokkeren lukte niet");
-    else toast.success(`${name} is geblokkeerd. Jullie kunnen elkaar geen privéberichten meer sturen.`);
+    else
+      toast.success(
+        `${name} is geblokkeerd. Jullie kunnen elkaar geen privéberichten meer sturen.`,
+      );
   }
   async function remove(postId: string) {
-    await supabase.from("posts").delete().eq("id", postId); refresh();
+    await supabase.from("posts").delete().eq("id", postId);
+    refresh();
   }
 
   const newestPost = useRef<string | null>(null);
@@ -341,24 +454,34 @@ function GroupPage() {
     if (first) {
       // Open at the newest message straight away, and again once photos/stickers have their height.
       el.scrollTop = el.scrollHeight;
-      for (const t of [150, 500, 1200]) setTimeout(() => { el.scrollTop = el.scrollHeight; }, t);
+      for (const t of [150, 500, 1200])
+        setTimeout(() => {
+          el.scrollTop = el.scrollHeight;
+        }, t);
     } else if (nearBottom || mine) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [posts.length, posts, uid]);
 
   // Toetsenbord open of dicht? Blijf op het nieuwste bericht staan als je daar al stond.
   useEffect(() => {
     const el = scrollRef.current;
-    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 300) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 300)
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [inset]);
 
   // Only after every hook above (hooks must run in the same order on every render).
-  if (data && !data.group) return <p className="pt-6 text-sm text-muted-foreground">Deze groep is niet beschikbaar voor jou.</p>;
+  if (data && !data.group)
+    return (
+      <p className="pt-6 text-sm text-muted-foreground">Deze groep is niet beschikbaar voor jou.</p>
+    );
   return (
     <div className="fixed inset-0 z-40 mx-auto flex max-w-md flex-col bg-background">
       {/* Compacte kop: blijft altijd in beeld, met vaste terugknop naar de groepen */}
       <header className="flex shrink-0 items-center gap-2 bg-ink px-3 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] text-ink-foreground">
-        <Link to="/community" aria-label="Terug naar de groepen"
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground/15 active:scale-95">
+        <Link
+          to="/community"
+          aria-label="Terug naar de groepen"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground/15 active:scale-95"
+        >
           <ArrowLeft className="size-5" />
         </Link>
         <p className="shrink-0 text-xl">{data?.group?.emoji ?? "💬"}</p>
@@ -367,7 +490,11 @@ function GroupPage() {
           <p className="truncate text-[11px] opacity-70">{data?.group?.description}</p>
         </div>
         {data?.group && !data.isMember && (
-          <Button onClick={toggleJoin} variant="secondary" className="shrink-0 rounded-full px-3 py-1 text-xs">
+          <Button
+            onClick={toggleJoin}
+            variant="secondary"
+            className="shrink-0 rounded-full px-3 py-1 text-xs"
+          >
             Lid worden
           </Button>
         )}
@@ -375,10 +502,22 @@ function GroupPage() {
           <ChatMoreMenu
             light
             items={[
-              ...(data.group.created_by === uid ? [{ emoji: "⚙️", label: "Groep aanpassen", onSelect: () => setEditing(true) }] : []),
+              ...(data.group.created_by === uid
+                ? [{ emoji: "⚙️", label: "Groep aanpassen", onSelect: () => setEditing(true) }]
+                : []),
               { emoji: "🚩", label: "Iemand melden", onSelect: () => void reportMember() },
               { emoji: "🚫", label: "Iemand blokkeren", onSelect: () => void blockMember() },
-              ...(data.isMember ? ["divider" as const, { emoji: "🚪", label: "Groep verlaten", onSelect: () => void toggleJoin(), danger: true }] : []),
+              ...(data.isMember
+                ? [
+                    "divider" as const,
+                    {
+                      emoji: "🚪",
+                      label: "Groep verlaten",
+                      onSelect: () => void toggleJoin(),
+                      danger: true,
+                    },
+                  ]
+                : []),
             ]}
           />
         )}
@@ -386,15 +525,35 @@ function GroupPage() {
       {memberPicker}
 
       {/* Berichten: eigen scrollgebied dat vanzelf op het nieuwste bericht valt */}
-      <div ref={scrollRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3">
-        {data?.group && me?.isAdmin && <GroupMembersAdmin groupId={groupId} ageGroup={data.group.age_group} />}
-        {data?.group && data?.isMember && !me?.isAdmin && <GroupMembersAdmin groupId={groupId} ageGroup={data.group.age_group} mode="member" />}
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 touch-pan-y space-y-2 overflow-y-auto overflow-x-hidden overscroll-x-none px-4 py-3"
+      >
+        {data?.group && me?.isAdmin && (
+          <GroupMembersAdmin groupId={groupId} ageGroup={data.group.age_group} />
+        )}
+        {data?.group && data?.isMember && !me?.isAdmin && (
+          <GroupMembersAdmin groupId={groupId} ageGroup={data.group.age_group} mode="member" />
+        )}
         {data?.group && <GroupCheckIn groupId={groupId} uid={uid} isMember={!!data.isMember} />}
         {data?.group && <GroupChallenge groupId={groupId} uid={uid} isMember={!!data.isMember} />}
-        {data?.isMember && posts.length > 0 && <p className="text-center text-[11px] text-muted-foreground">Swipe naar rechts om te antwoorden · houd ingedrukt voor een emoji</p>}
-        {data?.isMember && posts.length > 0 && !posts.some((p) => p.author_id === uid) && <ShyTip groupId={groupId} />}
+        {data?.isMember && posts.length > 0 && (
+          <p className="text-balance text-center text-[11px] text-muted-foreground">
+            Swipe naar rechts om te antwoorden · houd ingedrukt voor een emoji
+          </p>
+        )}
+        {data?.isMember && posts.length > 0 && !posts.some((p) => p.author_id === uid) && (
+          <ShyTip groupId={groupId} />
+        )}
         {data?.hasMore && (
-          <button onClick={() => { const el = scrollRef.current; if (el) keepFromBottom.current = el.scrollHeight - el.scrollTop; setLimit((n) => n + CHAT_MORE); }} className="mx-auto rounded-full bg-secondary px-4 py-1.5 text-xs font-semibold text-secondary-foreground">
+          <button
+            onClick={() => {
+              const el = scrollRef.current;
+              if (el) keepFromBottom.current = el.scrollHeight - el.scrollTop;
+              setLimit((n) => n + CHAT_MORE);
+            }}
+            className="mx-auto rounded-full bg-secondary px-4 py-1.5 text-xs font-semibold text-secondary-foreground"
+          >
             Oudere berichten laden
           </button>
         )}
@@ -402,62 +561,190 @@ function GroupPage() {
           if (row.kind === "day") return <ChatDayDivider key={row.key} label={row.label} />;
           const p = row.item;
           const mine = p.author_id === uid;
-          const quoted = p.reply_to ? posts.find((x) => x.id === p.reply_to) ?? null : null;
+          const quoted = p.reply_to ? (posts.find((x) => x.id === p.reply_to) ?? null) : null;
           return (
-            <SwipeRow key={p.id} enabled={!!data?.isMember} onReply={() => setReplyTo({ id: p.id, name: p.author?.display_name ?? "Lid", body: p.body })} mine={mine}>
-              <Reactable className="max-w-[85%]" reactions={reactionMap.get(p.id) ?? []} uid={uid} mine={mine} enabled={!!data?.isMember && !p.is_hidden} onReact={(e) => uid && react(p.id, e, uid)}>
-              <article className={`max-w-full rounded-2xl p-3 ${p.sticker && !p.is_hidden ? "bg-transparent" : `shadow-soft ${mine ? "bg-accent" : "bg-card"}`}`}>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="truncate text-sm font-semibold" style={{ color: colorFor(p.author_id) }}>{mine ? "Jij" : p.author?.display_name ?? "Lid"}{admins?.has(p.author_id) && <Shield aria-label="Beheerder" className="ml-1 inline size-3.5 text-foreground" fill="currentColor" />}{coaches?.has(p.author_id) && <GraduationCap aria-label="Coach" className="ml-1 inline size-3.5 text-primary" />}</p>
-                  <div className="flex shrink-0 gap-1">
-                    {data?.isMember && <button aria-label="Reageren" onClick={() => setReplyTo({ id: p.id, name: p.author?.display_name ?? "Lid", body: p.body })} className="p-1 text-muted-foreground"><Reply className="size-4" /></button>}
-                    {(mine || me?.isAdmin) && <button aria-label="Verwijderen" onClick={() => remove(p.id)} className="p-1 text-muted-foreground"><Trash2 className="size-4" /></button>}
-                    {!mine && <button aria-label="Melden" onClick={() => report(p.id)} className="p-1 text-muted-foreground"><Flag className="size-4" /></button>}
+            <SwipeRow
+              key={p.id}
+              enabled={!!data?.isMember}
+              onReply={() =>
+                setReplyTo({ id: p.id, name: p.author?.display_name ?? "Lid", body: p.body })
+              }
+              mine={mine}
+            >
+              <Reactable
+                className="max-w-[85%]"
+                reactions={reactionMap.get(p.id) ?? []}
+                uid={uid}
+                mine={mine}
+                enabled={!!data?.isMember && !p.is_hidden}
+                onReact={(e) => uid && react(p.id, e, uid)}
+              >
+                <article
+                  className={`max-w-full rounded-2xl p-3 ${p.sticker && !p.is_hidden ? "bg-transparent" : `shadow-soft ${mine ? "bg-accent" : "bg-card"}`}`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <p
+                      className="truncate text-sm font-semibold"
+                      style={{ color: colorFor(p.author_id) }}
+                    >
+                      {mine ? "Jij" : (p.author?.display_name ?? "Lid")}
+                      {admins?.has(p.author_id) && (
+                        <Shield
+                          aria-label="Beheerder"
+                          className="ml-1 inline size-3.5 text-foreground"
+                          fill="currentColor"
+                        />
+                      )}
+                      {coaches?.has(p.author_id) && (
+                        <GraduationCap
+                          aria-label="Coach"
+                          className="ml-1 inline size-3.5 text-primary"
+                        />
+                      )}
+                    </p>
+                    <div className="flex shrink-0 gap-1">
+                      {data?.isMember && (
+                        <button
+                          aria-label="Reageren"
+                          onClick={() =>
+                            setReplyTo({
+                              id: p.id,
+                              name: p.author?.display_name ?? "Lid",
+                              body: p.body,
+                            })
+                          }
+                          className="p-1 text-muted-foreground"
+                        >
+                          <Reply className="size-4" />
+                        </button>
+                      )}
+                      {(mine || me?.isAdmin) && (
+                        <button
+                          aria-label="Verwijderen"
+                          onClick={() => remove(p.id)}
+                          className="p-1 text-muted-foreground"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      )}
+                      {!mine && (
+                        <button
+                          aria-label="Melden"
+                          onClick={() => report(p.id)}
+                          className="p-1 text-muted-foreground"
+                        >
+                          <Flag className="size-4" />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-                {quoted && (
-                  <div className="mt-1 rounded-lg bg-muted/70 px-2 py-1 text-xs border-l-4" style={{ borderColor: colorFor(quoted.author_id) }}>
-                    <p className="font-semibold" style={{ color: colorFor(quoted.author_id) }}>{quoted.author?.display_name ?? "Lid"}</p>
-                    <p className="line-clamp-2 text-muted-foreground">{quoted.body}</p>
-                  </div>
-                )}
-                {p.reply_to && !quoted && <p className="mt-1 text-xs italic text-muted-foreground">{data?.hasMore ? "Reactie op een ouder bericht" : "Reactie op een verwijderd bericht"}</p>}
-                {p.is_hidden && <p className="text-xs text-destructive">Verborgen door moderatie</p>}
-                {!p.is_hidden && <NeedBadge need={p.need} mine={mine} />}
-                {p.sticker && !p.is_hidden ? <StickerView id={p.sticker} /> : p.poll_id && !p.is_hidden ? <PollCard pollId={p.poll_id} uid={uid} canVote={!!data?.isMember} /> : p.game_id && !p.is_hidden ? <GameCard gameId={p.game_id} uid={uid} nameOf={nameOf} onOpen={() => setOpenGame(p.game_id)} /> : <p className="mt-1 whitespace-pre-wrap text-sm">
-                  {splitMentions(p.body).map((part, i) =>
-                    part.mention ? (
-                      <span key={i} className="rounded-md bg-primary/15 px-1 font-semibold text-primary">{part.text}</span>
-                    ) : (
-                      <span key={i}>{part.text}</span>
-                    ),
+                  {quoted && (
+                    <div
+                      className="mt-1 rounded-lg bg-muted/70 px-2 py-1 text-xs border-l-4"
+                      style={{ borderColor: colorFor(quoted.author_id) }}
+                    >
+                      <p className="font-semibold" style={{ color: colorFor(quoted.author_id) }}>
+                        {quoted.author?.display_name ?? "Lid"}
+                      </p>
+                      <p className="line-clamp-2 text-muted-foreground">{quoted.body}</p>
+                    </div>
                   )}
-                </p>}
-                {p.audio_path && !p.is_hidden && <ChatAudio path={p.audio_path} />}
-                {p.attachment_path && !p.is_hidden && <ChatAttachment path={p.attachment_path} name={p.attachment_name} type={p.attachment_type} />}
-                {!mine && data?.isMember && !p.is_hidden && !p.sticker && !p.poll_id && !p.game_id && (
-                  <QuickReplies need={p.need} onSend={(t) => quickReply(p, t)} />
-                )}
-                <p className="mt-1 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
-                  {!isToday(p.created_at) && <span>{shortDay(p.created_at)}</span>}
-                  {new Date(p.created_at).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}
-                  {mine && <ReadMark readers={readersOf(p.created_at)} />}
-                </p>
-              </article>
+                  {p.reply_to && !quoted && (
+                    <p className="mt-1 text-xs italic text-muted-foreground">
+                      {data?.hasMore
+                        ? "Reactie op een ouder bericht"
+                        : "Reactie op een verwijderd bericht"}
+                    </p>
+                  )}
+                  {p.is_hidden && (
+                    <p className="text-xs text-destructive">Verborgen door moderatie</p>
+                  )}
+                  {!p.is_hidden && <NeedBadge need={p.need} mine={mine} />}
+                  {p.sticker && !p.is_hidden ? (
+                    <StickerView id={p.sticker} />
+                  ) : p.poll_id && !p.is_hidden ? (
+                    <PollCard pollId={p.poll_id} uid={uid} canVote={!!data?.isMember} />
+                  ) : p.game_id && !p.is_hidden ? (
+                    <GameCard
+                      gameId={p.game_id}
+                      uid={uid}
+                      nameOf={nameOf}
+                      onOpen={() => setOpenGame(p.game_id)}
+                    />
+                  ) : (
+                    <p className="mt-1 whitespace-pre-wrap text-sm">
+                      {splitMentions(p.body).map((part, i) =>
+                        part.mention ? (
+                          <span
+                            key={i}
+                            className="rounded-md bg-primary/15 px-1 font-semibold text-primary"
+                          >
+                            {part.text}
+                          </span>
+                        ) : (
+                          <span key={i}>{part.text}</span>
+                        ),
+                      )}
+                    </p>
+                  )}
+                  {p.audio_path && !p.is_hidden && <ChatAudio path={p.audio_path} />}
+                  {p.attachment_path && !p.is_hidden && (
+                    <ChatAttachment
+                      path={p.attachment_path}
+                      name={p.attachment_name}
+                      type={p.attachment_type}
+                    />
+                  )}
+                  {!mine &&
+                    data?.isMember &&
+                    !p.is_hidden &&
+                    !p.sticker &&
+                    !p.poll_id &&
+                    !p.game_id && <QuickReplies need={p.need} onSend={(t) => quickReply(p, t)} />}
+                  <p className="mt-1 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
+                    {!isToday(p.created_at) && <span>{shortDay(p.created_at)}</span>}
+                    {new Date(p.created_at).toLocaleTimeString("nl-NL", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                    {mine && <ReadMark readers={readersOf(p.created_at)} />}
+                  </p>
+                </article>
               </Reactable>
             </SwipeRow>
           );
         })}
-        {data && data.posts.length === 0 && <p className="pt-6 text-center text-sm text-muted-foreground">Nog geen berichten. Wees de eerste!</p>}
+        {data && data.posts.length === 0 && (
+          <p className="pt-6 text-center text-sm text-muted-foreground">
+            Nog geen berichten. Wees de eerste!
+          </p>
+        )}
         <div ref={bottomRef} />
       </div>
       {data?.group && data.group.created_by === uid && (
-        <GroupForm open={editing} onOpenChange={setEditing} onSubmit={saveGroup} onCloseGroup={closeGroup}
-          initial={{ name: data.group.name, description: data.group.description ?? "", emoji: data.group.emoji ?? "💬" }} />
+        <GroupForm
+          open={editing}
+          onOpenChange={setEditing}
+          onSubmit={saveGroup}
+          onCloseGroup={closeGroup}
+          initial={{
+            name: data.group.name,
+            description: data.group.description ?? "",
+            emoji: data.group.emoji ?? "💬",
+          }}
+        />
       )}
       {kindDialog}
       {reportDialog}
-      {openGame && <GameScreen gameId={openGame} uid={uid} nameOf={nameOf} onClose={closeGame} onRematch={playGame} />}
+      {openGame && (
+        <GameScreen
+          gameId={openGame}
+          uid={uid}
+          nameOf={nameOf}
+          onClose={closeGame}
+          onRematch={playGame}
+        />
+      )}
 
       {data?.group && !data.isMember && (
         <div className="shrink-0 border-t bg-card px-4 py-3">
@@ -476,13 +763,26 @@ function GroupPage() {
           onBrowse={() => setBrowsing(true)}
         />
       )}
-      {data?.isMember && <ChatComposer onGame={playGame} onSticker={sendSticker} groupId={groupId} onPoll={refresh} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} onSend={post} inset={inset} members={(data.members ?? []).filter((m) => m.user_id !== uid)} />}
+      {data?.isMember && (
+        <ChatComposer
+          onGame={playGame}
+          onSticker={sendSticker}
+          groupId={groupId}
+          onPoll={refresh}
+          replyTo={replyTo}
+          onCancelReply={() => setReplyTo(null)}
+          onSend={post}
+          inset={inset}
+          members={(data.members ?? []).filter((m) => m.user_id !== uid)}
+        />
+      )}
     </div>
   );
 
   // Hoeveel groepsleden (behalve jij) dit bericht al hebben gezien.
   function readersOf(createdAt: string) {
-    return (data?.reads ?? []).filter((r) => r.user_id !== uid && r.last_read_at > createdAt).length;
+    return (data?.reads ?? []).filter((r) => r.user_id !== uid && r.last_read_at > createdAt)
+      .length;
   }
 }
 
@@ -490,21 +790,39 @@ function GroupPage() {
 function ReadMark({ readers }: { readers: number }) {
   if (readers > 0)
     return (
-      <span className="flex items-center gap-0.5 text-primary" title={`Gelezen door ${readers} ${readers === 1 ? "lid" : "leden"}`}>
+      <span
+        className="flex items-center gap-0.5 text-primary"
+        title={`Gelezen door ${readers} ${readers === 1 ? "lid" : "leden"}`}
+      >
         <CheckCheck className="size-3.5" /> {readers}
       </span>
     );
   return <Check className="size-3.5" aria-label="Verstuurd" />;
 }
 
-function ChatComposer({ replyTo, onCancelReply, onSend, inset, members, onGame, onSticker, groupId, onPoll }: {
+function ChatComposer({
+  replyTo,
+  onCancelReply,
+  onSend,
+  inset,
+  members,
+  onGame,
+  onSticker,
+  groupId,
+  onPoll,
+}: {
   onGame: (game: ChatGameId) => Promise<void>;
   onSticker: (sticker: StickerId) => Promise<void>;
   groupId: string;
   onPoll: () => void;
   replyTo: { id: string; name: string; body: string } | null;
   onCancelReply: () => void;
-  onSend: (text: string, audio: File | null, file: File | null, need: NeedId | null) => Promise<boolean>;
+  onSend: (
+    text: string,
+    audio: File | null,
+    file: File | null,
+    need: NeedId | null,
+  ) => Promise<boolean>;
   inset: number;
   members: Mentionable[];
 }) {
@@ -524,7 +842,10 @@ function ChatComposer({ replyTo, onCancelReply, onSend, inset, members, onGame, 
     ? members
         .filter((m) => {
           const q = atMatch[1]!.toLowerCase();
-          return (m.username ?? "").toLowerCase().startsWith(q) || m.display_name.toLowerCase().replace(/\s+/g, "").startsWith(q);
+          return (
+            (m.username ?? "").toLowerCase().startsWith(q) ||
+            m.display_name.toLowerCase().replace(/\s+/g, "").startsWith(q)
+          );
         })
         .slice(0, 5)
     : [];
@@ -544,7 +865,9 @@ function ChatComposer({ replyTo, onCancelReply, onSend, inset, members, onGame, 
   }, [body]);
 
   // Iemand aanklikken om te reageren? Zet de cursor meteen in het veld.
-  useEffect(() => { if (replyTo) taRef.current?.focus(); }, [replyTo]);
+  useEffect(() => {
+    if (replyTo) taRef.current?.focus();
+  }, [replyTo]);
 
   async function submit() {
     const text = body.trim();
@@ -553,20 +876,36 @@ function ChatComposer({ replyTo, onCancelReply, onSend, inset, members, onGame, 
     // Clear the box right away; if posting doesn't go through, the text comes back.
     setBody("");
     try {
-      if (await onSend(text, audio, file, need)) { setAudio(null); setFile(null); setNeed(null); }
-      else setBody((cur) => cur || text);
-    } finally { setSending(false); }
+      if (await onSend(text, audio, file, need)) {
+        setAudio(null);
+        setFile(null);
+        setNeed(null);
+      } else setBody((cur) => cur || text);
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
-    <div className="shrink-0 border-t border-border/30 bg-background px-3 pt-2"
-      style={{ paddingBottom: `calc(max(env(safe-area-inset-bottom), 0.75rem) + ${inset}px)`, transition: "padding-bottom 0.15s ease-out" }}>
+    <div
+      className="shrink-0 border-t border-border/30 bg-background px-3 pt-2"
+      style={{
+        paddingBottom: `calc(max(env(safe-area-inset-bottom), 0.75rem) + ${inset}px)`,
+        transition: "padding-bottom 0.15s ease-out",
+      }}
+    >
       {suggestions.length > 0 && (
         <div className="mb-2 overflow-hidden rounded-2xl bg-card shadow-soft">
           {suggestions.map((m) => (
-            <button key={m.user_id} type="button" onClick={() => pickMember(m)}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm active:bg-muted">
-              <span className="font-semibold text-primary">@{m.username ?? m.display_name.replace(/\s+/g, "")}</span>
+            <button
+              key={m.user_id}
+              type="button"
+              onClick={() => pickMember(m)}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm active:bg-muted"
+            >
+              <span className="font-semibold text-primary">
+                @{m.username ?? m.display_name.replace(/\s+/g, "")}
+              </span>
               <span className="text-muted-foreground">{m.display_name}</span>
             </button>
           ))}
@@ -575,32 +914,88 @@ function ChatComposer({ replyTo, onCancelReply, onSend, inset, members, onGame, 
       <div className="rounded-3xl bg-card p-2 shadow-soft">
         {replyTo && (
           <div className="mb-2 flex items-start justify-between rounded-xl bg-muted px-3 py-2 text-xs">
-            <div className="min-w-0"><p className="font-semibold">Reageer op {replyTo.name}</p><p className="line-clamp-1 text-muted-foreground">{replyTo.body}</p></div>
-            <button aria-label="Annuleren" onClick={onCancelReply} className="shrink-0 p-1"><X className="size-4" /></button>
+            <div className="min-w-0">
+              <p className="font-semibold">Reageer op {replyTo.name}</p>
+              <p className="line-clamp-1 text-muted-foreground">{replyTo.body}</p>
+            </div>
+            <button aria-label="Annuleren" onClick={onCancelReply} className="shrink-0 p-1">
+              <X className="size-4" />
+            </button>
           </div>
         )}
         {/* Typing something? Then you can say what you'd like from others. */}
         {(body.trim().length > 0 || need) && <NeedPicker value={need} onChange={setNeed} />}
         <div className="flex items-end gap-2">
-          <button type="button" onClick={() => setExtras((v) => !v)} aria-expanded={extras || hasExtra} aria-label="Foto, spraak, sticker, peiling of spelletje"
-            title="Meer" className={`flex size-10 shrink-0 items-center justify-center rounded-full transition-transform ${extras || hasExtra ? "rotate-45 bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
+          <button
+            type="button"
+            onClick={() => setExtras((v) => !v)}
+            aria-expanded={extras || hasExtra}
+            aria-label="Foto, spraak, sticker, peiling of spelletje"
+            title="Meer"
+            className={`flex size-10 shrink-0 items-center justify-center rounded-full transition-transform ${extras || hasExtra ? "rotate-45 bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}
+          >
             <Plus className="size-5" />
           </button>
-          <textarea ref={taRef} disabled={sending} value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={1}
-            enterKeyHint="send" placeholder="Typ een bericht…"
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
-            className="min-h-10 min-w-0 flex-1 resize-none rounded-2xl border border-input bg-background px-3 py-2 text-sm" />
-          <Button size="icon" onClick={submit} disabled={sending || recording || (!body.trim() && !audio && !file)} aria-label="Versturen" title="Versturen" className="shrink-0">
+          <textarea
+            ref={taRef}
+            disabled={sending}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            maxLength={2000}
+            rows={1}
+            enterKeyHint="send"
+            placeholder="Typ een bericht…"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+            className="min-h-10 min-w-0 flex-1 resize-none rounded-2xl border border-input bg-background px-3 py-2 text-sm"
+          />
+          <Button
+            size="icon"
+            onClick={submit}
+            disabled={sending || recording || (!body.trim() && !audio && !file)}
+            aria-label="Versturen"
+            title="Versturen"
+            className="shrink-0"
+          >
             <Send className="size-4" />
           </Button>
         </div>
         {(extras || hasExtra) && (
           <div className="mt-2 flex flex-wrap items-center gap-2 animate-in fade-in slide-in-from-bottom-1">
             <ChatAttachmentPicker file={file} onChange={setFile} disabled={sending} />
-            <ChatVoiceMemo file={audio} onChange={setAudio} disabled={sending} onRecordingChange={setRecording} />
-            <StickerPicker onPick={async (s) => { await onSticker(s); setExtras(false); }} disabled={sending} />
-            <PollComposer groupId={groupId} onCreated={() => { onPoll(); setExtras(false); }} disabled={sending} />
-            <GamePicker onPick={async (g) => { await onGame(g); setExtras(false); }} disabled={sending} inGroup />
+            <ChatVoiceMemo
+              file={audio}
+              onChange={setAudio}
+              disabled={sending}
+              onRecordingChange={setRecording}
+            />
+            <StickerPicker
+              onPick={async (s) => {
+                await onSticker(s);
+                setExtras(false);
+              }}
+              disabled={sending}
+            />
+            <PollComposer
+              groupId={groupId}
+              onCreated={() => {
+                onPoll();
+                setExtras(false);
+              }}
+              disabled={sending}
+            />
+            <GamePicker
+              onPick={async (g) => {
+                await onGame(g);
+                setExtras(false);
+              }}
+              disabled={sending}
+              inGroup
+            />
           </div>
         )}
       </div>
@@ -614,25 +1009,58 @@ function colorFor(id: string) {
   return `var(--chat-${(h % 6) + 1})`;
 }
 
-function SwipeRow({ children, onReply, enabled, mine }: { children: React.ReactNode; onReply: () => void; enabled: boolean; mine: boolean }) {
+function SwipeRow({
+  children,
+  onReply,
+  enabled,
+  mine,
+}: {
+  children: React.ReactNode;
+  onReply: () => void;
+  enabled: boolean;
+  mine: boolean;
+}) {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null);
   return (
     <div
-      className={`relative flex ${mine ? "justify-end" : "justify-start"}`}
-      onTouchStart={(e) => { if (enabled) start.current = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY }; }}
+      className={`relative flex min-w-0 max-w-full touch-pan-y ${mine ? "justify-end" : "justify-start"}`}
+      onTouchStart={(e) => {
+        if (enabled) start.current = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY };
+      }}
       onTouchMove={(e) => {
         if (!start.current) return;
         const x = e.touches[0]!.clientX - start.current.x;
         const y = Math.abs(e.touches[0]!.clientY - start.current.y);
-        if (y > 30) { start.current = null; setDx(0); return; }
+        if (y > 30) {
+          start.current = null;
+          setDx(0);
+          return;
+        }
         setDx(Math.max(0, Math.min(80, x)));
       }}
-      onTouchEnd={() => { if (dx > 55) { onReply(); navigator.vibrate?.(15); } setDx(0); start.current = null; }}
+      onTouchEnd={() => {
+        if (dx > 55) {
+          onReply();
+          navigator.vibrate?.(15);
+        }
+        setDx(0);
+        start.current = null;
+      }}
     >
-      {dx > 10 && <Reply className="absolute left-1 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" style={{ opacity: dx / 60 }} />}
+      {dx > 10 && (
+        <Reply
+          className="absolute left-1 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+          style={{ opacity: dx / 60 }}
+        />
+      )}
       <div className="contents">
-        <div style={{ transform: `translateX(${dx}px)`, transition: dx ? "none" : "transform 0.2s" }} className={`flex w-full ${mine ? "justify-end" : "justify-start"}`}>{children}</div>
+        <div
+          style={{ transform: `translateX(${dx}px)`, transition: dx ? "none" : "transform 0.2s" }}
+          className={`flex w-full ${mine ? "justify-end" : "justify-start"}`}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );
