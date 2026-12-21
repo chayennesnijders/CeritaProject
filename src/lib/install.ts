@@ -8,6 +8,13 @@ export function platformOf(userAgent: string): Platform {
 }
 
 /**
+ * An iPhone or iPad (iPadOS presents itself as a Mac, but a Mac has no touch screen). These can only
+ * use CeritaProject from the home screen until the app is public in the App Store.
+ */
+export const isAppleTouch = (userAgent: string, maxTouchPoints = 0) =>
+  /iPhone|iPad|iPod/i.test(userAgent) || (/Macintosh/i.test(userAgent) && maxTouchPoints > 1);
+
+/**
  * Samsung Internet installs web apps in its own way, and Google Play Protect sometimes blocks
  * that install ("Onveilige app geblokkeerd"). Installing from Chrome works.
  */
@@ -15,7 +22,9 @@ export function platformOf(userAgent: string): Platform {
 export const isNativeApp = (userAgent: string) =>
   /CeritaApp/i.test(userAgent) ||
   (typeof window !== "undefined" &&
-    !!(window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+    !!(
+      window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }
+    ).Capacitor?.isNativePlatform?.());
 
 export const isSamsungBrowser = (userAgent: string) => /SamsungBrowser/i.test(userAgent);
 

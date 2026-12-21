@@ -11,8 +11,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DismissButton } from "@/components/DismissButton";
 import {
   INSTALL_STEPS,
+  isAppleTouch,
   isSamsungBrowser,
   isNativeApp,
   platformOf,
@@ -22,9 +24,8 @@ import {
 
 // New key since the store apps exist, so phone users who saw the old home-screen guide see this once.
 const SEEN_KEY = "cerita-app-download-uitleg";
-// iPhones saw a version pointing to the App Store before the app was public there: show them the
-// home-screen steps once more.
-const SEEN_KEY_IOS = "cerita-beginscherm-iphone";
+// The home-screen card for iPhones and iPads stays until they put it away or add the app.
+const CARD_KEY = "cerita-beginscherm-kaart";
 // The one-time "now in the App Store" message for iPhones that use the web app.
 const APP_STORE_SEEN_KEY = "cerita-appstore-melding";
 
@@ -158,8 +159,10 @@ export function InstallGuide({
 export function AutoInstallGuide() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
+    // iPhones and iPads get the card at the top of the app (HomeScreenCard) and AppStoreNotice.
+    if (isAppleTouch(navigator.userAgent, navigator.maxTouchPoints)) return undefined;
     let seen = false;
-    const key = platformOf(navigator.userAgent) === "ios" ? SEEN_KEY_IOS : SEEN_KEY;
+    const key = SEEN_KEY;
     try {
       seen = localStorage.getItem(key) === "1";
     } catch {
@@ -178,10 +181,7 @@ export function AutoInstallGuide() {
     setOpen(o);
     if (!o)
       try {
-        localStorage.setItem(
-          platformOf(navigator.userAgent) === "ios" ? SEEN_KEY_IOS : SEEN_KEY,
-          "1",
-        );
+        localStorage.setItem(SEEN_KEY, "1");
       } catch {
         /* then it may show once more */
       }
@@ -198,16 +198,14 @@ export function AppStoreNotice() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!appStore) return;
-    if (platformOf(navigator.userAgent) !== "ios" || isNativeApp(navigator.userAgent)) return;
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (
+      !isAppleTouch(navigator.userAgent, navigator.maxTouchPoints) ||
+      isNativeApp(navigator.userAgent)
+    )
+      return;
     let seen = false;
     try {
-      // In Safari the download guide (AutoInstallGuide) already shows the App Store the first time.
-      seen =
-        localStorage.getItem(APP_STORE_SEEN_KEY) === "1" ||
-        (!standalone && localStorage.getItem(SEEN_KEY_IOS) !== "1");
+      seen = localStorage.getItem(APP_STORE_SEEN_KEY) === "1";
     } catch {
       seen = true;
     }
@@ -250,5 +248,49 @@ export function AppStoreNotice() {
         </Button>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * At the top of every page for iPhone and iPad users in the browser, as long as the app is not in the
+ * App Store: how to put CeritaProject on the home screen, straight away. It disappears once they open
+ * it from the home screen, or when they put it away with the ✕.
+ */
+export function HomeScreenCard() {
+  const appStore = useAppStoreLive();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (standalone || isNativeApp(navigator.userAgent)) return;
+    if (!isAppleTouch(navigator.userAgent, navigator.maxTouchPoints)) return;
+    let gone = false;
+    try {
+      gone = localStorage.getItem(CARD_KEY) === "1";
+    } catch {
+      /* no storage: show it */
+    }
+    setShow(!gone);
+  }, []);
+  if (!show || appStore) return null;
+  return (
+    <section
+      aria-label="Zet de app op je beginscherm"
+      className="relative mb-4 mt-2 rounded-3xl border-2 border-primary bg-secondary p-4 text-secondary-foreground shadow-soft"
+    >
+      <DismissButton
+        className="absolute right-2 top-2"
+        onClick={() => {
+          setShow(false);
+          try {
+            localStorage.setItem(CARD_KEY, "1");
+          } catch {
+            /* then it shows again next time */
+          }
+        }}
+      />
+      <HomeScreenSteps />
+    </section>
   );
 }

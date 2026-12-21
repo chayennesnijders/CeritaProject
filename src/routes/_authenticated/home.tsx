@@ -12,7 +12,7 @@ import { ThemeDayCard } from "@/components/ThemeDayCard";
 import { parentDay } from "@/lib/parent";
 import { celebrate } from "@/lib/celebrate";
 import { useThemeOfMonth } from "@/lib/use-theme-month";
-import { AppStoreNotice, AutoInstallGuide } from "@/components/InstallGuide";
+import { AutoInstallGuide } from "@/components/InstallGuide";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useChallengeDay } from "@/lib/challenges";
@@ -131,7 +131,6 @@ function HomePage() {
       </section>
       {me?.isOwner && <FounderStory day={day} />}
       <AutoInstallGuide />
-      <AppStoreNotice />
     </div>
   );
 }
