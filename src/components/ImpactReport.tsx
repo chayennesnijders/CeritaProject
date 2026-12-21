@@ -132,7 +132,7 @@ export function ImpactReport() {
         <p className="font-semibold">🌱 Cijfers op nul zetten</p>
         <p className="mt-1 text-xs text-muted-foreground">
           Bijvoorbeeld bij de lancering, zodat testaccounts en testberichten niet meetellen. Alles
-          telt dan opnieuw vanaf nu. Leden in totaal blijven gewoon alle accounts tellen. Er wordt
+          telt dan opnieuw vanaf nu. Leden tellen weer mee zodra ze de app openen. Er wordt
           niets verwijderd.
         </p>
         {confirmReset ? (
