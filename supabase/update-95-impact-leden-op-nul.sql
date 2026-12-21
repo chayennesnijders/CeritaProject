@@ -1,7 +1,7 @@
 -- Update 95: na 'Cijfers op nul zetten' tellen ook de leden opnieuw.
--- Leden in totaal, nieuwe leden en de leeftijdsgroepen in Beheer → Impact tellen alleen accounts die
--- na het nul-moment zijn gemaakt (beheerders nooit). Er wordt niets verwijderd: oude accounts bestaan
--- gewoon, ze tellen alleen niet mee in de impactcijfers.
+-- Leden in totaal en de leeftijdsgroepen in Beheer → Impact tellen alleen leden die na het nul-moment
+-- nieuw zijn of de app weer hebben geopend (active_days, update-71); beheerders nooit. Niemand wordt
+-- uitgelogd en er wordt niets verwijderd: wie terugkomt, telt vanzelf weer mee.
 -- Plak dit in Supabase → SQL Editor en klik Run. Je kunt het veilig vaker draaien. Eerst update-79.
 
 CREATE OR REPLACE FUNCTION public.impact_stats() RETURNS jsonb
@@ -12,7 +12,10 @@ DECLARE
 BEGIN
   IF NOT public.has_role(auth.uid(), 'admin') THEN RAISE EXCEPTION 'Alleen voor beheerders'; END IF;
   WITH members AS (
-    SELECT p.* FROM public.profiles p WHERE NOT public.has_role(p.id, 'admin') AND p.created_at >= f
+    SELECT p.* FROM public.profiles p WHERE NOT public.has_role(p.id, 'admin') AND (
+      p.created_at >= f
+      OR EXISTS (SELECT 1 FROM public.active_days d WHERE d.user_id = p.id AND d.day >= (f AT TIME ZONE 'Europe/Amsterdam')::date)
+    )
   ),
   active AS (
     SELECT author_id AS u, created_at FROM public.posts
