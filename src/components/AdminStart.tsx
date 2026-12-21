@@ -30,50 +30,59 @@ export function AdminStart({
     refetchInterval: 60_000,
     queryFn: async () => {
       const week = new Date(Date.now() - 7 * 86400000).toISOString();
+      // After 'Cijfers op nul zetten' (Beheer → Impact) the tiles only count what came in since then.
+      const { data: fromAt } = await supabase.rpc("impact_counted_from" as never);
+      const from = typeof fromAt === "string" ? fromAt : "1970-01-01T00:00:00Z";
+      const since = from > week ? from : week;
       const [alerts, memberMsgs, contact, questions, stories, members, waitlist, waitWeek] =
         await Promise.all([
           count(
             supabase
               .from("safety_alerts")
               .select("id", { count: "exact", head: true })
-              .eq("status", "open"),
+              .eq("status", "open")
+              .gte("created_at", from),
           ),
           count(
             supabase
               .from("admin_messages")
               .select("id", { count: "exact", head: true })
-              .eq("status", "nieuw"),
+              .eq("status", "nieuw")
+              .gte("created_at", from),
           ),
           count(
             supabase
               .from("public_messages")
               .select("id", { count: "exact", head: true })
-              .eq("status", "nieuw"),
+              .eq("status", "nieuw")
+              .gte("created_at", from),
           ),
           count(
             supabase
               .from("anon_questions")
               .select("id", { count: "exact", head: true })
-              .eq("status", "nieuw"),
+              .eq("status", "nieuw")
+              .gte("created_at", from),
           ),
           count(
             supabase
               .from("story_submissions")
               .select("id", { count: "exact", head: true })
-              .eq("status", "nieuw"),
+              .eq("status", "nieuw")
+              .gte("created_at", from),
           ),
           count(
             supabase
               .from("profiles")
               .select("id", { count: "exact", head: true })
-              .gte("created_at", week),
+              .gte("created_at", since),
           ),
           count(supabase.from("waitlist").select("id", { count: "exact", head: true })),
           count(
             supabase
               .from("waitlist")
               .select("id", { count: "exact", head: true })
-              .gte("created_at", week),
+              .gte("created_at", since),
           ),
         ]);
       return { alerts, memberMsgs, contact, questions, stories, members, waitlist, waitWeek };

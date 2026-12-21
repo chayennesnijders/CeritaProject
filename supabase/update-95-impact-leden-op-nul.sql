@@ -61,3 +61,16 @@ REVOKE ALL ON FUNCTION public.impact_stats() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.impact_stats() TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
+
+-- Beheer → Start telt ook vanaf het nul-moment: alleen meldingen, berichten, vragen, verhalen en nieuwe
+-- leden van daarna. Oudere stukken blijven gewoon in hun eigen tab staan.
+CREATE OR REPLACE FUNCTION public.impact_counted_from() RETURNS timestamptz
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.is_staff(auth.uid()) THEN RETURN NULL; END IF;
+  RETURN (SELECT counted_from FROM public.impact_settings WHERE id);
+END $$;
+REVOKE ALL ON FUNCTION public.impact_counted_from() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.impact_counted_from() TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
