@@ -6,6 +6,8 @@ import { countBySource, sourceLabel, storeLabel, WAITLIST_STORES } from "@/lib/w
 import { PIONEER_PLACES } from "@/lib/pet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useServerFn } from "@tanstack/react-start";
+import { sendLaunchMails } from "@/lib/launch-mail.functions";
 
 /**
  * Beheer → Overzicht: the waiting list. Counts per phone, copy the addresses (Android first), mark
@@ -148,6 +150,13 @@ export function WaitlistAdmin() {
               <strong>?bron=whatsapp</strong>. Dan zie je het hier.
             </p>
           </div>
+          <LaunchMailCard
+            open={{
+              jongere: all.filter((r) => (r.kind ?? "jongere") === "jongere" && !r.mailed_at)
+                .length,
+              ouder: all.filter((r) => r.kind === "ouder" && !r.mailed_at).length,
+            }}
+          />
           <p className="text-xs text-muted-foreground">
             Mailen: kopieer de adressen en zet ze in je mail in <strong>BCC</strong>, zodat niemand
             elkaars adres ziet. Daarna tik je op "gemaild", zodat je niemand twee keer mailt.
@@ -306,6 +315,114 @@ function PioneerSwitch() {
       >
         {data.open ? "Weer dicht" : "Riti openzetten"}
       </Button>
+    </div>
+  );
+}
+
+/**
+ * The launch mail ("De app is er!") straight from here through Resend: first an example to yourself,
+ * then per group, one mail per address in batches; sent rows are marked mailed, so nobody gets it twice.
+ */
+function LaunchMailCard({ open }: { open: { jongere: number; ouder: number } }) {
+  const qc = useQueryClient();
+  const send = useServerFn(sendLaunchMails);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [sure, setSure] = useState<"jongere" | "ouder" | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
+
+  async function test(kind: "jongere" | "ouder") {
+    setBusy(`test-${kind}`);
+    try {
+      const r = await send({ data: { kind, test: true } });
+      toast.success(`Voorbeeld verstuurd naar ${r.to}. Kijk ook even in je spam.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Versturen lukte niet.");
+    } finally {
+      setBusy(null);
+    }
+  }
+  async function all(kind: "jongere" | "ouder") {
+    setSure(null);
+    setBusy(kind);
+    let total = 0;
+    try {
+      for (let round = 0; round < 200; round++) {
+        const r = await send({ data: { kind } });
+        total += r.sent;
+        setProgress(`${total} verstuurd, nog ${r.left} te gaan…`);
+        if (!r.left || !r.sent) break;
+      }
+      toast.success(`Klaar: ${total} mails verstuurd.`);
+    } catch (e) {
+      toast.error(
+        `${e instanceof Error ? e.message : "Versturen lukte niet."} (${total} waren al verstuurd.)`,
+      );
+    } finally {
+      setBusy(null);
+      setProgress(null);
+      void qc.invalidateQueries({ queryKey: ["waitlist"] });
+    }
+  }
+  const groups = [
+    ["jongere", "🧑 Jongeren"],
+    ["ouder", "👨‍👩‍👧 Ouders"],
+  ] as const;
+  return (
+    <div className="space-y-2 rounded-2xl border-2 border-primary bg-secondary p-3 text-sm text-secondary-foreground">
+      <p className="font-semibold">🚀 Lanceermail: "De app is er!"</p>
+      <p className="text-xs">
+        Iedereen krijgt een eigen mail (niemand ziet een ander adres), met uitleg voor de telefoon
+        die hij koos. Op de iPhone staat de uitleg voor het beginscherm, tot de app in de App Store
+        staat. Stuur eerst een voorbeeld naar jezelf.
+      </p>
+      {groups.map(([kind, label]) => (
+        <div key={kind} className="space-y-1.5 rounded-xl bg-card p-2 text-foreground">
+          <p className="font-semibold">
+            {label}: {open[kind]} nog niet gemaild
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              disabled={!!busy}
+              onClick={() => void test(kind)}
+            >
+              {busy === `test-${kind}` ? "Bezig…" : "Voorbeeld naar mij"}
+            </Button>
+            {sure === kind ? (
+              <>
+                <Button
+                  size="sm"
+                  className="rounded-full"
+                  disabled={!!busy}
+                  onClick={() => void all(kind)}
+                >
+                  Ja, verstuur naar {open[kind]}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="rounded-full"
+                  onClick={() => setSure(null)}
+                >
+                  Nee
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="sm"
+                className="rounded-full"
+                disabled={!!busy || open[kind] === 0}
+                onClick={() => setSure(kind)}
+              >
+                {busy === kind ? "Bezig…" : "Versturen"}
+              </Button>
+            )}
+          </div>
+        </div>
+      ))}
+      {progress && <p className="text-xs font-semibold">{progress}</p>}
     </div>
   );
 }

@@ -1,0 +1,103 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { LAUNCH_BATCH, launchPhones, launchSubject } from "@/lib/launch-mail";
+
+/**
+ * Beheer → Wachtlijst: send the launch mail. `test` sends one example (both phones) to the admin's own
+ * address and marks nobody. Otherwise it sends the next batch of unmailed rows of that kind, one mail per
+ * address through Resend's batch endpoint, and marks exactly those rows mailed. The page calls it again
+ * until nothing is left.
+ */
+export const sendLaunchMails = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z.object({ kind: z.enum(["jongere", "ouder"]), test: z.boolean().optional() }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Alleen voor beheerders.");
+    const apiKey = process.env["RESEND_API_KEY"]?.trim();
+    if (!apiKey) throw new Error("RESEND_API_KEY ontbreekt in Vercel, dus mailen lukt nog niet.");
+    const from = process.env["EMAIL_FROM"] ?? "CeritaProject <noreply@notify.ceritaproject.nl>";
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const site = await import("@/lib/site");
+    let appStore = false;
+    try {
+      const res = await fetch(site.APP_STORE_LOOKUP, { signal: AbortSignal.timeout(4000) });
+      appStore = res.ok && site.appStoreLiveFrom(await res.json());
+    } catch {
+      /* Apple not reachable: iPhones get the home-screen steps */
+    }
+    const React = await import("react");
+    const { render } = await import("@react-email/render");
+    const { LaunchEmail } = await import("@/lib/email-templates/launch");
+    const parent = data.kind === "ouder";
+    const html = (store: string | null) =>
+      render(
+        React.createElement(LaunchEmail, {
+          parent,
+          ...launchPhones(store),
+          appStore,
+          playUrl: site.PLAY_URL,
+          appStoreUrl: site.APP_STORE_URL,
+          appUrl: site.APP_URL,
+          signupUrl: site.loginFor(parent ? "ouder" : "jongere"),
+        }),
+      );
+
+    async function sendBatch(mails: { to: string; html: string }[]) {
+      const res = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify(
+          mails.map((m) => ({ from, to: [m.to], subject: launchSubject(data.kind), html: m.html })),
+        ),
+      });
+      if (!res.ok)
+        throw new Error(
+          `Versturen lukte niet (Resend ${res.status}): ${(await res.text()).slice(0, 200)}`,
+        );
+    }
+
+    if (data.test) {
+      const { data: me } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+      const to = me.user?.email;
+      if (!to) throw new Error("Je eigen e-mailadres is niet bekend.");
+      await sendBatch([{ to, html: await html("beide") }]);
+      return { sent: 1, left: 0, test: true, to };
+    }
+
+    const { data: rows, error } = await supabaseAdmin
+      .from("waitlist")
+      .select("id, email, store")
+      .eq("kind", data.kind)
+      .is("mailed_at", null)
+      .order("created_at")
+      .limit(LAUNCH_BATCH);
+    if (error) throw new Error("De wachtlijst lezen lukte niet.");
+    if (rows.length) {
+      await sendBatch(
+        await Promise.all(rows.map(async (r) => ({ to: r.email, html: await html(r.store) }))),
+      );
+      const { error: markErr } = await supabaseAdmin
+        .from("waitlist")
+        .update({ mailed_at: new Date().toISOString() })
+        .in(
+          "id",
+          rows.map((r) => r.id),
+        );
+      if (markErr)
+        throw new Error("Verstuurd, maar markeren als gemaild lukte niet. Stuur niet opnieuw.");
+    }
+    const { count } = await supabaseAdmin
+      .from("waitlist")
+      .select("id", { count: "exact", head: true })
+      .eq("kind", data.kind)
+      .is("mailed_at", null);
+    return { sent: rows.length, left: count ?? 0, test: false, to: null };
+  });
