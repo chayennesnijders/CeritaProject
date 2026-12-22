@@ -10,7 +10,7 @@ import {
   SiteSection,
   StoreButtons,
 } from "@/components/SiteLayout";
-import { APP_URL, APP_LIVE, WAITLIST_PATH } from "@/lib/site";
+import { APP_LIVE, WAITLIST_PATH } from "@/lib/site";
 
 /** In the App Store / Play Store app the website is not shown: "/" goes straight to the app. */
 const inNativeApp = () => typeof navigator !== "undefined" && isNativeApp(navigator.userAgent);
@@ -53,11 +53,9 @@ function Home() {
         emoji="💛"
         title="Jouw verhaal mag er zijn."
         text="CeritaProject is een veilige plek voor jongeren van 13 tot 27 jaar. Lees echte verhalen van leeftijdsgenoten, deel wat jij meemaakt en ontdek dat je niet de enige bent."
-        primary={
-          APP_LIVE
-            ? { label: "Open de app", href: `${APP_URL}/auth` }
-            : { label: "Zet je op de wachtlijst", href: WAITLIST_PATH }
-        }
+        {...(APP_LIVE
+          ? {}
+          : { primary: { label: "Zet je op de wachtlijst", href: WAITLIST_PATH } })}
         secondary={{ label: "Wat is CeritaProject?", href: "#wat" }}
       >
         {APP_LIVE && <HeroStoreLinks />}

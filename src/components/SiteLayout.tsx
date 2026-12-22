@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { INSTALL_STEPS, isNativeApp, platformOf } from "@/lib/install";
 import { useAppStoreLive } from "@/lib/use-app-store";
 import {
-  APP_LIVE,
   APP_STORE_URL,
   APP_URL,
   PLAY_URL,
@@ -71,27 +70,19 @@ export function SiteLayout({
               </Link>
             ))}
           </nav>
-          {/* No login button while the app is not open yet (APP_LIVE); teachers, klantenzoekers and the
-              team still reach app.ceritaproject.nl/auth through their own links. */}
-          {studio ? (
+          {/* No login button on the CeritaProject website: people download the app or put it on their
+              home screen. Teachers, klantenzoekers and the team reach app.ceritaproject.nl/auth through
+              their own links. CeritaStudio keeps its own login. */}
+          {studio && (
             <a
               href={STUDIO_LOGIN}
               className="ml-auto rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground md:ml-2"
             >
               Inloggen
             </a>
-          ) : (
-            APP_LIVE && (
-              <a
-                href={`${APP_URL}/auth`}
-                className="ml-auto rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground md:ml-2"
-              >
-                Inloggen
-              </a>
-            )
           )}
           {/* <details> opens and closes without JavaScript, and screen readers announce it as a toggle. */}
-          <details className={`relative md:hidden ${APP_LIVE || studio ? "" : "ml-auto"}`}>
+          <details className={`relative md:hidden ${studio ? "" : "ml-auto"}`}>
             <summary className="grid size-11 cursor-pointer list-none place-items-center rounded-full border border-input [&::-webkit-details-marker]:hidden">
               <span aria-hidden>☰</span>
               <span className="sr-only">Menu</span>
