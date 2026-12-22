@@ -9,6 +9,7 @@ import { GUIDES, GUIDES_SOON } from "@/lib/guides";
 import { PARENT_FOR_CHILD, PARENT_SELF } from "@/lib/parent";
 import { THEME_DAYS } from "@/lib/theme-days";
 import { CHILD_BANDS } from "@/lib/child-age";
+import { ParentsList } from "@/components/ParentsList";
 
 type GuideStat = { guide: string; started: number; completed: number; goed: number; lastig: number; niet: number };
 type Stats = {
@@ -47,7 +48,7 @@ export function ParentsAdmin() {
         <p className="text-sm text-muted-foreground">
           Ouders en verzorgers hebben een eigen omgeving: een dagopdracht voor zichzelf, een tip voor hun kind,
           stemming, rust, themadagen en handleidingen. Ze zien nooit groepen, chats of profielen van jongeren. Jij ziet
-          hier alleen aantallen, nooit wie wat deed.
+          wie er een ouder-account heeft, maar nooit wie wat deed.
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <button
@@ -153,6 +154,8 @@ export function ParentsAdmin() {
           </section>
         </>
       )}
+
+      <ParentsList />
 
       <section className="space-y-2 rounded-3xl bg-card p-5 shadow-soft">
         <h3 className="font-semibold">📅 Komende themadagen voor ouders</h3>
