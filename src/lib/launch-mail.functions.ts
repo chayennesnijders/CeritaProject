@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { LAUNCH_BATCH, launchPhones, launchSubject } from "@/lib/launch-mail";
+import { LAUNCH_BATCH, launchPhones, launchSubject, reminderSubject } from "@/lib/launch-mail";
 
 /**
  * Beheer → Wachtlijst: send the launch mail. `test` sends one example (both phones) to the admin's own
@@ -12,7 +12,13 @@ import { LAUNCH_BATCH, launchPhones, launchSubject } from "@/lib/launch-mail";
 export const sendLaunchMails = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
-    z.object({ kind: z.enum(["jongere", "ouder"]), test: z.boolean().optional() }).parse(d),
+    z
+      .object({
+        kind: z.enum(["jongere", "ouder"]),
+        test: z.boolean().optional(),
+        reminder: z.boolean().optional(),
+      })
+      .parse(d),
   )
   .handler(async ({ data, context }) => {
     try {
@@ -54,6 +60,7 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
             appStoreUrl: site.APP_STORE_URL,
             appUrl: site.APP_URL,
             signupUrl: site.loginFor(parent ? "ouder" : "jongere"),
+            reminder: !!data.reminder,
           }),
         );
 
@@ -65,7 +72,7 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
             mails.map((m) => ({
               from,
               to: [m.to],
-              subject: launchSubject(data.kind),
+              subject: data.reminder ? reminderSubject(data.kind) : launchSubject(data.kind),
               html: m.html,
             })),
           ),
@@ -87,6 +94,8 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
         await sendBatch([{ to, html: await html("beide") }]);
         return { sent: 1, left: 0, test: true, to };
       }
+
+      if (data.reminder) return remind();
 
       const { data: rows, error } = await supabaseAdmin
         .from("waitlist")
@@ -116,5 +125,33 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
         .eq("kind", data.kind)
         .is("mailed_at", null);
       return { sent: rows.length, left: count ?? 0, test: false, to: null };
+
+      /** The reminder: only addresses without an account, each marked reminded_at once sent. */
+      async function remind() {
+        const targets = async (limit: number) => {
+          const { data: t, error: e } = await supabaseAdmin.rpc(
+            "waitlist_reminder_targets" as never,
+            { _kind: data.kind, _limit: limit } as never,
+          );
+          if (e) throw new Error("De wachtlijst lezen lukte niet. Is update-101 al gedraaid?");
+          return (t ?? []) as unknown as { id: string; email: string; store: string | null }[];
+        };
+        const rows = await targets(LAUNCH_BATCH);
+        if (rows.length) {
+          await sendBatch(
+            await Promise.all(rows.map(async (r) => ({ to: r.email, html: await html(r.store) }))),
+          );
+          const { error: markErr } = await supabaseAdmin
+            .from("waitlist")
+            .update({ reminded_at: new Date().toISOString() } as never)
+            .in(
+              "id",
+              rows.map((r) => r.id),
+            );
+          if (markErr) throw new Error("Verstuurd, maar markeren lukte niet. Stuur niet opnieuw.");
+        }
+        const left = (await targets(10000)).length;
+        return { sent: rows.length, left, test: false, to: null };
+      }
     }
   });

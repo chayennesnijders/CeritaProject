@@ -157,6 +157,7 @@ export function WaitlistAdmin() {
               ouder: all.filter((r) => r.kind === "ouder" && !r.mailed_at).length,
             }}
           />
+          <ReminderCard />
           <p className="text-xs text-muted-foreground">
             Mailen: kopieer de adressen en zet ze in je mail in <strong>BCC</strong>, zodat niemand
             elkaars adres ziet. Daarna tik je op "gemaild", zodat je niemand twee keer mailt.
@@ -323,7 +324,40 @@ function PioneerSwitch() {
  * The launch mail ("De app is er!") straight from here through Resend: first an example to yourself,
  * then per group, one mail per address in batches; sent rows are marked mailed, so nobody gets it twice.
  */
-function LaunchMailCard({ open }: { open: { jongere: number; ouder: number } }) {
+/** The one reminder for waitlist addresses that made no account yet (update-101). */
+function ReminderCard() {
+  const { data, isError } = useQuery({
+    queryKey: ["waitlist-reminder-open"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("waitlist_reminder_open" as never);
+      if (error) throw error;
+      return data as unknown as {
+        jongere: number;
+        ouder: number;
+        met_account: number;
+        herinnerd: number;
+      };
+    },
+  });
+  if (isError)
+    return (
+      <p className="rounded-2xl bg-muted p-3 text-xs">
+        🔔 Herinnering sturen: plak eerst update-101 in Supabase → SQL Editor en klik Run.
+      </p>
+    );
+  if (!data) return null;
+  return <LaunchMailCard open={data} reminder info={data} />;
+}
+
+function LaunchMailCard({
+  open,
+  reminder = false,
+  info,
+}: {
+  open: { jongere: number; ouder: number };
+  reminder?: boolean;
+  info?: { met_account: number; herinnerd: number };
+}) {
   const qc = useQueryClient();
   const send = useServerFn(sendLaunchMails);
   const [busy, setBusy] = useState<string | null>(null);
@@ -333,7 +367,7 @@ function LaunchMailCard({ open }: { open: { jongere: number; ouder: number } }) 
   async function test(kind: "jongere" | "ouder") {
     setBusy(`test-${kind}`);
     try {
-      const r = await send({ data: { kind, test: true } });
+      const r = await send({ data: { kind, test: true, reminder } });
       toast.success(`Voorbeeld verstuurd naar ${r.to}. Kijk ook even in je spam.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Versturen lukte niet.");
@@ -347,7 +381,7 @@ function LaunchMailCard({ open }: { open: { jongere: number; ouder: number } }) 
     let total = 0;
     try {
       for (let round = 0; round < 200; round++) {
-        const r = await send({ data: { kind } });
+        const r = await send({ data: { kind, reminder } });
         total += r.sent;
         setProgress(`${total} verstuurd, nog ${r.left} te gaan…`);
         if (!r.left || !r.sent) break;
@@ -361,6 +395,7 @@ function LaunchMailCard({ open }: { open: { jongere: number; ouder: number } }) 
       setBusy(null);
       setProgress(null);
       void qc.invalidateQueries({ queryKey: ["waitlist"] });
+      void qc.invalidateQueries({ queryKey: ["waitlist-reminder-open"] });
     }
   }
   const groups = [
@@ -369,16 +404,27 @@ function LaunchMailCard({ open }: { open: { jongere: number; ouder: number } }) 
   ] as const;
   return (
     <div className="space-y-2 rounded-2xl border-2 border-primary bg-secondary p-3 text-sm text-secondary-foreground">
-      <p className="font-semibold">🚀 Lanceermail: "De app is er!"</p>
-      <p className="text-xs">
-        Iedereen krijgt een eigen mail (niemand ziet een ander adres), met uitleg voor de telefoon
-        die hij koos. Op de iPhone staat de uitleg voor het beginscherm, tot de app in de App Store
-        staat. Stuur eerst een voorbeeld naar jezelf.
+      <p className="font-semibold">
+        {reminder ? '🔔 Herinnering: "Je plek staat nog klaar"' : '🚀 Lanceermail: "De app is er!"'}
       </p>
+      {reminder ? (
+        <p className="text-xs">
+          Eén herinnering, alleen naar wie met dat e-mailadres nog geen account heeft. Wie al een
+          account maakte, krijgt niets. Niemand krijgt hem twee keer.
+          {info && ` ${info.met_account} van de wachtlijst hebben al een account.`}
+          {info && info.herinnerd > 0 && ` ${info.herinnerd} kregen de herinnering al.`}
+        </p>
+      ) : (
+        <p className="text-xs">
+          Iedereen krijgt een eigen mail (niemand ziet een ander adres), met uitleg voor de telefoon
+          die hij koos. Op de iPhone staat de uitleg voor het beginscherm, tot de app in de App
+          Store staat. Stuur eerst een voorbeeld naar jezelf.
+        </p>
+      )}
       {groups.map(([kind, label]) => (
         <div key={kind} className="space-y-1.5 rounded-xl bg-card p-2 text-foreground">
           <p className="font-semibold">
-            {label}: {open[kind]} nog niet gemaild
+            {label}: {open[kind]} {reminder ? "zonder account" : "nog niet gemaild"}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button

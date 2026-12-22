@@ -18,3 +18,11 @@ export function launchPhones(store: string | null | undefined) {
 export function launchSubject(kind: LaunchKind) {
   return kind === "ouder" ? "CeritaProject is er" : "De app is er! 💗";
 }
+
+/**
+ * The one reminder, a few days after the launch mail: only to waitlist addresses that have no account
+ * yet (waitlist_reminder_targets, update-101), each row marked reminded_at so nobody gets it twice.
+ */
+export function reminderSubject(kind: LaunchKind) {
+  return kind === "ouder" ? "Uw plek bij CeritaProject staat klaar" : "Je plek staat nog klaar 💗";
+}
