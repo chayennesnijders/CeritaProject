@@ -402,6 +402,15 @@ export function HomeScreenSteps({ className = "" }: { className?: string }) {
             </span>
           </li>
         ))}
+        <li className="flex items-start gap-3 rounded-2xl bg-card p-3 text-sm text-foreground shadow-soft">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-base text-primary-foreground">
+            📲
+          </span>
+          <span className="pt-1">
+            <strong>Stap {INSTALL_STEPS.ios.length + 1}.</strong> Open CeritaProject via het
+            icoontje en tik op ‘Account maken’. Heb je al een account? Dan log je gewoon in.
+          </span>
+        </li>
       </ol>
       {!onApp && (
         <a

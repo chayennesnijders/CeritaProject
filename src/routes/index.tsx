@@ -12,8 +12,16 @@ import {
 } from "@/components/SiteLayout";
 import { APP_LIVE, WAITLIST_PATH } from "@/lib/site";
 
-/** In the App Store / Play Store app the website is not shown: "/" goes straight to the app. */
-const inNativeApp = () => typeof navigator !== "undefined" && isNativeApp(navigator.userAgent);
+/**
+ * In the App Store / Play Store app and when opened from the home screen the website is not shown:
+ * "/" goes straight to the app (login or sign-up when there is no session yet).
+ */
+const inNativeApp = () =>
+  typeof window !== "undefined" &&
+  typeof navigator !== "undefined" &&
+  (isNativeApp(navigator.userAgent) ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    window.matchMedia?.("(display-mode: standalone)").matches);
 
 export const Route = createFileRoute("/")({
   // E.g. after logging out inside the iPhone app: no website (it links to other app stores), but the app.
