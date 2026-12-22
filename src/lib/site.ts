@@ -76,7 +76,6 @@ export const STUDIO_NAV = [
 export const SITE_NAV = [
   { to: "/voor-jongeren", emoji: "🙋", label: "Jongeren" },
   { to: "/voor-ouders", emoji: "👨‍👩‍👧", label: "Ouders" },
-  { to: "/ceritastudio", emoji: "✨", label: "CeritaStudio" },
   { to: "/voor-organisaties", emoji: "📚", label: "De lessen" },
   { to: "/klantenzoeker", emoji: "💼", label: "Werken vanuit huis" },
   { to: "/over-ons", emoji: "💛", label: "Over ons" },

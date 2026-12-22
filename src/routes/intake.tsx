@@ -32,7 +32,7 @@ export const Route = createFileRoute("/intake")({
   },
   head: () => ({
     meta: [
-      { title: "Intake — CeritaStudio" },
+      { title: "Intake — CeritaProject" },
       {
         name: "description",
         content:
@@ -217,12 +217,12 @@ function IntakePage() {
 
       {stage === "gegevens" && advice && (
         <ContactForm
-            answers={answers}
-            advice={advice}
-            via={via}
-            code={code}
-            onDone={() => setStage("klaar")}
-          />
+          answers={answers}
+          advice={advice}
+          via={via}
+          code={code}
+          onDone={() => setStage("klaar")}
+        />
       )}
 
       {stage === "klaar" && (
@@ -279,7 +279,8 @@ function ContactForm({
   const [ways, setWays] = useState<string[]>(["email"]);
   const [province, setProvince] = useState("");
   const [shareOk, setShareOk] = useState(false);
-  const toggleWay = (w: string) => setWays(ways.includes(w) ? ways.filter((x) => x !== w) : [...ways, w]);
+  const toggleWay = (w: string) =>
+    setWays(ways.includes(w) ? ways.filter((x) => x !== w) : [...ways, w]);
   const [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -301,7 +302,9 @@ function ContactForm({
       return;
     }
     if (ref.trim() && !normalizeRefCode(ref)) {
-      setError("Een code heeft 8 tekens, bijvoorbeeld SARA-7K2P. Laat het veld leeg als u geen code hebt.");
+      setError(
+        "Een code heeft 8 tekens, bijvoorbeeld SARA-7K2P. Laat het veld leeg als u geen code hebt.",
+      );
       return;
     }
     if (trap) {
@@ -493,7 +496,7 @@ function ContactForm({
             className="mt-1 size-5 shrink-0"
           />
           <span>
-            Een partner van CeritaStudio mag mij benaderen op de manier die ik hierboven koos. We
+            Een partner van CeritaProject mag mij benaderen op de manier die ik hierboven koos. We
             geven uw naam en contactgegevens alleen door aan die ene partner.{" "}
             <span className="text-muted-foreground">(mag leeg: dan nemen wij zelf contact op)</span>
           </span>
@@ -511,7 +514,7 @@ function ContactForm({
           <Link to="/privacy" className="underline">
             privacyverklaring
           </Link>{" "}
-          gelezen. CeritaStudio gebruikt deze gegevens alleen om contact met u op te nemen over
+          gelezen. CeritaProject gebruikt deze gegevens alleen om contact met u op te nemen over
           deze intake. *
         </span>
       </label>

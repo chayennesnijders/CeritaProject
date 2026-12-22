@@ -2,7 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { SiteHero, SiteLayout, SiteSection } from "@/components/SiteLayout";
 import { supabase } from "@/integrations/supabase/client";
-import { applicationProblem, BRANDS, PARTNER_BRANDS, PARTNER_RULES, type Brand } from "@/lib/partner";
+import {
+  applicationProblem,
+  BRANDS,
+  PARTNER_BRANDS,
+  PARTNER_RULES,
+  type Brand,
+} from "@/lib/partner";
 import { QUIZ, QUIZ_TYPES, quizResult, type QuizResult } from "@/lib/partner-quiz";
 
 export const Route = createFileRoute("/klantenzoeker")({
@@ -12,7 +18,7 @@ export const Route = createFileRoute("/klantenzoeker")({
       {
         name: "description",
         content:
-          "Zoek scholen en organisaties voor de lespakketten van CeritaStudio en verdien commissie op elke licentie. Vanuit huis, in je eigen tijd, vanaf 18 jaar. Doe de test!",
+          "Zoek scholen en organisaties voor de lespakketten van CeritaProject en verdien commissie op elke licentie. Vanuit huis, in je eigen tijd, vanaf 18 jaar. Doe de test!",
       },
     ],
   }),
@@ -32,7 +38,7 @@ function PartnerPage() {
       <SiteHero
         emoji="💼"
         title="Verdien vanuit huis, in je eigen tijd"
-        text="Zoek scholen en organisaties voor de lespakketten van CeritaStudio. Jij regelt de kennismaking, wij doen het gesprek en jij verdient commissie. Benieuwd wat voor klantenzoeker jij bent?"
+        text="Zoek scholen en organisaties voor de lespakketten van CeritaProject. Jij regelt de kennismaking, wij doen het gesprek en jij verdient commissie. Benieuwd wat voor klantenzoeker jij bent?"
         primary={{ label: "Doe de test 🎲", href: "#aanmelden" }}
         secondary={{ label: "Hoe werkt het?", href: "#hoe" }}
       />

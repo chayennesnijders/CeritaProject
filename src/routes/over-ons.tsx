@@ -92,7 +92,7 @@ function About() {
           <SiteCard
             emoji="💼"
             title="Werken vanuit huis"
-            text="Zoek klanten voor CeritaProject en CeritaStudio en verdien commissie."
+            text="Zoek scholen en organisaties voor de lessen en verdien commissie."
             to="/klantenzoeker"
           />
         </div>
@@ -105,11 +105,7 @@ function About() {
             met <b>licenties voor scholen en organisaties</b>: zij krijgen de mentorlessen,
             leraar-accounts en de app voor hun jongeren.
           </p>
-          <p>
-            Daarnaast is er <b>CeritaStudio</b>, dat websites, apps en maandelijkse diensten maakt
-            voor ondernemers en organisaties. Zo kan CeritaProject blijven bestaan zonder dat
-            jongeren ervoor betalen.
-          </p>
+          <p>Zo kan CeritaProject blijven bestaan zonder dat jongeren ervoor betalen.</p>
         </div>
       </SiteSection>
 

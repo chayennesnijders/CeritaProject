@@ -342,7 +342,7 @@ export function HeroStoreLinks() {
         <span aria-hidden>🤖</span> Android: Google Play
       </a>
       <a
-        href={appStore ? APP_STORE_URL : "#iphone"}
+        href={appStore ? APP_STORE_URL : "/#iphone"}
         {...(appStore ? { target: "_blank", rel: "noreferrer" } : {})}
         className={pill}
       >

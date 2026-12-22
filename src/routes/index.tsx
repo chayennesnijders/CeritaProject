@@ -100,13 +100,13 @@ function Home() {
           <SiteCard
             emoji="🏫"
             title="Ik werk bij een school of organisatie"
-            text="CeritaStudio: lessen en materiaal voor iedereen die jongeren begeleidt. Probeer 3 lessen gratis."
+            text="Lessen en materiaal voor iedereen die jongeren begeleidt. Probeer 3 lessen gratis."
             to="/voor-organisaties"
           />
           <SiteCard
             emoji="💼"
             title="Ik wil vanuit huis verdienen"
-            text="Zoek scholen en organisaties voor de lespakketten van CeritaStudio en verdien commissie, in je eigen tijd. Doe de test!"
+            text="Zoek scholen en organisaties voor onze lespakketten en verdien commissie, in je eigen tijd. Doe de test!"
             to="/klantenzoeker"
           />
         </div>

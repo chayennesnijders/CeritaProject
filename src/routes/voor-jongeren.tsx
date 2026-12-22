@@ -1,9 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { isNativeApp } from "@/lib/install";
-import { SiteCard, SiteHero, SiteLayout, SiteSection, StoreButtons } from "@/components/SiteLayout";
+import {
+  HeroStoreLinks,
+  SiteCard,
+  SiteHero,
+  SiteLayout,
+  SiteSection,
+  StoreButtons,
+} from "@/components/SiteLayout";
 import { HELP_LINES } from "@/lib/legal";
-import { loginFor, APP_LIVE, WAITLIST_PATH } from "@/lib/site";
+import { APP_LIVE, WAITLIST_PATH } from "@/lib/site";
 
 export const Route = createFileRoute("/voor-jongeren")({
   head: () => ({
@@ -29,12 +36,12 @@ function ForYoungPeople() {
         emoji="🙋"
         title="Een plek waar je jezelf mag zijn"
         text={`CeritaProject is een app voor jongeren van 13 tot 27 jaar. Lees verhalen die je herkent, praat met leeftijdsgenoten of houd gewoon je eigen dagboek bij. Gratis en zonder advertenties. ${APP_LIVE ? "De app is er: doe meteen mee!" : "De app komt er bijna aan: zet je nu op de wachtlijst!"}`}
-        primary={
-          APP_LIVE
-            ? { label: "Maak een account", href: loginFor("jongere") }
-            : { label: "Zet je op de wachtlijst", href: WAITLIST_PATH }
-        }
-      />
+        {...(APP_LIVE
+          ? {}
+          : { primary: { label: "Zet je op de wachtlijst", href: WAITLIST_PATH } })}
+      >
+        {APP_LIVE && <HeroStoreLinks />}
+      </SiteHero>
 
       <SiteSection title="Wat kun je doen?">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -97,15 +104,8 @@ function ForYoungPeople() {
                   beginscherm (zie hierboven).
                 </li>
               )}
-              <li>Maak een account met je e-mailadres en je echte geboortedatum.</li>
-              <li>Bevestig je e-mailadres met de link in de mail.</li>
+              <li>Open de app en maak je account met je e-mailadres en je echte geboortedatum.</li>
             </ol>
-            <a
-              href={loginFor("jongere")}
-              className="mt-5 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
-            >
-              Maak een account
-            </a>
           </>
         ) : (
           <>

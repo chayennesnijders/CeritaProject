@@ -22,13 +22,13 @@ export const Route = createFileRoute("/lessen")({
   },
   head: () => ({
     meta: [
-      { title: "Lessen — CeritaStudio" },
+      { title: "Lessen — CeritaProject" },
       {
         name: "description",
         content:
           "Kant-en-klare mentorlessen over welzijn: dia's, handleiding en werkbladen. Je geeft ze zelf, zonder voorbereiding van uren.",
       },
-      { property: "og:title", content: "Lessen — CeritaStudio" },
+      { property: "og:title", content: "Lessen — CeritaProject" },
       { property: "og:image", content: "https://app.ceritaproject.nl/icon-512.png" },
     ],
   }),
@@ -95,7 +95,9 @@ function LessonsPage() {
   async function get(fileId: string, isFree = false) {
     // A free lesson without a school code: first the e-mail address (the form at the top).
     if (isFree && !data?.school && !trialId) {
-      setError("Vul eerst je e-mailadres in bij de proeflessen bovenaan, dan kun je meteen downloaden.");
+      setError(
+        "Vul eerst je e-mailadres in bij de proeflessen bovenaan, dan kun je meteen downloaden.",
+      );
       document.getElementById("proeflessen")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
@@ -136,9 +138,7 @@ function LessonsPage() {
         <div className="flex items-center gap-3">
           <Riti size={100} expression="blij" />
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-primary">
-              CeritaStudio
-            </p>
+            <p className="text-xs font-bold uppercase tracking-wider text-primary">CeritaProject</p>
             <h1 className="text-3xl leading-tight sm:text-4xl">Lessen</h1>
           </div>
         </div>
@@ -160,7 +160,12 @@ function LessonsPage() {
             {trialId ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 {freeLessons.map((l) => (
-                  <LessonCard key={l.id} l={l} busyFile={busyFile} onGet={(id) => void get(id, true)} />
+                  <LessonCard
+                    key={l.id}
+                    l={l}
+                    busyFile={busyFile}
+                    onGet={(id) => void get(id, true)}
+                  />
                 ))}
                 {freeLessons.length === 0 && !isLoading && (
                   <p className="text-sm">De proeflessen komen er binnenkort aan.</p>
@@ -180,7 +185,9 @@ function LessonsPage() {
                 }}
               />
             )}
-            {!unlockedAll && error && <p className="text-sm font-semibold text-destructive">{error}</p>}
+            {!unlockedAll && error && (
+              <p className="text-sm font-semibold text-destructive">{error}</p>
+            )}
           </section>
         )}
 
@@ -295,7 +302,12 @@ function LessonsPage() {
             </h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {block.lessons.map((l) => (
-                <LessonCard key={l.id} l={l} busyFile={busyFile} onGet={(id) => void get(id, l.isFree)} />
+                <LessonCard
+                  key={l.id}
+                  l={l}
+                  busyFile={busyFile}
+                  onGet={(id) => void get(id, l.isFree)}
+                />
               ))}
             </div>
           </section>
@@ -329,9 +341,7 @@ function LessonCard({
   onGet: (fileId: string) => void;
 }) {
   return (
-    <article
-      className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft"
-    >
+    <article className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">
       <div className="flex items-start gap-3">
         <span className="text-2xl" aria-hidden>
           {l.emoji}
@@ -379,9 +389,7 @@ function LessonCard({
               </div>
             </details>
           ) : (
-            <p className="text-xs text-muted-foreground">
-              De bestanden komen er binnenkort bij.
-            </p>
+            <p className="text-xs text-muted-foreground">De bestanden komen er binnenkort bij.</p>
           )
         ) : (
           <p className="flex items-center gap-2 rounded-2xl bg-muted px-3 py-2 text-sm text-muted-foreground">
@@ -402,9 +410,8 @@ function TrialForm({ refCode, onDone }: { refCode: string | null; onDone: (id: s
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const set =
-    (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setF({ ...f, [k]: e.target.value });
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) {
@@ -427,26 +434,50 @@ function TrialForm({ refCode, onDone }: { refCode: string | null; onDone: (id: s
     });
     setBusy(false);
     if (error || !data) {
-      setProblem(error?.message.includes("e-mailadres") ? error.message : "Dat lukte niet. Probeer het nog eens.");
+      setProblem(
+        error?.message.includes("e-mailadres")
+          ? error.message
+          : "Dat lukte niet. Probeer het nog eens.",
+      );
       return;
     }
     onDone(data);
   }
-  const field = "mt-1 h-11 w-full rounded-2xl border border-input bg-background px-3 text-sm text-foreground";
+  const field =
+    "mt-1 h-11 w-full rounded-2xl border border-input bg-background px-3 text-sm text-foreground";
   return (
     <form onSubmit={send} noValidate className="space-y-3">
       <label className="block text-sm font-semibold">
         Je e-mailadres *
-        <input className={field} type="email" autoComplete="email" maxLength={200} value={f.email} onChange={set("email")} />
+        <input
+          className={field}
+          type="email"
+          autoComplete="email"
+          maxLength={200}
+          value={f.email}
+          onChange={set("email")}
+        />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm font-semibold">
           Naam <span className="font-normal opacity-75">(mag leeg)</span>
-          <input className={field} autoComplete="name" maxLength={80} value={f.name} onChange={set("name")} />
+          <input
+            className={field}
+            autoComplete="name"
+            maxLength={80}
+            value={f.name}
+            onChange={set("name")}
+          />
         </label>
         <label className="block text-sm font-semibold">
           School of organisatie <span className="font-normal opacity-75">(mag leeg)</span>
-          <input className={field} autoComplete="organization" maxLength={120} value={f.organisation} onChange={set("organisation")} />
+          <input
+            className={field}
+            autoComplete="organization"
+            maxLength={120}
+            value={f.organisation}
+            onChange={set("organisation")}
+          />
         </label>
       </div>
       <label className="block text-sm font-semibold">
@@ -456,9 +487,14 @@ function TrialForm({ refCode, onDone }: { refCode: string | null; onDone: (id: s
         </select>
       </label>
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-1 size-5 shrink-0" />
+        <input
+          type="checkbox"
+          checked={ok}
+          onChange={(e) => setOk(e.target.checked)}
+          className="mt-1 size-5 shrink-0"
+        />
         <span>
-          CeritaStudio mag me mailen of bellen over de lessen. *{" "}
+          CeritaProject mag me mailen of bellen over de lessen. *{" "}
           <a href="/privacy" className="underline">
             Privacy
           </a>

@@ -31,7 +31,7 @@ export const Route = createFileRoute("/voor-organisaties")({
   },
   head: () => ({
     meta: [
-      { title: "CeritaStudio — lessen die aansluiten bij de leefwereld van jongeren" },
+      { title: "De lessen — CeritaProject" },
       {
         name: "description",
         content:
@@ -66,12 +66,12 @@ function Entrances({ code }: { code?: string | undefined }) {
     <>
       <SiteHero
         emoji="📚"
-        title={SALES_BRAND.name}
+        title="De lessen"
         text={`${SALES_BRAND.tagline} ${SALES_BRAND.intro}`}
         primary={{ label: `Probeer ${FREE_TRIAL_COUNT} lessen gratis`, href: lessonsHref(code) }}
         secondary={{ label: "Doe de intake (2 minuten)", href: intakeHref(code) }}
       />
-      <SiteSection title={`Voor wie is ${SALES_BRAND.name}?`}>
+      <SiteSection title="Voor wie zijn de lessen?">
         <div className="grid gap-4 sm:grid-cols-2">
           {AUDIENCES.map((a) => (
             <a
