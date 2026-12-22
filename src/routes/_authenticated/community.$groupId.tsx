@@ -430,6 +430,57 @@ function GroupPage() {
   const newestPost = useRef<string | null>(null);
   const keepFromBottom = useRef<number | null>(null);
   const posts = [...(data?.posts ?? [])].reverse();
+  // Replies to a message that is not loaded yet: fetch just those messages, so the quote shows in full.
+  const missingQuotes = [
+    ...new Set(
+      posts
+        .map((p) => p.reply_to)
+        .filter((id): id is string => !!id && !posts.some((x) => x.id === id)),
+    ),
+  ].sort();
+  const { data: olderQuotes } = useQuery({
+    queryKey: ["group-quotes", groupId, missingQuotes.join(",")],
+    enabled: missingQuotes.length > 0,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data: rows } = await supabase
+        .from("posts")
+        .select("id, author_id, body, is_hidden, sticker, created_at")
+        .in("id", missingQuotes);
+      return rows ?? [];
+    },
+  });
+  const quoteFor = (id: string) => {
+    const loaded = posts.find((x) => x.id === id);
+    if (loaded) return loaded;
+    const row = olderQuotes?.find((x) => x.id === id);
+    if (!row) return null;
+    const name = data?.members.find((m) => m.user_id === row.author_id)?.display_name ?? "Lid";
+    return { ...row, author: { display_name: name } };
+  };
+  // Tapping a quote jumps to that message, loading older messages until it is on screen.
+  const [jumpTo, setJumpTo] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => {
+    if (!jumpTo) return;
+    const el = document.getElementById(`msg-${jumpTo}`);
+    if (el) {
+      // After the scroll position of newly loaded older messages is restored.
+      requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "center" }));
+      setFlash(jumpTo);
+      setJumpTo(null);
+      const t = setTimeout(() => setFlash(null), 1800);
+      return () => clearTimeout(t);
+    }
+    if (!data?.hasMore) {
+      setJumpTo(null);
+      return undefined;
+    }
+    const box = scrollRef.current;
+    if (box) keepFromBottom.current = box.scrollHeight - box.scrollTop;
+    setLimit((n) => n + CHAT_MORE);
+    return undefined;
+  }, [jumpTo, data?.posts?.length, data?.hasMore]);
 
   // Nieuw bericht? Blijf onderaan als je daar al stond of als het bericht van jou is.
   useEffect(() => {
@@ -561,7 +612,7 @@ function GroupPage() {
           if (row.kind === "day") return <ChatDayDivider key={row.key} label={row.label} />;
           const p = row.item;
           const mine = p.author_id === uid;
-          const quoted = p.reply_to ? (posts.find((x) => x.id === p.reply_to) ?? null) : null;
+          const quoted = p.reply_to ? quoteFor(p.reply_to) : null;
           return (
             <SwipeRow
               key={p.id}
@@ -580,7 +631,8 @@ function GroupPage() {
                 onReact={(e) => uid && react(p.id, e, uid)}
               >
                 <article
-                  className={`max-w-full rounded-2xl p-3 ${p.sticker && !p.is_hidden ? "bg-transparent" : `shadow-soft ${mine ? "bg-accent" : "bg-card"}`}`}
+                  id={`msg-${p.id}`}
+                  className={`max-w-full scroll-mt-24 rounded-2xl p-3 transition-shadow ${flash === p.id ? "ring-2 ring-primary" : ""} ${p.sticker && !p.is_hidden ? "bg-transparent" : `shadow-soft ${mine ? "bg-accent" : "bg-card"}`}`}
                 >
                   <div className="flex items-center justify-between gap-3">
                     <p
@@ -639,21 +691,31 @@ function GroupPage() {
                     </div>
                   </div>
                   {quoted && (
-                    <div
-                      className="mt-1 rounded-lg bg-muted/70 px-2 py-1 text-xs border-l-4"
+                    <button
+                      type="button"
+                      onClick={() => setJumpTo(quoted.id)}
+                      aria-label="Ga naar dit bericht"
+                      className="mt-1 block w-full rounded-lg border-l-4 bg-muted/70 px-2 py-1 text-left text-xs"
                       style={{ borderColor: colorFor(quoted.author_id) }}
                     >
-                      <p className="font-semibold" style={{ color: colorFor(quoted.author_id) }}>
+                      <span
+                        className="block font-semibold"
+                        style={{ color: colorFor(quoted.author_id) }}
+                      >
                         {quoted.author?.display_name ?? "Lid"}
-                      </p>
-                      <p className="line-clamp-2 text-muted-foreground">{quoted.body}</p>
-                    </div>
+                      </span>
+                      <span className="block whitespace-pre-wrap break-words text-muted-foreground">
+                        {quoted.is_hidden
+                          ? "Verborgen door moderatie"
+                          : quoted.sticker
+                            ? "Sticker"
+                            : quoted.body}
+                      </span>
+                    </button>
                   )}
-                  {p.reply_to && !quoted && (
+                  {p.reply_to && !quoted && (missingQuotes.length === 0 || olderQuotes) && (
                     <p className="mt-1 text-xs italic text-muted-foreground">
-                      {data?.hasMore
-                        ? "Reactie op een ouder bericht"
-                        : "Reactie op een verwijderd bericht"}
+                      Reactie op een verwijderd bericht
                     </p>
                   )}
                   {p.is_hidden && (
