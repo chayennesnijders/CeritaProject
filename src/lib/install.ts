@@ -52,3 +52,35 @@ export const INSTALL_STEPS: Record<"ios" | "android", { emoji: string; text: str
     { emoji: "✅", text: "Bevestig. Open CeritaProject voortaan via het icoontje." },
   ],
 };
+
+/** How a member uses CeritaProject, noted once a day for Beheer (user_platforms, update-105). */
+export type DeviceKind =
+  | "iphone-app"
+  | "iphone-beginscherm"
+  | "iphone-browser"
+  | "android-app"
+  | "android-browser"
+  | "computer";
+
+export const DEVICE_LABEL: Record<DeviceKind, string> = {
+  "iphone-app": "🍎 iPhone-app",
+  "iphone-beginscherm": "🍎 iPhone, beginscherm",
+  "iphone-browser": "🍎 iPhone, browser",
+  "android-app": "🤖 Android-app",
+  "android-browser": "🤖 Android, browser",
+  computer: "💻 Computer",
+};
+
+/** The kind of device from the user agent, touch points and whether it runs like an app. */
+export function deviceKind(
+  userAgent: string,
+  maxTouchPoints: number,
+  standalone: boolean,
+): DeviceKind {
+  if (isAppleTouch(userAgent, maxTouchPoints)) {
+    if (isNativeApp(userAgent)) return "iphone-app";
+    return standalone ? "iphone-beginscherm" : "iphone-browser";
+  }
+  if (platformOf(userAgent) === "android") return standalone ? "android-app" : "android-browser";
+  return "computer";
+}

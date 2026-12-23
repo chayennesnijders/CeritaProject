@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ADMIN_PAGES, visibleGroups, type AdminPage } from "@/lib/admin-nav";
 import { AdminUsage } from "@/components/AdminUsage";
 import { AccountsSince } from "@/components/AccountsSince";
+import { AdminDevices } from "@/components/AdminDevices";
 
 // "berichten:contact" opens Berichten on the contact form.
 type Tile = {
@@ -164,6 +165,7 @@ export function AdminStart({
       )}
 
       {canSee("overzicht") && <AdminUsage />}
+      {canSee("overzicht") && <AdminDevices />}
 
       {visibleGroups(canSee).map((g) => (
         <section key={g.title} className="space-y-2">

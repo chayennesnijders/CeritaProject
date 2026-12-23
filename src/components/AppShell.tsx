@@ -1,3 +1,4 @@
+import { deviceKind } from "@/lib/install";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useNowPlaying } from "@/lib/now-playing";
 import { NowPlayingBar } from "@/components/NowPlayingBar";
@@ -90,6 +91,19 @@ export function AppShell() {
         void supabase.rpc("mark_active").then(({ error }) => {
           if (!error) localStorage.setItem(ACTIVE_KEY, `${me.user.id}:${today}`);
         });
+      }
+      // Only the kind of device (iPhone/Android/computer and app or browser), for Beheer.
+      const standalone =
+        window.matchMedia?.("(display-mode: standalone)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      const kind = deviceKind(navigator.userAgent, navigator.maxTouchPoints ?? 0, standalone);
+      const platformKey = `${me.user.id}:${today}:${kind}`;
+      if (localStorage.getItem("cerita-platform") !== platformKey) {
+        void supabase
+          .rpc("set_platform" as never, { _platform: kind } as never)
+          .then(({ error }) => {
+            if (!error) localStorage.setItem("cerita-platform", platformKey);
+          });
       }
       const source = storedSource(localStorage.getItem(REF_KEY));
       if (source) {
