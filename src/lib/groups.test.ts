@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupFormError, otherBandGroups, visibleGroups } from "./groups";
+import { followPushTargets, groupFormError, otherBandGroups, visibleGroups } from "./groups";
 
 // De groepen zoals ze nu in de database staan.
 const GROUPS = [
@@ -33,7 +33,10 @@ describe("visibleGroups", () => {
   });
 
   it("een 26-27 lid ziet alleen de adult-groepen", () => {
-    expect(names(visibleGroups(GROUPS, { ageGroup: "adult" }))).toEqual(["Op jezelf wonen", "Werk & studie"]);
+    expect(names(visibleGroups(GROUPS, { ageGroup: "adult" }))).toEqual([
+      "Op jezelf wonen",
+      "Werk & studie",
+    ]);
   });
 
   it("zonder geboortedatum is er niets te zien", () => {
@@ -46,11 +49,15 @@ describe("visibleGroups", () => {
   });
 
   it("een beheerder die het expliciet kiest, ziet alle groepen", () => {
-    expect(visibleGroups(GROUPS, { ageGroup: "senior", isAdmin: true, showAll: true })).toHaveLength(8);
+    expect(
+      visibleGroups(GROUPS, { ageGroup: "senior", isAdmin: true, showAll: true }),
+    ).toHaveLength(8);
   });
 
   it("een gewoon lid kan met showAll niet naar andere groepen", () => {
-    expect(visibleGroups(GROUPS, { ageGroup: "senior", isAdmin: false, showAll: true })).toHaveLength(3);
+    expect(
+      visibleGroups(GROUPS, { ageGroup: "senior", isAdmin: false, showAll: true }),
+    ).toHaveLength(3);
   });
 });
 
@@ -67,9 +74,16 @@ describe("otherBandGroups", () => {
 import { groupsByBand, parseMentions, splitMentions } from "./groups";
 describe("groupsByBand", () => {
   it("zet bands in vaste volgorde en laat lege bands weg", () => {
-    const rows = [{ name: "Op jezelf wonen", age_group: "adult" }, { name: "Schoolstress", age_group: "junior" }];
+    const rows = [
+      { name: "Op jezelf wonen", age_group: "adult" },
+      { name: "Schoolstress", age_group: "junior" },
+    ];
     expect(groupsByBand(rows).map((x) => x.band)).toEqual(["junior", "adult"]);
-    expect(groupsByBand(GROUPS).map((x) => `${x.band}:${x.groups.length}`)).toEqual(["junior:3", "senior:3", "adult:2"]);
+    expect(groupsByBand(GROUPS).map((x) => `${x.band}:${x.groups.length}`)).toEqual([
+      "junior:3",
+      "senior:3",
+      "adult:2",
+    ]);
   });
 });
 
@@ -121,5 +135,22 @@ describe("mentionPushTargets", () => {
   it("notifies at most 3 tagged people and never the writer", () => {
     expect(mentionPushTargets(["me", "a", "b", "c", "d", "e"], "me")).toEqual(["a", "b", "c"]);
     expect(mentionPushTargets(null, "me")).toEqual([]);
+  });
+});
+
+describe("followPushTargets", () => {
+  const prefs = [
+    { user_id: "a", notify_all: true, muted: false },
+    { user_id: "b", notify_all: true, muted: true },
+    { user_id: "c", notify_all: false, muted: false },
+    { user_id: "d", notify_all: true, muted: false },
+    { user_id: "e", notify_all: true, muted: false },
+    { user_id: "w", notify_all: true, muted: false },
+  ];
+  it("only notifies members who chose it themselves, never the writer or twice", () => {
+    expect(followPushTargets(prefs, ["a", "b", "c", "d", "w"], "w", ["d"])).toEqual(["a"]);
+  });
+  it("skips people who left the group", () => {
+    expect(followPushTargets(prefs, ["w"], "w", [])).toEqual([]);
   });
 });

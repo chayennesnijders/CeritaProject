@@ -296,6 +296,70 @@ export const notifyGroupReply = createServerFn({ method: "POST" })
     return { sent };
   });
 
+// Push to members who switched on 'Meldingen voor alle berichten' for this group (update-104).
+// Only the author of the post may trigger it. One notification per group: a newer one replaces the older.
+export const notifyGroupFollowers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ postId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: post } = await context.supabase
+      .from("posts")
+      .select("id, body, author_id, group_id, reply_to, mentions, is_hidden")
+      .eq("id", data.postId)
+      .maybeSingle();
+    if (!post || post.author_id !== context.userId || post.is_hidden) return { sent: 0 };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: prefs, error } = await supabaseAdmin
+      .from("group_prefs")
+      .select("user_id, notify_all, muted")
+      .eq("group_id", post.group_id)
+      .eq("notify_all" as never, true as never);
+    if (error || !prefs?.length) return { sent: 0 };
+    const followers = prefs as unknown as {
+      user_id: string;
+      notify_all: boolean;
+      muted: boolean;
+    }[];
+    const [{ data: members }, { data: parent }, { data: g }] = await Promise.all([
+      supabaseAdmin
+        .from("group_members")
+        .select("user_id")
+        .eq("group_id", post.group_id)
+        .in(
+          "user_id",
+          followers.map((f) => f.user_id),
+        ),
+      post.reply_to
+        ? supabaseAdmin.from("posts").select("author_id").eq("id", post.reply_to).maybeSingle()
+        : Promise.resolve({ data: null }),
+      supabaseAdmin.from("groups").select("name").eq("id", post.group_id).maybeSingle(),
+    ]);
+    const { followPushTargets, mentionPushTargets } = await import("@/lib/groups");
+    const already = [
+      ...(parent?.author_id ? [parent.author_id] : []),
+      ...mentionPushTargets(post.mentions, context.userId),
+    ];
+    const targets = followPushTargets(
+      followers,
+      (members ?? []).map((m) => m.user_id),
+      context.userId,
+      already,
+    );
+    if (targets.length === 0) return { sent: 0 };
+    const name = await senderName(context.userId);
+    const preview = post.body.length > 120 ? `${post.body.slice(0, 117)}...` : post.body;
+    let sent = 0;
+    for (const u of targets) {
+      sent += await pushToUser(u, {
+        title: `💬 ${name}${g?.name ? ` in ${g.name}` : ""}`,
+        body: preview,
+        link: `/community/${post.group_id}`,
+        tag: `group-${post.group_id}`,
+      });
+    }
+    return { sent };
+  });
+
 // Push to group members mentioned with @username in a post. Only the author of that post may trigger it.
 export const notifyGroupMention = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

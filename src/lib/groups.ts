@@ -1,19 +1,29 @@
 export type GroupBand = "junior" | "senior" | "adult";
 
-type BandOpts = { ageGroup?: GroupBand | null | undefined; isAdmin?: boolean | undefined; showAll?: boolean | undefined };
+type BandOpts = {
+  ageGroup?: GroupBand | null | undefined;
+  isAdmin?: boolean | undefined;
+  showAll?: boolean | undefined;
+};
 
 /**
  * Een lid ziet alleen de groepen van zijn of haar eigen leeftijdsgroep.
  * Beheerders mogen alle groepen zien, maar pas als ze dat zelf expliciet kiezen.
  */
-export function visibleGroups<T extends { age_group: string }>(groups: T[], opts: BandOpts = {}): T[] {
+export function visibleGroups<T extends { age_group: string }>(
+  groups: T[],
+  opts: BandOpts = {},
+): T[] {
   if (opts.isAdmin && opts.showAll) return groups;
   if (!opts.ageGroup) return [];
   return groups.filter((g) => g.age_group === opts.ageGroup);
 }
 
 /** Groepen die buiten de eigen leeftijdsgroep vallen (voor de beheer-knop). */
-export function otherBandGroups<T extends { age_group: string }>(groups: T[], opts: { ageGroup?: GroupBand | null | undefined } = {}): T[] {
+export function otherBandGroups<T extends { age_group: string }>(
+  groups: T[],
+  opts: { ageGroup?: GroupBand | null | undefined } = {},
+): T[] {
   if (!opts.ageGroup) return groups;
   return groups.filter((g) => g.age_group !== opts.ageGroup);
 }
@@ -22,7 +32,10 @@ export const BAND_ORDER: GroupBand[] = ["junior", "senior", "adult"];
 
 /** Groepeert groepen op leeftijdsgroep in vaste volgorde; lege groepen vallen weg. */
 export function groupsByBand<T extends { age_group: string }>(groups: T[]) {
-  return BAND_ORDER.map((band) => ({ band, groups: groups.filter((g) => g.age_group === band) })).filter((x) => x.groups.length > 0);
+  return BAND_ORDER.map((band) => ({
+    band,
+    groups: groups.filter((g) => g.age_group === band),
+  })).filter((x) => x.groups.length > 0);
 }
 
 export type Mentionable = { user_id: string; display_name: string; username?: string | null };
@@ -35,12 +48,32 @@ export function mentionPushTargets(mentions: string[] | null | undefined, author
   return (mentions ?? []).filter((u) => u !== authorId).slice(0, MAX_MENTION_PUSHES);
 }
 
+/**
+ * Who gets a push for an ordinary group message: only members who switched on 'Meldingen voor alle
+ * berichten' themselves (group_prefs.notify_all, update-104), never the writer, nobody who muted the
+ * group and nobody who already gets a reply or @mention push for this message.
+ */
+export function followPushTargets(
+  prefs: { user_id: string; notify_all: boolean; muted: boolean }[],
+  members: string[],
+  authorId: string,
+  alreadyPushed: string[],
+) {
+  const inGroup = new Set(members);
+  const skip = new Set([authorId, ...alreadyPushed]);
+  return prefs
+    .filter((p) => p.notify_all && !p.muted && inGroup.has(p.user_id) && !skip.has(p.user_id))
+    .map((p) => p.user_id);
+}
+
 export function parseMentions(body: string, members: Mentionable[]): string[] {
   const found = new Set<string>();
   for (const m of body.matchAll(/@([A-Za-z0-9_.-]+)/g)) {
     const token = m[1]!.toLowerCase();
     const hit = members.find(
-      (mem) => mem.username?.toLowerCase() === token || mem.display_name.toLowerCase().replace(/\s+/g, "") === token,
+      (mem) =>
+        mem.username?.toLowerCase() === token ||
+        mem.display_name.toLowerCase().replace(/\s+/g, "") === token,
     );
     if (hit) found.add(hit.user_id);
   }
@@ -62,7 +95,20 @@ export function splitMentions(body: string): { text: string; mention: boolean }[
 }
 
 /** Emojis a member can pick for a group they make. */
-export const GROUP_EMOJIS = ["💬", "🎮", "🎨", "🎵", "📚", "⚽", "🐶", "🌱", "🍕", "🎬", "✨", "💜"] as const;
+export const GROUP_EMOJIS = [
+  "💬",
+  "🎮",
+  "🎨",
+  "🎵",
+  "📚",
+  "⚽",
+  "🐶",
+  "🌱",
+  "🍕",
+  "🎬",
+  "✨",
+  "💜",
+] as const;
 /** The same limits as the create_group function in the database. */
 export const MAX_OWN_GROUPS = 3;
 

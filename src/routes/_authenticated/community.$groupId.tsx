@@ -23,7 +23,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { parseMentions, splitMentions, type Mentionable } from "@/lib/groups";
 import { useServerFn } from "@tanstack/react-start";
-import { notifyGroupMention, notifyGroupReply } from "@/lib/push.functions";
+import { notifyGroupFollowers, notifyGroupMention, notifyGroupReply } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
 import { ChatAudio, ChatVoiceMemo } from "@/components/ChatVoiceMemo";
 import { uploadChatAudio } from "@/lib/chat-audio";
@@ -135,6 +135,50 @@ function GroupPage() {
   const uid = me?.user.id;
   const notifyReply = useServerFn(notifyGroupReply);
   const notifyMention = useServerFn(notifyGroupMention);
+  const notifyFollowers = useServerFn(notifyGroupFollowers);
+  // 'Meldingen voor alle berichten' for this group (own group_prefs row, update-104).
+  const { data: notifyAll } = useQuery({
+    queryKey: ["group-notify-all", groupId, uid],
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data: row, error } = await supabase
+        .from("group_prefs")
+        .select("notify_all" as "muted")
+        .eq("user_id", uid!)
+        .eq("group_id", groupId)
+        .maybeSingle();
+      if (error) return null;
+      return !!(row as unknown as { notify_all?: boolean } | null)?.notify_all;
+    },
+  });
+  async function toggleNotifyAll() {
+    if (!uid) return;
+    const next = !notifyAll;
+    const { data: cur } = await supabase
+      .from("group_prefs")
+      .select("muted, archived")
+      .eq("user_id", uid)
+      .eq("group_id", groupId)
+      .maybeSingle();
+    const { error } = await supabase.from("group_prefs").upsert({
+      user_id: uid,
+      group_id: groupId,
+      muted: next ? false : (cur?.muted ?? false),
+      archived: cur?.archived ?? false,
+      notify_all: next,
+    } as never);
+    if (error) {
+      toast.error("Dat lukte niet. Probeer het later nog eens.");
+      return;
+    }
+    toast.success(
+      next
+        ? "🔔 Je krijgt nu een melding bij elk bericht in deze groep."
+        : "🔕 Je krijgt alleen nog een melding als iemand op jou reageert of je noemt.",
+    );
+    void qc.invalidateQueries({ queryKey: ["group-notify-all", groupId, uid] });
+    void qc.invalidateQueries({ queryKey: ["groups", uid] });
+  }
   const bottomRef = useRef<HTMLDivElement>(null);
   const seenPosts = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -300,6 +344,7 @@ function GroupPage() {
       if (replyTo && created) notifyReply({ data: { postId: created.id } }).catch(() => {});
       if (created && mentions.length > 0)
         notifyMention({ data: { postId: created.id } }).catch(() => {});
+      if (created) notifyFollowers({ data: { postId: created.id } }).catch(() => {});
       setReplyTo(null);
       if (created) addPost(created);
       return true;
@@ -324,6 +369,7 @@ function GroupPage() {
       return false;
     }
     if (created) notifyReply({ data: { postId: created.id } }).catch(() => {});
+    if (created) notifyFollowers({ data: { postId: created.id } }).catch(() => {});
     toast.success("Verstuurd 🤍");
     celebrate("klein", { set: "hartjes" });
     if (created) addPost(created);
@@ -555,6 +601,17 @@ function GroupPage() {
             items={[
               ...(data.group.created_by === uid
                 ? [{ emoji: "⚙️", label: "Groep aanpassen", onSelect: () => setEditing(true) }]
+                : []),
+              ...(data.isMember && notifyAll != null
+                ? [
+                    {
+                      emoji: notifyAll ? "🔕" : "🔔",
+                      label: notifyAll
+                        ? "Meldingen voor alle berichten uitzetten"
+                        : "Meldingen voor alle berichten",
+                      onSelect: () => void toggleNotifyAll(),
+                    },
+                  ]
                 : []),
               { emoji: "🚩", label: "Iemand melden", onSelect: () => void reportMember() },
               { emoji: "🚫", label: "Iemand blokkeren", onSelect: () => void blockMember() },
