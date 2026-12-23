@@ -379,6 +379,7 @@ export function ParentHome({
       <section className="space-y-2">
         <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Ook voor jou</h2>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          <Link to="/forum" className={chipCls}>💬 Ouderforum</Link>
           <Link to="/handleidingen" className={chipCls}>📚 Bibliotheek</Link>
           <Link to="/rust" className={chipCls}>🫧 Rust</Link>
           {!corner && <Link to="/stemming" className={chipCls}>📅 Stemming en observaties</Link>}

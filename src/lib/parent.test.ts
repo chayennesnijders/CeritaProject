@@ -40,6 +40,8 @@ describe("parent day", () => {
     expect(parentMayOpen("/dagboek")).toBe(true);
     expect(parentMayOpen("/diertje")).toBe(true);
     expect(parentMayOpen("/shop")).toBe(false);
+    expect(parentMayOpen("/forum")).toBe(true);
+    expect(parentMayOpen("/forum/abc")).toBe(true);
   });
 });
 

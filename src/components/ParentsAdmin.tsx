@@ -11,6 +11,7 @@ import { THEME_DAYS } from "@/lib/theme-days";
 import { CHILD_BANDS } from "@/lib/child-age";
 import { ParentsList } from "@/components/ParentsList";
 import { ParentExtraStats } from "@/components/ParentExtraStats";
+import { ForumAdmin } from "@/components/ForumAdmin";
 
 type GuideStat = { guide: string; started: number; completed: number; goed: number; lastig: number; niet: number };
 type Stats = {
@@ -156,6 +157,7 @@ export function ParentsAdmin() {
         </>
       )}
 
+      <ForumAdmin />
       <ParentExtraStats />
 
       <ParentsList />

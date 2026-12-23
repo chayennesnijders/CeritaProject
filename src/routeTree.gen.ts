@@ -77,6 +77,8 @@ import { Route as AuthenticatedBerichtenIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedBerichtenIdRouteImport } from './routes/_authenticated/berichten.$id'
 import { Route as AuthenticatedCommunityIndexRouteImport } from './routes/_authenticated/community.index'
 import { Route as AuthenticatedCommunityGroupIdRouteImport } from './routes/_authenticated/community.$groupId'
+import { Route as AuthenticatedForumIndexRouteImport } from './routes/_authenticated/forum.index'
+import { Route as AuthenticatedForumIdRouteImport } from './routes/_authenticated/forum.$id'
 import { Route as AuthenticatedHandleidingenIndexRouteImport } from './routes/_authenticated/handleidingen.index'
 import { Route as AuthenticatedHandleidingenSlugRouteImport } from './routes/_authenticated/handleidingen.$slug'
 import { Route as AuthenticatedLuisterenIndexRouteImport } from './routes/_authenticated/luisteren.index'
@@ -439,6 +441,16 @@ const AuthenticatedCommunityGroupIdRoute =
     path: '/community/$groupId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedForumIndexRoute = AuthenticatedForumIndexRouteImport.update({
+  id: '/forum/',
+  path: '/forum/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedForumIdRoute = AuthenticatedForumIdRouteImport.update({
+  id: '/forum/$id',
+  path: '/forum/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedHandleidingenIndexRoute =
   AuthenticatedHandleidingenIndexRouteImport.update({
     id: '/handleidingen/',
@@ -571,6 +583,7 @@ export interface FileRoutesByFullPath {
   '/api/transcribe': typeof ApiTranscribeRoute
   '/berichten/$id': typeof AuthenticatedBerichtenIdRoute
   '/community/$groupId': typeof AuthenticatedCommunityGroupIdRoute
+  '/forum/$id': typeof AuthenticatedForumIdRoute
   '/handleidingen/$slug': typeof AuthenticatedHandleidingenSlugRoute
   '/luisteren/$mediaId': typeof AuthenticatedLuisterenMediaIdRoute
   '/ontdekken/$articleId': typeof AuthenticatedOntdekkenArticleIdRoute
@@ -580,6 +593,7 @@ export interface FileRoutesByFullPath {
   '/api/public/member-reminders': typeof ApiPublicMemberRemindersRoute
   '/berichten/': typeof AuthenticatedBerichtenIndexRoute
   '/community/': typeof AuthenticatedCommunityIndexRoute
+  '/forum/': typeof AuthenticatedForumIndexRoute
   '/handleidingen/': typeof AuthenticatedHandleidingenIndexRoute
   '/luisteren/': typeof AuthenticatedLuisterenIndexRoute
   '/ontdekken/': typeof AuthenticatedOntdekkenIndexRoute
@@ -651,6 +665,7 @@ export interface FileRoutesByTo {
   '/api/transcribe': typeof ApiTranscribeRoute
   '/berichten/$id': typeof AuthenticatedBerichtenIdRoute
   '/community/$groupId': typeof AuthenticatedCommunityGroupIdRoute
+  '/forum/$id': typeof AuthenticatedForumIdRoute
   '/handleidingen/$slug': typeof AuthenticatedHandleidingenSlugRoute
   '/luisteren/$mediaId': typeof AuthenticatedLuisterenMediaIdRoute
   '/ontdekken/$articleId': typeof AuthenticatedOntdekkenArticleIdRoute
@@ -660,6 +675,7 @@ export interface FileRoutesByTo {
   '/api/public/member-reminders': typeof ApiPublicMemberRemindersRoute
   '/berichten': typeof AuthenticatedBerichtenIndexRoute
   '/community': typeof AuthenticatedCommunityIndexRoute
+  '/forum': typeof AuthenticatedForumIndexRoute
   '/handleidingen': typeof AuthenticatedHandleidingenIndexRoute
   '/luisteren': typeof AuthenticatedLuisterenIndexRoute
   '/ontdekken': typeof AuthenticatedOntdekkenIndexRoute
@@ -733,6 +749,7 @@ export interface FileRoutesById {
   '/api/transcribe': typeof ApiTranscribeRoute
   '/_authenticated/berichten/$id': typeof AuthenticatedBerichtenIdRoute
   '/_authenticated/community/$groupId': typeof AuthenticatedCommunityGroupIdRoute
+  '/_authenticated/forum/$id': typeof AuthenticatedForumIdRoute
   '/_authenticated/handleidingen/$slug': typeof AuthenticatedHandleidingenSlugRoute
   '/_authenticated/luisteren/$mediaId': typeof AuthenticatedLuisterenMediaIdRoute
   '/_authenticated/ontdekken/$articleId': typeof AuthenticatedOntdekkenArticleIdRoute
@@ -742,6 +759,7 @@ export interface FileRoutesById {
   '/api/public/member-reminders': typeof ApiPublicMemberRemindersRoute
   '/_authenticated/berichten/': typeof AuthenticatedBerichtenIndexRoute
   '/_authenticated/community/': typeof AuthenticatedCommunityIndexRoute
+  '/_authenticated/forum/': typeof AuthenticatedForumIndexRoute
   '/_authenticated/handleidingen/': typeof AuthenticatedHandleidingenIndexRoute
   '/_authenticated/luisteren/': typeof AuthenticatedLuisterenIndexRoute
   '/_authenticated/ontdekken/': typeof AuthenticatedOntdekkenIndexRoute
@@ -815,6 +833,7 @@ export interface FileRouteTypes {
     | '/api/transcribe'
     | '/berichten/$id'
     | '/community/$groupId'
+    | '/forum/$id'
     | '/handleidingen/$slug'
     | '/luisteren/$mediaId'
     | '/ontdekken/$articleId'
@@ -824,6 +843,7 @@ export interface FileRouteTypes {
     | '/api/public/member-reminders'
     | '/berichten/'
     | '/community/'
+    | '/forum/'
     | '/handleidingen/'
     | '/luisteren/'
     | '/ontdekken/'
@@ -895,6 +915,7 @@ export interface FileRouteTypes {
     | '/api/transcribe'
     | '/berichten/$id'
     | '/community/$groupId'
+    | '/forum/$id'
     | '/handleidingen/$slug'
     | '/luisteren/$mediaId'
     | '/ontdekken/$articleId'
@@ -904,6 +925,7 @@ export interface FileRouteTypes {
     | '/api/public/member-reminders'
     | '/berichten'
     | '/community'
+    | '/forum'
     | '/handleidingen'
     | '/luisteren'
     | '/ontdekken'
@@ -976,6 +998,7 @@ export interface FileRouteTypes {
     | '/api/transcribe'
     | '/_authenticated/berichten/$id'
     | '/_authenticated/community/$groupId'
+    | '/_authenticated/forum/$id'
     | '/_authenticated/handleidingen/$slug'
     | '/_authenticated/luisteren/$mediaId'
     | '/_authenticated/ontdekken/$articleId'
@@ -985,6 +1008,7 @@ export interface FileRouteTypes {
     | '/api/public/member-reminders'
     | '/_authenticated/berichten/'
     | '/_authenticated/community/'
+    | '/_authenticated/forum/'
     | '/_authenticated/handleidingen/'
     | '/_authenticated/luisteren/'
     | '/_authenticated/ontdekken/'
@@ -1506,6 +1530,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCommunityGroupIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/forum/': {
+      id: '/_authenticated/forum/'
+      path: '/forum'
+      fullPath: '/forum/'
+      preLoaderRoute: typeof AuthenticatedForumIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/forum/$id': {
+      id: '/_authenticated/forum/$id'
+      path: '/forum/$id'
+      fullPath: '/forum/$id'
+      preLoaderRoute: typeof AuthenticatedForumIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/handleidingen/': {
       id: '/_authenticated/handleidingen/'
       path: '/handleidingen'
@@ -1622,12 +1660,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedZoekenRoute: typeof AuthenticatedZoekenRoute
   AuthenticatedBerichtenIdRoute: typeof AuthenticatedBerichtenIdRoute
   AuthenticatedCommunityGroupIdRoute: typeof AuthenticatedCommunityGroupIdRoute
+  AuthenticatedForumIdRoute: typeof AuthenticatedForumIdRoute
   AuthenticatedHandleidingenSlugRoute: typeof AuthenticatedHandleidingenSlugRoute
   AuthenticatedLuisterenMediaIdRoute: typeof AuthenticatedLuisterenMediaIdRoute
   AuthenticatedOntdekkenArticleIdRoute: typeof AuthenticatedOntdekkenArticleIdRoute
   AuthenticatedOntdekkenSwipeRoute: typeof AuthenticatedOntdekkenSwipeRoute
   AuthenticatedBerichtenIndexRoute: typeof AuthenticatedBerichtenIndexRoute
   AuthenticatedCommunityIndexRoute: typeof AuthenticatedCommunityIndexRoute
+  AuthenticatedForumIndexRoute: typeof AuthenticatedForumIndexRoute
   AuthenticatedHandleidingenIndexRoute: typeof AuthenticatedHandleidingenIndexRoute
   AuthenticatedLuisterenIndexRoute: typeof AuthenticatedLuisterenIndexRoute
   AuthenticatedOntdekkenIndexRoute: typeof AuthenticatedOntdekkenIndexRoute
@@ -1670,12 +1710,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedZoekenRoute: AuthenticatedZoekenRoute,
   AuthenticatedBerichtenIdRoute: AuthenticatedBerichtenIdRoute,
   AuthenticatedCommunityGroupIdRoute: AuthenticatedCommunityGroupIdRoute,
+  AuthenticatedForumIdRoute: AuthenticatedForumIdRoute,
   AuthenticatedHandleidingenSlugRoute: AuthenticatedHandleidingenSlugRoute,
   AuthenticatedLuisterenMediaIdRoute: AuthenticatedLuisterenMediaIdRoute,
   AuthenticatedOntdekkenArticleIdRoute: AuthenticatedOntdekkenArticleIdRoute,
   AuthenticatedOntdekkenSwipeRoute: AuthenticatedOntdekkenSwipeRoute,
   AuthenticatedBerichtenIndexRoute: AuthenticatedBerichtenIndexRoute,
   AuthenticatedCommunityIndexRoute: AuthenticatedCommunityIndexRoute,
+  AuthenticatedForumIndexRoute: AuthenticatedForumIndexRoute,
   AuthenticatedHandleidingenIndexRoute: AuthenticatedHandleidingenIndexRoute,
   AuthenticatedLuisterenIndexRoute: AuthenticatedLuisterenIndexRoute,
   AuthenticatedOntdekkenIndexRoute: AuthenticatedOntdekkenIndexRoute,

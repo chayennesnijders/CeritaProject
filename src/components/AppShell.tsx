@@ -28,6 +28,7 @@ import {
   BookOpen,
   Briefcase,
   Sparkles,
+  MessagesSquare,
 } from "lucide-react";
 import { parentMayOpen } from "@/lib/parent";
 import { teacherMayOpen } from "@/lib/teacher";
@@ -52,6 +53,7 @@ const tabs = [
 const parentTabs = [
   { to: "/home", label: "Home", icon: Home },
   { to: "/stemming", label: "Stemming", icon: CalendarHeart },
+  { to: "/forum", label: "Forum", icon: MessagesSquare },
   { to: "/rust", label: "Rust", icon: Wind },
   { to: "/profiel", label: "Profiel", icon: User },
 ] as const;

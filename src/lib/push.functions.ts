@@ -360,6 +360,47 @@ export const notifyGroupFollowers = createServerFn({ method: "POST" })
     return { sent };
   });
 
+// Parents' forum (update-107): push to the author of a topic when someone else replies. Only the
+// author of that reply may trigger it. The push never contains the reply or the replier's name (posts
+// can be anonymous and about children); one notification per topic replaces the older one.
+export const notifyForumReply = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ replyId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: unknown }> };
+        };
+      };
+    };
+    const { data: reply } = (await db
+      .from("parent_forum_replies")
+      .select("id, topic_id, author_id, hidden_at")
+      .eq("id", data.replyId)
+      .maybeSingle()) as {
+      data: { topic_id: string; author_id: string; hidden_at: string | null } | null;
+    };
+    if (!reply || reply.author_id !== context.userId || reply.hidden_at) return { sent: 0 };
+    const { data: topic } = (await db
+      .from("parent_forum_topics")
+      .select("id, author_id, title, notify, hidden_at")
+      .eq("id", reply.topic_id)
+      .maybeSingle()) as {
+      data: { id: string; author_id: string; title: string; notify: boolean; hidden_at: string | null } | null;
+    };
+    if (!topic || !topic.notify || topic.hidden_at || topic.author_id === context.userId) return { sent: 0 };
+    const title = topic.title.length > 80 ? `${topic.title.slice(0, 77)}...` : topic.title;
+    const sent = await pushToUser(topic.author_id, {
+      title: "💬 Nieuwe reactie op je bericht in het ouderforum",
+      body: title,
+      link: `/forum/${topic.id}`,
+      tag: `forum-${topic.id}`,
+    });
+    return { sent };
+  });
+
 // Push to group members mentioned with @username in a post. Only the author of that post may trigger it.
 export const notifyGroupMention = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
