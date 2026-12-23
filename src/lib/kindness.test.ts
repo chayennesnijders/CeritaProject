@@ -12,6 +12,8 @@ describe("kindness filter", () => {
     expect(isMean("ik woon in Kuttekoven? nee, in Utrecht")).toBe(false);
     expect(isMean("een eikeltje van de boom")).toBe(false);
     expect(isMean("Lulu is mijn hond")).toBe(false);
+    expect(isMean("mijn hond is vies na het wandelen")).toBe(false);
+    expect(isMean("we zagen een aap in de dierentuin")).toBe(false);
   });
   it("hides curses and hurtful phrases", () => {
     for (const t of [
@@ -32,6 +34,13 @@ describe("kindness filter", () => {
       "wat ben jij lelijk",
       "rot op",
       "tyfushoer",
+      "Loser",
+      "Hjb",
+      "Vieze hond",
+      "Flikkertje",
+      "vuile rat",
+      "jij stomme aap",
+      "mongooltje",
     ])
       expect(isMean(t), t).toBe(true);
     expect(censor("houd je bek nou")).toBe(`${MASK} nou`);
@@ -53,7 +62,7 @@ describe("kindness filter", () => {
       expect(isMean(t), t).toBe(false);
   });
   it("uses the same words as the database", () => {
-    const sql = readFileSync("supabase/update-78-scheldwoorden.sql", "utf8");
+    const sql = readFileSync("supabase/update-103-meer-scheldwoorden.sql", "utf8");
     expect(sql).toContain(MEAN_ALTERNATION);
   });
 });
