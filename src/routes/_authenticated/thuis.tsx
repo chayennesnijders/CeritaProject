@@ -754,6 +754,14 @@ function SafetyCard({ acute }: { acute: boolean }) {
           .
         </p>
       )}
+      <div className="rounded-2xl bg-secondary p-3 text-secondary-foreground">
+        <p className="font-semibold">Nu eerst</p>
+        <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+          <li>Is je kind veilig? Ga dan even naar een andere ruimte.</li>
+          <li>Adem een paar keer rustig in en uit.</li>
+          <li>Bel iemand die je vertrouwt of die het even kan overnemen.</li>
+        </ol>
+      </div>
       {[
         ...PARENT_HELP.filter((h) => h.phone),
         {

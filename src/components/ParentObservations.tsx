@@ -212,7 +212,10 @@ export function ParentObservations({ uid, today }: { uid: string; today: string 
 
       {top.length > 0 && (
         <p className="rounded-3xl bg-card p-4 text-sm shadow-soft">
-          <b>Deze week zag je vaak:</b> {top.map((t) => `${t.tag} (${t.n}×)`).join(" · ")}
+          <b>Deze week noteerde je vaak:</b> {top.map((t) => `${t.tag} (${t.n}×)`).join(" · ")}
+          <span className="mt-1 block text-xs text-muted-foreground">
+            Alleen wat jij opschreef. Het zegt niet waarom je kind zich zo voelde.
+          </span>
         </p>
       )}
 

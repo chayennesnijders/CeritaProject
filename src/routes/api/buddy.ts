@@ -11,7 +11,7 @@ import {
   type BuddyTurn,
 } from "@/lib/ceritabuddy";
 import { buddySystemPrompt } from "@/server/buddy/prompt";
-import { aiSafetyCheck, buddyModel, THINKING_ROOM } from "@/server/buddy/model.server";
+import { aiErrorSummary, aiSafetyCheck, buddyModel, THINKING_ROOM } from "@/server/buddy/model.server";
 
 // POST /api/buddy — één beurt in een CeritaBuddy-gesprek.
 // Volgorde: inloggen controleren → uitleg gelezen? → aan/uit en daglimiet → veiligheidscheck →
@@ -158,8 +158,8 @@ export const Route = createFileRoute("/api/buddy")({
               failure = failure ?? e;
             }
             if (failure || !text.trim()) {
-              const status = (failure as { statusCode?: number } | null)?.statusCode;
-              console.error("CeritaBuddy antwoord mislukt", status ?? "", failure);
+              // Only the kind of error: the error object holds the whole conversation.
+              console.error("CeritaBuddy antwoord mislukt:", aiErrorSummary(failure));
               controller.enqueue(encoder.encode("\n[[fout]]"));
             } else {
               const parsed = parseReply(text);

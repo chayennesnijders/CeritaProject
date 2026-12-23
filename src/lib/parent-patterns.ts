@@ -85,17 +85,25 @@ export function parentPatterns(
   return out;
 }
 
-/** The ticked descriptions that came up most in the last 7 days (at least twice), most first. */
+/** Below this many notes in a week, the app shows no summary of what came up most. */
+export const TOP_TAGS_MIN_NOTES = 5;
+/** How often a description must come up before it is shown. */
+export const TOP_TAGS_MIN_COUNT = 3;
+/**
+ * The ticked descriptions that came up most in the last 7 days, only when there are enough notes
+ * (at least 5 that week, each description at least 3 times), so a few notes never look like a trend.
+ */
 export function topTags(
   observations: readonly Observation[],
   today: string,
   max = 3,
 ): { tag: string; n: number }[] {
+  const week = recent(observations, today);
+  if (week.length < TOP_TAGS_MIN_NOTES) return [];
   const counts = new Map<string, number>();
-  for (const o of recent(observations, today))
-    for (const t of o.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+  for (const o of week) for (const t of o.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
   return [...counts.entries()]
-    .filter(([, n]) => n >= 2)
+    .filter(([, n]) => n >= TOP_TAGS_MIN_COUNT)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, max)
     .map(([tag, n]) => ({ tag, n }));

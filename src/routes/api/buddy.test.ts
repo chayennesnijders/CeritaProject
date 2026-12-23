@@ -5,7 +5,14 @@ type Call = { table: string; op: string; values?: unknown; filters: [string, unk
 const calls: Call[] = [];
 const state = {
   user: { id: "u1" } as { id: string } | null,
-  settings: { enabled: true, model: "gpt-5-mini", daily_limit: 3, context_messages: 6, max_reply_tokens: 500, extra_instructions: "" } as Record<string, unknown> | null,
+  settings: {
+    enabled: true,
+    model: "gpt-5-mini",
+    daily_limit: 3,
+    context_messages: 6,
+    max_reply_tokens: 500,
+    extra_instructions: "",
+  } as Record<string, unknown> | null,
   accepted: true,
   birthdate: "2010-01-01",
   isParent: false,
@@ -20,12 +27,18 @@ function query(table: string) {
   calls.push(c);
   const result = () => {
     if (table === "buddy_settings") return { data: state.settings };
-    if (table === "buddy_prefs") return { data: state.accepted ? { accepted_at: "2026-11-01" } : null };
-    if (table === "profiles") return { data: { birthdate: state.birthdate, is_parent: state.isParent } };
-    if (table === "buddy_conversations" && c.op === "select") return { data: { id: "c1", user_id: state.conversationOwner } };
-    if (table === "buddy_conversations" && c.op === "insert") return { data: { id: "c-new" }, error: null };
-    if (table === "buddy_messages" && c.op === "select" && c.filters.some(([k]) => k === "limit:1")) return { data: state.lastMessage };
-    if (table === "buddy_messages" && c.op === "select") return { data: [...state.history].reverse() };
+    if (table === "buddy_prefs")
+      return { data: state.accepted ? { accepted_at: "2026-11-01" } : null };
+    if (table === "profiles")
+      return { data: { birthdate: state.birthdate, is_parent: state.isParent } };
+    if (table === "buddy_conversations" && c.op === "select")
+      return { data: { id: "c1", user_id: state.conversationOwner } };
+    if (table === "buddy_conversations" && c.op === "insert")
+      return { data: { id: "c-new" }, error: null };
+    if (table === "buddy_messages" && c.op === "select" && c.filters.some(([k]) => k === "limit:1"))
+      return { data: state.lastMessage };
+    if (table === "buddy_messages" && c.op === "select")
+      return { data: [...state.history].reverse() };
     return { data: null, error: null };
   };
   const chain: Record<string, unknown> = {
@@ -42,7 +55,12 @@ function query(table: string) {
   return chain;
 }
 const db = {
-  auth: { getUser: async () => ({ data: { user: state.user }, error: state.user ? null : new Error("x") }) },
+  auth: {
+    getUser: async () => ({
+      data: { user: state.user },
+      error: state.user ? null : new Error("x"),
+    }),
+  },
   from: (t: string) => query(t),
   rpc: async (name: string) => {
     calls.push({ table: `rpc:${name}`, op: "rpc", filters: [] });
@@ -53,7 +71,12 @@ const db = {
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: db }));
 
 // ---- A fake AI that streams a fixed answer and remembers what it was sent. ----
-const ai = { reply: ["Hé, ", "vertel!\nKEUZES: Ja | Nee"], lastSystem: "", lastMessages: [] as unknown[], moderation: null as unknown };
+const ai = {
+  reply: ["Hé, ", "vertel!\nKEUZES: Ja | Nee"],
+  lastSystem: "",
+  lastMessages: [] as unknown[],
+  moderation: null as unknown,
+};
 vi.mock("ai", () => ({
   streamText: (opts: { system: string; messages: unknown[] }) => {
     ai.lastSystem = opts.system;
@@ -65,32 +88,59 @@ vi.mock("ai", () => ({
     };
   },
 }));
-vi.mock("@/server/buddy/model.server", () => ({
+vi.mock("@/server/buddy/model.server", async (importOriginal) => ({
+  aiErrorSummary: (await importOriginal<typeof import("@/server/buddy/model.server")>())
+    .aiErrorSummary,
   buddyModel: () => ({ model: {}, providerOptions: {} }),
   aiSafetyCheck: async () => ai.moderation,
   THINKING_ROOM: 1500,
 }));
 
 const { Route } = await import("./buddy");
-const POST = (Route.options as unknown as { server: { handlers: { POST: (a: { request: Request }) => Promise<Response> } } }).server.handlers.POST;
+const POST = (
+  Route.options as unknown as {
+    server: { handlers: { POST: (a: { request: Request }) => Promise<Response> } };
+  }
+).server.handlers.POST;
 const ask = (body: unknown, token: string | null = "t") =>
   POST({
     request: new Request("http://x/api/buddy", {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify(body),
     }),
   });
 
 beforeEach(() => {
   calls.length = 0;
-  Object.assign(state, { isParent: false, user: { id: "u1" }, accepted: true, conversationOwner: "u1", used: 1, lastMessage: null, birthdate: "2010-01-01" });
-  state.settings = { enabled: true, model: "gpt-5-mini", daily_limit: 3, context_messages: 6, max_reply_tokens: 500, extra_instructions: "" };
+  Object.assign(state, {
+    isParent: false,
+    user: { id: "u1" },
+    accepted: true,
+    conversationOwner: "u1",
+    used: 1,
+    lastMessage: null,
+    birthdate: "2010-01-01",
+  });
+  state.settings = {
+    enabled: true,
+    model: "gpt-5-mini",
+    daily_limit: 3,
+    context_messages: 6,
+    max_reply_tokens: 500,
+    extra_instructions: "",
+  };
   ai.reply = ["Hé, ", "vertel!\nKEUZES: Ja | Nee"];
   ai.moderation = null;
 });
 
-const inserts = (table: string) => calls.filter((c) => c.table === table && c.op === "insert").map((c) => c.values as Record<string, unknown>);
+const inserts = (table: string) =>
+  calls
+    .filter((c) => c.table === table && c.op === "insert")
+    .map((c) => c.values as Record<string, unknown>);
 
 describe("POST /api/buddy", () => {
   it("refuses without login", async () => {
@@ -142,10 +192,22 @@ describe("POST /api/buddy", () => {
     expect(res.headers.get("X-Buddy-Conversation")).toBe("c-new");
     expect(res.headers.get("X-Buddy-Safety")).toBe("none");
     expect(await res.text()).toBe("Hé, vertel!\nKEUZES: Ja | Nee");
-    expect(inserts("buddy_conversations")[0]).toMatchObject({ user_id: "u1", title: "Even mijn verhaal kwijt" });
+    expect(inserts("buddy_conversations")[0]).toMatchObject({
+      user_id: "u1",
+      title: "Even mijn verhaal kwijt",
+    });
     const msgs = inserts("buddy_messages");
-    expect(msgs[0]).toMatchObject({ role: "user", content: "Ik had een rotdag", safety: false, conversation_id: "c-new" });
-    expect(msgs[1]).toMatchObject({ role: "assistant", content: "Hé, vertel!\nKEUZES: Ja | Nee", safety: false });
+    expect(msgs[0]).toMatchObject({
+      role: "user",
+      content: "Ik had een rotdag",
+      safety: false,
+      conversation_id: "c-new",
+    });
+    expect(msgs[1]).toMatchObject({
+      role: "assistant",
+      content: "Hé, vertel!\nKEUZES: Ja | Nee",
+      safety: false,
+    });
     expect(calls.some((c) => c.table === "rpc:buddy_cleanup")).toBe(true);
   });
 

@@ -12,6 +12,7 @@ import {
 import { isChildBand } from "@/lib/child-age";
 import { thuisSystemPrompt } from "@/server/thuis/prompt";
 import {
+  aiErrorSummary,
   aiSafetyCheck,
   buddyModel,
   PARENT_CHECK,
@@ -164,15 +165,13 @@ export const Route = createFileRoute("/api/thuis")({
             .update({ followed_up_at: new Date().toISOString() })
             .eq("id", convId);
         if (!retry) {
-          const { error: insErr } = await db2
-            .from("thuis_messages")
-            .insert({
-              conversation_id: convId,
-              user_id: user.id,
-              role: "user",
-              content: message,
-              safety: safety !== "none",
-            });
+          const { error: insErr } = await db2.from("thuis_messages").insert({
+            conversation_id: convId,
+            user_id: user.id,
+            role: "user",
+            content: message,
+            safety: safety !== "none",
+          });
           if (insErr) return json({ error: "Je bericht opslaan lukte niet." }, 500);
         }
 
@@ -228,7 +227,8 @@ export const Route = createFileRoute("/api/thuis")({
               failure = failure ?? e;
             }
             if (failure || !text.trim()) {
-              console.error("Cerita Thuis antwoord mislukt", failure);
+              // Only the kind of error: the error object holds the whole conversation.
+              console.error("Cerita Thuis antwoord mislukt:", aiErrorSummary(failure));
               controller.enqueue(encoder.encode("\n[[fout]]"));
             } else {
               const parsed = parseThuisReply(text);

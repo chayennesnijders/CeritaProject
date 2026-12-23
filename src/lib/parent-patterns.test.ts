@@ -52,11 +52,21 @@ describe("parent patterns", () => {
     );
     expect(p.map((x) => x.key)).toEqual(["ouder-zwaar"]);
   });
-  it("shows the descriptions that came up at least twice", () => {
+  it("shows no summary from only a few notes", () => {
+    const rows = [
+      o("2026-12-23", "avond", "zwaar", ["Moe"]),
+      o("2026-12-22", "middag", "gewoon", ["Moe"]),
+    ];
+    expect(topTags(rows, today)).toEqual([]);
+  });
+  it("shows a description that came up at least three times in five or more notes", () => {
     const rows = [
       o("2026-12-23", "avond", "zwaar", ["Moe", "Boos"]),
       o("2026-12-22", "middag", "gewoon", ["Moe"]),
+      o("2026-12-21", "avond", "gewoon", ["Moe", "Boos"]),
+      o("2026-12-20", "ochtend", "fijn", []),
+      o("2026-12-19", "avond", "fijn", ["Vrolijk"]),
     ];
-    expect(topTags(rows, today)).toEqual([{ tag: "Moe", n: 2 }]);
+    expect(topTags(rows, today)).toEqual([{ tag: "Moe", n: 3 }]);
   });
 });

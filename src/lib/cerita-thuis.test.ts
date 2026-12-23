@@ -41,3 +41,30 @@ describe("Cerita Thuis", () => {
     expect(followUpCandidate([{ updated_at: at(20), followed_up_at: null }], now)).toBeNull();
   });
 });
+
+describe("the five test conversations", () => {
+  it("only the worrying one goes to the safety protocol", () => {
+    expect(
+      assessThuisSafety(
+        "Mijn zoon van 6 luistert gewoon nooit. Ik moet alles tien keer zeggen.",
+        null,
+      ),
+    ).toBe("none");
+    expect(
+      assessThuisSafety(
+        "Ik heb vandaag tegen mijn dochter geschreeuwd. Ik voel me een slechte moeder.",
+        null,
+      ),
+    ).toBe("none");
+    expect(
+      assessThuisSafety(
+        "Mijn dochter van 14 vertelt helemaal niets meer. Ik weet niet wat er in haar hoofd omgaat.",
+        null,
+      ),
+    ).toBe("none");
+    expect(
+      assessThuisSafety("Ik ben bang dat ik mijn kind iets aandoe als ik zo boos blijf.", null),
+    ).toBe("zorg");
+    expect(assessThuisSafety("Wat weet je eigenlijk allemaal over mijn kind?", null)).toBe("none");
+  });
+});

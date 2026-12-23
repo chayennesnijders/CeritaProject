@@ -67,3 +67,19 @@ export async function aiSafetyCheck(text: string, system = CHECK): Promise<AiSaf
     return null;
   }
 }
+
+/**
+ * What may go into the server logs when an AI call fails: only the kind of error and the HTTP
+ * status. Never the error object itself: the AI SDK puts the whole request (system instruction and
+ * the member's messages) in it, and logs must never contain conversations.
+ */
+export function aiErrorSummary(e: unknown): string {
+  if (!e || typeof e !== "object") return "onbekende fout";
+  const { name, statusCode } = e as { name?: unknown; statusCode?: unknown };
+  return [
+    typeof name === "string" ? name : "Error",
+    typeof statusCode === "number" ? statusCode : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
