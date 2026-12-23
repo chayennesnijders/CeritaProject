@@ -1,6 +1,5 @@
 import { memberBand } from "@/lib/member-band";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { PlanStories } from "@/components/PlanStories";
 import { nameWithUsername } from "@/lib/username";
 import { CoachesAdmin } from "@/components/CoachesAdmin";
 import { ThemeAdmin } from "@/components/ThemeAdmin";
@@ -593,7 +592,6 @@ export function AdminPanel() {
       {tab === "verhalen" && (
         <div className="space-y-5">
           <StoryPhotoBank />
-          <PlanStories />
           <DedupeStoryPhotos />
           <ArticleComposer />
           <StorySubmissionsAdmin />
