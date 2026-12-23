@@ -1,15 +1,15 @@
 /**
- * Cerita Thuis: the AI conversation partner for parents and carers. Pure building blocks shared by
+ * OuderBuddy: the AI conversation partner for parents and carers. Pure building blocks shared by
  * the chat screen and the server (/api/thuis). The system instruction lives on the server:
  * src/server/thuis/prompt.ts. Only the age group(s) of the children go to the AI, never a name.
  */
 import { assessSafety, parseReply, type AiSafetyCheck, type SafetyLevel } from "@/lib/ceritabuddy";
 import { CHILD_BANDS, type ChildBand } from "@/lib/child-age";
 
-export const THUIS_NAME = "Cerita Thuis";
+export const THUIS_NAME = "OuderBuddy";
 export const THUIS_MAX_MESSAGE = 2000;
 
-/** Optional ways to start; Cerita Thuis also works without picking one. */
+/** Optional ways to start; OuderBuddy also works without picking one. */
 export const THUIS_STARTERS = [
   {
     id: "situatie",
@@ -44,7 +44,7 @@ export type ThuisStarterId = (typeof THUIS_STARTERS)[number]["id"];
 export const thuisStarter = (id: string | null | undefined) =>
   THUIS_STARTERS.find((s) => s.id === id) ?? null;
 
-/** How Cerita Thuis answers; the parent chooses. The safety rules are the same for both. */
+/** How OuderBuddy answers; the parent chooses. The safety rules are the same for both. */
 export const THUIS_STYLES = [
   {
     id: "rustig",
@@ -60,7 +60,7 @@ export const THUIS_STYLES = [
 export type ThuisStyle = (typeof THUIS_STYLES)[number]["id"];
 export const isThuisStyle = (x: unknown): x is ThuisStyle => THUIS_STYLES.some((s) => s.id === x);
 
-/** App pages Cerita Thuis may point to with [[app:key]]. Only these exist for parents. */
+/** App pages OuderBuddy may point to with [[app:key]]. Only these exist for parents. */
 export const THUIS_LINKS = {
   bibliotheek: { emoji: "📚", label: "Bibliotheek", to: "/handleidingen" },
   rust: { emoji: "🫧", label: "Rustmoment", to: "/rust" },

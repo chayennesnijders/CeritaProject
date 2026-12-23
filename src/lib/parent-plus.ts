@@ -8,13 +8,13 @@ export const PLUS_FREE = [
   "Je stemming, observaties en dagboek",
   "Lessen en handleidingen in de bibliotheek",
   "Rust, dankbaar potje en brieven aan jezelf",
-  "Cerita Thuis met een daglimiet",
+  "OuderBuddy met een daglimiet",
   "Hulp en hulplijnen, altijd",
 ] as const;
 
 /** What a Plus could offer; parents tick what they would value (stable ids). */
 export const PLUS_WISHES = [
-  { id: "thuis", label: "Meer gesprekken met Cerita Thuis" },
+  { id: "thuis", label: "Meer gesprekken met OuderBuddy" },
   { id: "audio", label: "Audiolessen om te luisteren" },
   { id: "trajecten", label: "Persoonlijke leertrajecten" },
   { id: "inzichten", label: "Uitgebreidere inzichten in stemming en observaties" },

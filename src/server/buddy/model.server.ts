@@ -35,7 +35,7 @@ ZORG = signalen van gedachten aan zelfdoding, zelfbeschadiging, mishandeling, (s
 GEEN = al het andere, ook verdriet, ruzie, stress, een zieke oma of grapjes en films waarin iets ergs voorkomt.
 Antwoord alleen ACUUT, ZORG of GEEN.`;
 
-/** The same check, written for messages from parents and carers (Cerita Thuis). */
+/** The same check, written for messages from parents and carers (OuderBuddy). */
 export const PARENT_CHECK = `Je bent een veiligheidscheck voor een Nederlandstalige app voor ouders en verzorgers.
 Lees het bericht van de ouder en antwoord met precies één woord:
 ACUUT = er is nu of vandaag direct gevaar voor het kind of de ouder: iemand heeft zichzelf iets aangedaan of gaat dat nu doen, een kind is nu in gevaar, wordt nu mishandeld of is vermist.

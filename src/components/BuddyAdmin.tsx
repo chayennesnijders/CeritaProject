@@ -166,7 +166,7 @@ export function BuddyAdmin() {
   );
 }
 
-/** Cerita Thuis (the AI for parents): on/off, daily limit and extra instructions. Never conversations. */
+/** OuderBuddy (the AI for parents): on/off, daily limit and extra instructions. Never conversations. */
 function ThuisAdmin() {
   const qc = useQueryClient();
   const { data: settings, isError } = useQuery({
@@ -191,13 +191,13 @@ function ThuisAdmin() {
       toast.error("Opslaan lukte niet.");
       return;
     }
-    toast.success("Cerita Thuis is bijgewerkt.");
+    toast.success("OuderBuddy is bijgewerkt.");
     void qc.invalidateQueries({ queryKey: ["thuis-settings"] });
   }
   if (isError || settings === null)
     return (
       <p className="rounded-3xl bg-card p-4 text-sm shadow-soft">
-        💗 Cerita Thuis (de AI voor ouders) is nog niet geïnstalleerd. Plak <b>update-106</b> in Supabase → SQL Editor en klik Run.
+        💗 OuderBuddy (de AI voor ouders) is nog niet geïnstalleerd. Plak <b>update-106</b> in Supabase → SQL Editor en klik Run.
       </p>
     );
   if (!settings) return null;
@@ -206,12 +206,12 @@ function ThuisAdmin() {
       <div className="flex items-center gap-3">
         <span className="text-2xl">💗</span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg">Cerita Thuis voor ouders</h2>
+          <h2 className="text-lg">OuderBuddy voor ouders</h2>
           <p className="text-xs text-muted-foreground">
             Gebruikt hetzelfde model als CeritaBuddy. Gesprekken zijn alleen voor de ouder zelf.
           </p>
         </div>
-        <Switch checked={form.enabled} onCheckedChange={(v) => setForm({ ...form, enabled: v })} aria-label="Cerita Thuis aan of uit" />
+        <Switch checked={form.enabled} onCheckedChange={(v) => setForm({ ...form, enabled: v })} aria-label="OuderBuddy aan of uit" />
       </div>
       <label className="flex items-center justify-between gap-2 text-sm">
         Berichten per ouder per dag

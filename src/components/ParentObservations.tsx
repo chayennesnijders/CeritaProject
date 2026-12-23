@@ -191,7 +191,7 @@ export function ParentObservations({ uid, today }: { uid: string; today: string 
                     to="/thuis"
                     className="rounded-full bg-card px-3 py-1.5 text-xs font-semibold text-foreground"
                   >
-                    💗 Denk erover na met Cerita Thuis
+                    💗 Denk erover na met OuderBuddy
                   </Link>
                 )}
                 <Link

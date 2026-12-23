@@ -188,7 +188,7 @@ function LessonView({ lesson, uid }: { lesson: Lesson; uid: string }) {
         <span className="text-2xl">💗</span>
         <span className="min-w-0 flex-1 text-sm">
           <b className="block">Speelt dit nu bij jullie?</b>
-          <span className="text-muted-foreground">Denk erover na met Cerita Thuis.</span>
+          <span className="text-muted-foreground">Denk erover na met OuderBuddy.</span>
         </span>
         <span className="text-primary">→</span>
       </Link>

@@ -24,7 +24,7 @@ import { listStamp } from "@/lib/chat-dates";
 type Search = { over?: string; gesprek?: string; terug?: boolean };
 
 export const Route = createFileRoute("/_authenticated/thuis")({
-  head: () => ({ meta: [{ title: "Cerita Thuis — CeritaProject voor ouders" }] }),
+  head: () => ({ meta: [{ title: "OuderBuddy — CeritaProject voor ouders" }] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(typeof s["over"] === "string" && s["over"] ? { over: s["over"].slice(0, 120) } : {}),
     ...(typeof s["gesprek"] === "string" && s["gesprek"] ? { gesprek: s["gesprek"] } : {}),
@@ -43,7 +43,7 @@ type Msg = {
 type Status = { enabled: boolean; daily_limit: number; used_today: number };
 type Prefs = { accepted_at: string | null; style: ThuisStyle };
 
-/** Cerita Thuis: the AI conversation partner for parents. Conversations are only for the parent. */
+/** OuderBuddy: the AI conversation partner for parents. Conversations are only for the parent. */
 function ThuisPage() {
   const { data: me } = useMe();
   const uid = me?.user.id;
@@ -91,7 +91,7 @@ function ThuisPage() {
   if (prefs && !prefs.installed)
     return (
       <p className="mt-4 rounded-3xl bg-card p-5 text-sm shadow-soft">
-        Cerita Thuis is nog niet klaar. Probeer het later nog eens.
+        OuderBuddy is nog niet klaar. Probeer het later nog eens.
       </p>
     );
   if (status && !status.enabled)
@@ -201,7 +201,7 @@ function ThuisPage() {
   );
 }
 
-/** First visit: what Cerita Thuis is and isn't, what happens with messages, and the answer style. */
+/** First visit: what OuderBuddy is and isn't, what happens with messages, and the answer style. */
 function Intro({
   style: initial,
   onAccept,

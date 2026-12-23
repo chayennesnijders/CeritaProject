@@ -65,7 +65,7 @@ export const PARENT_FORM: readonly TestFormQuestion[] = [
       "Vraag van de dag voor mijn kind",
       "Handleidingen",
       "Lessen in de bibliotheek",
-      "Cerita Thuis",
+      "OuderBuddy",
       "Observaties over mijn kind",
       "Stemming",
       "Rustmoment",

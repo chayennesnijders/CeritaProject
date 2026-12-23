@@ -16,7 +16,7 @@ type Extra = {
 };
 
 /**
- * Beheer → Ouderportaal: lessons, Cerita Thuis, observations and the Plus test. Only totals from
+ * Beheer → Ouderportaal: lessons, OuderBuddy, observations and the Plus test. Only totals from
  * parent_extra_stats(); never who did what, never conversation content.
  */
 export function ParentExtraStats() {
@@ -31,7 +31,7 @@ export function ParentExtraStats() {
   if (isError)
     return (
       <p className="rounded-3xl bg-card p-4 text-sm text-muted-foreground shadow-soft">
-        Voor de cijfers over lessen, Cerita Thuis en Plus: plak update-106 in Supabase → SQL Editor
+        Voor de cijfers over lessen, OuderBuddy en Plus: plak update-106 in Supabase → SQL Editor
         en klik Run.
       </p>
     );
@@ -42,8 +42,8 @@ export function ParentExtraStats() {
     <div className="space-y-4">
       <section className="grid grid-cols-2 gap-2">
         {[
-          [data.thuis_people_7_days, "Cerita Thuis", "ouders afgelopen 7 dagen"],
-          [data.thuis_messages_7_days, "Berichten", "aan Cerita Thuis, 7 dagen"],
+          [data.thuis_people_7_days, "OuderBuddy", "ouders afgelopen 7 dagen"],
+          [data.thuis_messages_7_days, "Berichten", "aan OuderBuddy, 7 dagen"],
           [lessonsDone, "Lessen gedaan", `door ${data.lesson_people} ouders`],
           [data.observations_7_days, "Observaties", "genoteerd, 7 dagen"],
         ].map(([n, label, sub]) => (
@@ -110,7 +110,7 @@ export function ParentExtraStats() {
         </p>
       </section>
       <p className="rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
-        🔒 Gesprekken met Cerita Thuis, observaties en reflecties zijn alleen voor de ouder. Ook
+        🔒 Gesprekken met OuderBuddy, observaties en reflecties zijn alleen voor de ouder. Ook
         beheerders kunnen ze niet lezen.
       </p>
     </div>

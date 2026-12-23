@@ -6,7 +6,7 @@ import {
   parseThuisReply,
 } from "./cerita-thuis";
 
-describe("Cerita Thuis", () => {
+describe("OuderBuddy", () => {
   it("turns app codes for parents into buttons and ignores the young people's pages", () => {
     const r = parseThuisReply(
       "[[veilig]]Probeer dit eens. [[app:rust]] [[app:community]]\nKEUZES: Ja | Nee",

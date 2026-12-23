@@ -19,7 +19,7 @@ import {
   THINKING_ROOM,
 } from "@/server/buddy/model.server";
 
-// POST /api/thuis — één beurt in een gesprek met Cerita Thuis (de AI voor ouders en verzorgers).
+// POST /api/thuis — één beurt in een gesprek met OuderBuddy (de AI voor ouders en verzorgers).
 // Zelfde opbouw als CeritaBuddy: inloggen → ouder? → uitleg gelezen? → aan/uit en daglimiet →
 // veiligheidscheck → opslaan → alleen de laatste beurten naar het model → streamen → opslaan.
 // Alleen de leeftijdsgroep(en) van de kinderen gaan naar de AI, nooit een naam of geboortedatum.
@@ -93,16 +93,16 @@ export const Route = createFileRoute("/api/thuis")({
         } | null;
         const p = prefs as { accepted_at: string | null; style: string } | null;
         if (!profile?.is_parent && !profile?.also_parent && !admin)
-          return json({ error: "Cerita Thuis is er voor ouders en verzorgers." }, 403);
+          return json({ error: "OuderBuddy is er voor ouders en verzorgers." }, 403);
         if (!s)
           return json(
-            { error: "Cerita Thuis is nog niet klaar. Probeer het later nog eens." },
+            { error: "OuderBuddy is nog niet klaar. Probeer het later nog eens." },
             503,
           );
         if (!s.enabled)
-          return json({ error: "Cerita Thuis staat even uit. Probeer het later nog eens." }, 503);
+          return json({ error: "OuderBuddy staat even uit. Probeer het later nog eens." }, 503);
         if (!p?.accepted_at)
-          return json({ error: "Lees eerst de uitleg over Cerita Thuis.", code: "consent" }, 403);
+          return json({ error: "Lees eerst de uitleg over OuderBuddy.", code: "consent" }, 403);
 
         const aiCheck = aiSafetyCheck(message, PARENT_CHECK);
 
@@ -228,7 +228,7 @@ export const Route = createFileRoute("/api/thuis")({
             }
             if (failure || !text.trim()) {
               // Only the kind of error: the error object holds the whole conversation.
-              console.error("Cerita Thuis antwoord mislukt:", aiErrorSummary(failure));
+              console.error("OuderBuddy antwoord mislukt:", aiErrorSummary(failure));
               controller.enqueue(encoder.encode("\n[[fout]]"));
             } else {
               const parsed = parseThuisReply(text);

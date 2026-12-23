@@ -142,7 +142,7 @@ export function ParentHome({
   );
   const lessonNext = nextLesson(doneLessons);
 
-  // Cerita Thuis: come back to a conversation from a few days ago, once.
+  // OuderBuddy: come back to a conversation from a few days ago, once.
   const { data: follow } = useQuery({
     queryKey: ["thuis-follow", uid],
     queryFn: async () => {
@@ -265,10 +265,10 @@ export function ParentHome({
         </div>
       </section>
 
-      {/* Cerita Thuis: think out loud, or come back to an earlier conversation */}
+      {/* OuderBuddy: think out loud, or come back to an earlier conversation */}
       {follow ? (
         <section className="space-y-2 rounded-3xl border-2 border-primary bg-card p-4 shadow-soft">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-primary">💗 Cerita Thuis</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-primary">💗 OuderBuddy</p>
           <p className="font-semibold leading-snug">
             Een paar dagen geleden dacht je na over “{follow.title}”. Hoe gaat het nu?
           </p>
@@ -291,7 +291,7 @@ export function ParentHome({
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Waar loop je tegenaan?</span>
             <span className="block text-xs text-muted-foreground">
-              Denk even hardop met Cerita Thuis. Het luistert, vraagt door en zoekt met je naar een kleine stap.
+              Denk even hardop met OuderBuddy. Het luistert, vraagt door en zoekt met je naar een kleine stap.
             </span>
           </span>
           <span className="text-primary">→</span>
@@ -457,7 +457,7 @@ export function ParentHome({
 // Plain facts for parents who ask whether their data is safe (see the privacy statement).
 const PARENT_PRIVACY = [
   "Je dagboek, je diertje, je antwoorden in de lessen en handleidingen, je stemmingen en je observaties zijn alleen voor jou. Ook de makers van de app lezen ze niet.",
-  "Je gesprekken met Cerita Thuis zijn alleen voor jou. Om te antwoorden gaan ze naar Anthropic (de AI Claude), met alleen de leeftijdsgroep van je kind.",
+  "Je gesprekken met OuderBuddy zijn alleen voor jou. Om te antwoorden gaan ze naar Anthropic (de AI Claude), met alleen de leeftijdsgroep van je kind.",
   "Van je kind vragen we nooit een naam of geboortedatum, alleen de leeftijdsgroep, zodat tips en vragen passen.",
   "Je ziet geen gegevens van jongeren, ook niet van je eigen kind. Zo blijft hun plek veilig.",
   "Beheerders zien alleen totalen, zoals hoeveel ouders een handleiding deden. Nooit wie wat deed.",
