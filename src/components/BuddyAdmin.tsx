@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { BUDDY_LINKS, BUDDY_MODES } from "@/lib/ceritabuddy";
+import { looseDb } from "@/lib/loose-db";
 
 /** The Claude models admins can choose from (via the Anthropic key). */
 const MODELS = [
@@ -160,6 +161,82 @@ export function BuddyAdmin() {
           </p>
         </div>
       </details>
+      <ThuisAdmin />
     </div>
+  );
+}
+
+/** Cerita Thuis (the AI for parents): on/off, daily limit and extra instructions. Never conversations. */
+function ThuisAdmin() {
+  const qc = useQueryClient();
+  const { data: settings, isError } = useQuery({
+    queryKey: ["thuis-settings"],
+    queryFn: async () => {
+      const { data, error } = await looseDb.from("thuis_settings").select("*").eq("id", 1).maybeSingle();
+      if (error) throw error;
+      return data as { enabled: boolean; daily_limit: number; extra_instructions: string } | null;
+    },
+  });
+  const [form, setForm] = useState({ enabled: true, daily_limit: 30, extra_instructions: "" });
+  useEffect(() => {
+    if (settings) setForm({ enabled: settings.enabled, daily_limit: settings.daily_limit, extra_instructions: settings.extra_instructions });
+  }, [settings]);
+  async function save() {
+    const { data, error } = await looseDb
+      .from("thuis_settings")
+      .update({ ...form, updated_at: new Date().toISOString() })
+      .eq("id", 1)
+      .select("id");
+    if (error || !data?.length) {
+      toast.error("Opslaan lukte niet.");
+      return;
+    }
+    toast.success("Cerita Thuis is bijgewerkt.");
+    void qc.invalidateQueries({ queryKey: ["thuis-settings"] });
+  }
+  if (isError || settings === null)
+    return (
+      <p className="rounded-3xl bg-card p-4 text-sm shadow-soft">
+        💗 Cerita Thuis (de AI voor ouders) is nog niet geïnstalleerd. Plak <b>update-106</b> in Supabase → SQL Editor en klik Run.
+      </p>
+    );
+  if (!settings) return null;
+  return (
+    <section className="space-y-3 rounded-3xl bg-card p-4 shadow-soft">
+      <div className="flex items-center gap-3">
+        <span className="text-2xl">💗</span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg">Cerita Thuis voor ouders</h2>
+          <p className="text-xs text-muted-foreground">
+            Gebruikt hetzelfde model als CeritaBuddy. Gesprekken zijn alleen voor de ouder zelf.
+          </p>
+        </div>
+        <Switch checked={form.enabled} onCheckedChange={(v) => setForm({ ...form, enabled: v })} aria-label="Cerita Thuis aan of uit" />
+      </div>
+      <label className="flex items-center justify-between gap-2 text-sm">
+        Berichten per ouder per dag
+        <input
+          type="number"
+          min={0}
+          max={1000}
+          value={form.daily_limit}
+          onChange={(e) => setForm({ ...form, daily_limit: Math.min(1000, Math.max(0, Number(e.target.value) || 0)) })}
+          className="h-9 w-24 rounded-xl border border-input bg-background px-2 text-sm"
+        />
+      </label>
+      <label className="block space-y-1 text-sm">
+        <span>Extra instructies (de veiligheidsregels gaan altijd voor)</span>
+        <textarea
+          value={form.extra_instructions}
+          maxLength={8000}
+          rows={3}
+          onChange={(e) => setForm({ ...form, extra_instructions: e.target.value })}
+          className="w-full rounded-xl border border-input bg-background p-2 text-sm"
+        />
+      </label>
+      <Button className="w-full rounded-full" onClick={() => void save()}>
+        Opslaan
+      </Button>
+    </section>
   );
 }

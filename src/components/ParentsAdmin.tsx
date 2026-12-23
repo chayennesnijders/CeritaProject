@@ -10,6 +10,7 @@ import { PARENT_FOR_CHILD, PARENT_SELF } from "@/lib/parent";
 import { THEME_DAYS } from "@/lib/theme-days";
 import { CHILD_BANDS } from "@/lib/child-age";
 import { ParentsList } from "@/components/ParentsList";
+import { ParentExtraStats } from "@/components/ParentExtraStats";
 
 type GuideStat = { guide: string; started: number; completed: number; goed: number; lastig: number; niet: number };
 type Stats = {
@@ -142,7 +143,7 @@ export function ParentsAdmin() {
               );
             })}
             {stats.guides
-              .filter((s) => !guideTitle(s.guide))
+              .filter((s) => !guideTitle(s.guide) && !s.guide.startsWith("les:"))
               .map((s) => (
                 <p key={s.guide} className="text-xs text-muted-foreground">
                   Oude handleiding “{s.guide}”: {s.started} gestart
@@ -154,6 +155,8 @@ export function ParentsAdmin() {
           </section>
         </>
       )}
+
+      <ParentExtraStats />
 
       <ParentsList />
 

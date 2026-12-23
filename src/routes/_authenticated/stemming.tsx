@@ -7,6 +7,8 @@ import { useMe } from "@/lib/auth";
 import { challengeDay } from "@/lib/challenges";
 import { MOODS, moodById, type MoodId } from "@/lib/home";
 import { MOOD_COLORS, monthGrid, moodCounts, moodStreak } from "@/lib/mood-calendar";
+import { useActsAsParent } from "@/lib/parent-view";
+import { ParentObservations } from "@/components/ParentObservations";
 
 export const Route = createFileRoute("/_authenticated/stemming")({
   head: () => ({
@@ -35,9 +37,59 @@ const MONTHS = [
 
 /** Your daily mood as a colourful month calendar. Private: only you can see it. */
 function MoodCalendarPage() {
+  const asParent = useActsAsParent();
+  const [tab, setTab] = useState<"ik" | "kind">("ik");
   const { data: me } = useMe();
   const uid = me?.user.id;
   const today = challengeDay();
+  if (asParent && uid)
+    return (
+      <div className="space-y-4 pt-2">
+        <div>
+          <h1 className="text-3xl">{tab === "ik" ? "📅 Mijn stemming" : "🔎 Mijn observaties"}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {tab === "ik"
+              ? "Hoe gaat het met jou als ouder? Alleen jij ziet dit."
+              : "Wat valt je op bij je kind? Alleen jij ziet dit."}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1" role="tablist">
+          {(
+            [
+              ["ik", "🙂 Mijn stemming"],
+              ["kind", "🔎 Mijn observaties"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={`rounded-xl px-2 py-2 text-sm font-semibold ${tab === k ? "bg-card shadow-soft" : "text-muted-foreground"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === "ik" ? (
+          <MoodCalendar uid={uid} today={today} parent />
+        ) : (
+          <ParentObservations uid={uid} today={today} />
+        )}
+      </div>
+    );
+  return <MoodCalendar uid={uid} today={today} />;
+}
+
+function MoodCalendar({
+  uid,
+  today,
+  parent = false,
+}: {
+  uid: string | undefined;
+  today: string;
+  parent?: boolean;
+}) {
   const [ym, setYm] = useState(() => ({
     y: Number(today.slice(0, 4)),
     m: Number(today.slice(5, 7)),
@@ -64,14 +116,16 @@ function MoodCalendarPage() {
   const isFuture = prefix > today.slice(0, 7);
 
   return (
-    <div className="space-y-4 pt-2">
-      <div>
-        <h1 className="text-3xl">📅 Mijn stemming</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Elke dag dat je op de homepagina je gevoel kiest, kleurt hier een vakje. Alleen jij ziet
-          dit.
-        </p>
-      </div>
+    <div className={parent ? "space-y-4" : "space-y-4 pt-2"}>
+      {!parent && (
+        <div>
+          <h1 className="text-3xl">📅 Mijn stemming</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Elke dag dat je op de homepagina je gevoel kiest, kleurt hier een vakje. Alleen jij ziet
+            dit.
+          </p>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2 text-center">
         <div className="rounded-3xl bg-card p-3 shadow-soft">

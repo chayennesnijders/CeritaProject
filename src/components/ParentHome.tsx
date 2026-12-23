@@ -3,6 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronDown, Phone, Shuffle } from "lucide-react";
+import { looseDb } from "@/lib/loose-db";
+import { followUpCandidate } from "@/lib/cerita-thuis";
+import { LESSON_PREFIX, nextLesson } from "@/lib/parent-lessons";
+import { PlusCard } from "@/components/PlusCard";
 import { supabase } from "@/integrations/supabase/client";
 import { Riti } from "@/components/Riti";
 import { ThemeDayCard } from "@/components/ThemeDayCard";
@@ -127,70 +131,38 @@ export function ParentHome({
   const [question, setQuestion] = useState(() => Math.abs(Date.parse(day) / 86_400_000) | 0);
   const q = questions[question % questions.length]!;
 
-  const pct = Math.round((progress.done / progress.total) * 100);
   const [helpOpen, setHelpOpen] = useState(false);
-  const goTo = (id: string, then?: () => void) => {
-    then?.();
-    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-  };
-  const gridTiles: GridTile[] = [
-    {
-      label: "Voor jezelf",
-      emoji: done("zelf") ? "✅" : "🌿",
-      status: done("zelf") ? "Gedaan!" : "Opdracht van vandaag",
-      tint: "bg-card",
-      attention: !done("zelf"),
-      onClick: () => goTo("vandaag", () => setTab("zelf")),
-    },
-    {
-      label: "Voor je kind",
-      emoji: done("kind") ? "✅" : "💛",
-      status: done("kind") ? "Gedaan!" : "Tip van vandaag",
-      tint: "bg-card",
-      attention: !done("kind"),
-      onClick: () => goTo("vandaag", () => setTab("kind")),
-    },
-    { label: "Vraag", emoji: "💬", status: "Om aan je kind te stellen", tint: "bg-card", onClick: () => goTo("vraag") },
-    ...(corner
-      ? []
-      : [
-          {
-            label: "Je gevoel",
-            emoji: mood ? mood.emoji : "🙂",
-            status: mood ? "Ingevuld" : "Hoe gaat het?",
-            tint: "bg-card",
-            attention: !mood,
-            onClick: () => goTo("gevoel"),
-          } satisfies GridTile,
-          { label: "Dagboek", emoji: "📔", status: "Alleen voor jou", tint: "bg-card", to: "/dagboek" } satisfies GridTile,
-          { label: "Diertje", emoji: "🐾", status: "Verzorg het", tint: "bg-card", to: "/diertje" } satisfies GridTile,
-        ]),
-    {
-      label: "Handleiding",
-      emoji: checkIn ? "💬" : "📘",
-      status: checkIn ? "Hoe ging je plan?" : next?.status === "verder" ? `Verder (${next.pct}%)` : `${GUIDES.length} trainingen`,
-      tint: "bg-card",
-      attention: !!checkIn,
-      to: "/handleidingen",
-    },
-    { label: "Rust", emoji: "🫧", status: "2 minuten ademen", tint: "bg-card", to: "/rust" },
-    {
-      label: "Hulp",
-      emoji: "📞",
-      status: "Bel met één tik",
-      tint: "bg-secondary text-secondary-foreground",
-      onClick: () => goTo("hulp", () => setHelpOpen(true)),
-    },
-  ];
-  const tileCls =
-    "group relative flex flex-col items-center rounded-3xl px-1.5 py-3 text-center shadow-soft transition-transform active:scale-95";
   const chipCls =
     "shrink-0 rounded-full bg-card px-3.5 py-2 text-sm font-semibold shadow-soft transition-transform active:scale-95";
-  const guideLink: string = checkIn || !next ? "/handleidingen" : `/handleidingen/${next.guide.slug}`;
+  const guideLink: string = checkIn ? "/handleidingen" : next ? `/handleidingen/${next.guide.slug}` : "/handleidingen";
+  const doneLessons = new Set(
+    guideRows
+      .filter((r) => r.guide.startsWith(LESSON_PREFIX) && r.completed_at)
+      .map((r) => r.guide.slice(LESSON_PREFIX.length)),
+  );
+  const lessonNext = nextLesson(doneLessons);
+
+  // Cerita Thuis: come back to a conversation from a few days ago, once.
+  const { data: follow } = useQuery({
+    queryKey: ["thuis-follow", uid],
+    queryFn: async () => {
+      const { data, error } = await looseDb
+        .from("thuis_conversations")
+        .select("id, title, updated_at, followed_up_at")
+        .order("updated_at", { ascending: false })
+        .limit(5);
+      if (error) return null;
+      return followUpCandidate((data ?? []) as { id: string; title: string; updated_at: string; followed_up_at: string | null }[], Date.now());
+    },
+  });
+  async function skipFollow(id: string) {
+    await looseDb.from("thuis_conversations").update({ followed_up_at: new Date().toISOString() }).eq("id", id);
+    void qc.invalidateQueries({ queryKey: ["thuis-follow", uid] });
+  }
 
   return (
     <div className="space-y-4 pt-2">
-      {/* Greeting and today's progress */}
+      {/* Greeting and how you are today */}
       <section className="space-y-3 rounded-3xl bg-ink p-5 text-ink-foreground shadow-soft">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider opacity-80">
@@ -200,60 +172,33 @@ export function ParentHome({
             {corner ? "Voor jou als ouder 💛" : `${hi.text}${name ? `, ${name}` : ""} ${hi.emoji}`}
           </h1>
         </div>
-        <div>
-          <div className="flex items-baseline justify-between text-sm">
-            <span className="font-semibold">Vandaag</span>
-            <span className="opacity-80">
-              {complete ? "Alles gedaan 🎉" : `${progress.done} van ${progress.total} gedaan`}
-            </span>
-          </div>
-          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-ink-foreground/20">
-            <div className="h-full rounded-full bg-secondary transition-all duration-500" style={{ width: `${pct}%` }} />
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
-            <Chip on={done("zelf")} label="🌿 Voor jezelf" />
-            <Chip on={done("kind")} label="💛 Voor je kind" />
-            {!corner && <Chip on={!!data?.mood} label="🙂 Je gevoel" />}
-          </div>
-        </div>
-        <div>
-          <div className="grid grid-cols-7 gap-1 text-center text-[10px]">
-            {week.map((d) => (
-              <div key={d.day} className="space-y-0.5">
-                <span className={`block ${d.today ? "font-bold" : "opacity-70"}`}>{d.label}</span>
-                <span
-                  className={`mx-auto grid size-7 place-items-center rounded-full text-sm ${d.done ? "bg-secondary" : d.today ? "ring-2 ring-secondary" : d.future ? "opacity-30" : "bg-ink-foreground/10"}`}
-                  aria-label={`${d.label}${d.done ? ": gedaan" : ""}`}
+        {!corner && (
+          <div id="gevoel" className="scroll-mt-20">
+            <p className="text-sm font-semibold">Hoe gaat het vandaag met jou?</p>
+            <div className="mt-2 grid grid-cols-5 gap-1">
+              {MOODS.map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => void setMood(m.id)}
+                  aria-pressed={data?.mood === m.id}
+                  aria-label={m.label}
+                  className={`flex flex-col items-center rounded-2xl py-1.5 transition-transform active:scale-90 ${data?.mood === m.id ? "scale-105 bg-secondary text-secondary-foreground" : "hover:bg-ink-foreground/10"}`}
                 >
-                  {d.done ? "💛" : ""}
-                </span>
+                  <span className="text-2xl">{m.emoji}</span>
+                  <span className="mt-0.5 text-[10px] font-semibold">{m.label}</span>
+                </button>
+              ))}
+            </div>
+            {reply && (
+              <div key={mood?.id} className="mt-2 animate-in fade-in rounded-2xl bg-ink-foreground/10 p-3 text-sm">
+                <p>{reply.text}</p>
+                <Link to={reply.to} className="mt-1 inline-block text-xs font-semibold underline">
+                  {reply.link} →
+                </Link>
               </div>
-            ))}
+            )}
           </div>
-          <p className="mt-1.5 text-center text-[11px] opacity-80">
-            {weekCount === 0
-              ? "Elke dag een klein stapje. Begin hieronder."
-              : `${weekCount} ${weekCount === 1 ? "dag" : "dagen"} deze week. Wat goed van je.`}
-          </p>
-        </div>
-      </section>
-
-      {/* Everything you can do, at a glance. Tiles for today's parts scroll down to them. */}
-      <section className="space-y-2">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Wat kun je doen?</h2>
-        <div className="grid grid-cols-3 gap-2.5">
-          {gridTiles.map((t) =>
-            t.to ? (
-              <Link key={t.label} to={t.to} className={`${tileCls} ${t.tint}`}>
-                <GridTileBody t={t} />
-              </Link>
-            ) : (
-              <button key={t.label} onClick={t.onClick} className={`${tileCls} ${t.tint}`}>
-                <GridTileBody t={t} />
-              </button>
-            ),
-          )}
-        </div>
+        )}
       </section>
 
       {/* Ask once for the age of the child(ren), so tips fit */}
@@ -264,7 +209,7 @@ export function ParentHome({
               {editAges ? "Leeftijd aanpassen" : "Eén vraag aan jou"}
             </p>
             <h2 className="text-lg leading-snug">Hoe oud is je kind?</h2>
-            <p className="text-sm text-muted-foreground">Dan passen je tips en vragen bij de leeftijd van je kind.</p>
+            <p className="text-sm text-muted-foreground">Dan passen je tips, lessen en vragen bij de leeftijd van je kind.</p>
           </div>
           <ChildAgePicker uid={uid} initial={bands} first={!ages.set} onDone={() => setEditAges(false)} />
           {editAges && (
@@ -275,62 +220,83 @@ export function ParentHome({
         </section>
       )}
 
-      <ThemeDayCard day={day} audience="ouders" />
-      <TesterCard uid={uid} />
-
-      {/* Assignment for yourself and tip for your child, one at a time */}
-      <section id="vandaag" className="scroll-mt-20 overflow-hidden rounded-3xl bg-card shadow-soft">
-        <div className="grid grid-cols-2 gap-1 bg-muted p-1" role="tablist">
-          {(["zelf", "kind"] as const).map((k) => (
-            <button
-              key={k}
-              role="tab"
-              aria-selected={tab === k}
-              onClick={() => setTab(k)}
-              className={`rounded-2xl px-2 py-2 text-sm font-semibold transition ${tab === k ? "bg-card shadow-soft" : "text-muted-foreground"}`}
-            >
-              {k === "zelf" ? "🌿 Voor jezelf" : "💛 Voor je kind"} {done(k) ? "✓" : ""}
-            </button>
+      {/* One small step a day: the heart of the home screen */}
+      <section
+        id="vandaag"
+        className={`scroll-mt-20 rounded-3xl p-5 shadow-soft transition-colors duration-300 ${done("kind") ? "bg-accent" : "bg-card"}`}
+      >
+        <p className="text-[11px] font-bold uppercase tracking-wider text-primary">Jouw kleine stap van vandaag</p>
+        <div className="mt-1 space-y-3">
+          {tips.map((t) => (
+            <div key={t.band ?? "alle"}>
+              {t.band && tips.length > 1 && (
+                <p className="text-xs font-semibold text-muted-foreground">
+                  {bandInfo(t.band).emoji} {bandInfo(t.band).label}
+                </p>
+              )}
+              <p className="text-lg leading-snug">{t.text}</p>
+            </div>
           ))}
         </div>
-        <div key={tab} className={`animate-in fade-in p-5 transition-colors duration-300 ${done(tab) ? "bg-accent" : ""}`}>
-          {tab === "zelf" ? (
-            <>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-primary">Jouw opdracht van vandaag</p>
-              <p className="mt-1 text-lg leading-snug">{today.self}</p>
-            </>
-          ) : (
-            <div className="space-y-4">
-              {tips.map((t) => (
-                <div key={t.band ?? "alle"}>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                    {t.band ? `Tip voor je kind van ${bandInfo(t.band).label} ${bandInfo(t.band).emoji}` : "Tip voor je kind vandaag"}
-                  </p>
-                  <p className="mt-1 text-lg leading-snug">{t.text}</p>
-                </div>
-              ))}
-            </div>
+        <button
+          onClick={() => void toggle("kind")}
+          aria-pressed={done("kind")}
+          className={`mt-4 w-full rounded-full px-4 py-2.5 text-sm font-semibold transition-transform active:scale-95 ${done("kind") ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"}`}
+        >
+          {done("kind") ? "✓ Gedaan. Wat goed van je" : "Ik heb het gedaan"}
+        </button>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <div className="flex gap-1" aria-label={`${weekCount} dagen deze week`}>
+            {week.map((d) => (
+              <span
+                key={d.day}
+                title={d.label}
+                className={`grid size-6 place-items-center rounded-full text-[10px] ${d.done ? "bg-secondary" : d.today ? "ring-2 ring-secondary" : d.future ? "opacity-30" : "bg-muted"}`}
+              >
+                {d.done ? "💛" : d.label.slice(0, 1)}
+              </span>
+            ))}
+          </div>
+          {ages?.installed && ages.set && !editAges && (
+            <button onClick={() => setEditAges(true)} className="text-[11px] font-semibold text-primary underline">
+              {bands.length ? `${bandsLabel(bands)} ✏️` : "Leeftijd kiezen"}
+            </button>
           )}
-          <button
-            onClick={() => void toggle(tab)}
-            aria-pressed={done(tab)}
-            className={`mt-4 w-full rounded-full px-4 py-2.5 text-sm font-semibold transition-transform active:scale-95 ${done(tab) ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"}`}
-          >
-            {done(tab) ? "✓ Gedaan (tik om terug te zetten)" : "Gedaan"}
-          </button>
-          <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            Morgen om 00:00 staat er een nieuwe klaar.
-            {tab === "kind" && ages?.installed && ages.set && !editAges && (
-              <>
-                {" "}
-                <button onClick={() => setEditAges(true)} className="font-semibold text-primary underline">
-                  {bands.length ? `Leeftijd: ${bandsLabel(bands)} ✏️` : "Leeftijd van je kind kiezen"}
-                </button>
-              </>
-            )}
-          </p>
         </div>
       </section>
+
+      {/* Cerita Thuis: think out loud, or come back to an earlier conversation */}
+      {follow ? (
+        <section className="space-y-2 rounded-3xl border-2 border-primary bg-card p-4 shadow-soft">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-primary">💗 Cerita Thuis</p>
+          <p className="font-semibold leading-snug">
+            Een paar dagen geleden dacht je na over “{follow.title}”. Hoe gaat het nu?
+          </p>
+          <div className="flex gap-2">
+            <Link
+              to="/thuis"
+              search={{ gesprek: follow.id, terug: true }}
+              className="flex-1 rounded-full bg-primary px-4 py-2 text-center text-sm font-semibold text-primary-foreground"
+            >
+              Vertel hoe het ging
+            </Link>
+            <button onClick={() => void skipFollow(follow.id)} className="rounded-full bg-muted px-4 py-2 text-sm font-semibold">
+              Niet nu
+            </button>
+          </div>
+        </section>
+      ) : (
+        <Link to="/thuis" className="flex items-center gap-3 rounded-3xl bg-card p-4 shadow-soft transition active:scale-[0.99]">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-secondary text-2xl">💗</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Waar loop je tegenaan?</span>
+            <span className="block text-xs text-muted-foreground">
+              Denk even hardop met Cerita Thuis. Het luistert, vraagt door en zoekt met je naar een kleine stap.
+            </span>
+          </span>
+          <span className="text-primary">→</span>
+        </Link>
+      )}
 
       {/* A question to ask your child */}
       <section id="vraag" className="scroll-mt-20 space-y-3 rounded-3xl bg-secondary p-5 text-secondary-foreground shadow-soft">
@@ -359,78 +325,76 @@ export function ParentHome({
         </div>
       </section>
 
-      {/* Your mood */}
-      {!corner && (
-        <section id="gevoel" className="scroll-mt-20 rounded-3xl bg-card p-4 shadow-soft">
-          <div className="flex items-center gap-2">
-            <Riti size={56} expression={mood ? "blij" : "neutraal"} />
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold">Hoe voel jij je vandaag?</p>
-              <p className="text-xs text-muted-foreground">Alleen jij ziet je antwoord.</p>
-            </div>
+      {/* Something for yourself, small */}
+      <section className={`rounded-3xl p-4 shadow-soft ${done("zelf") ? "bg-accent" : "bg-card"}`}>
+        <div className="flex items-start gap-3">
+          <span className="text-2xl">{done("zelf") ? "✅" : "🌿"}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-primary">Voor jezelf</p>
+            <p className="leading-snug">{today.self}</p>
           </div>
-          <div className="mt-2 grid grid-cols-5 gap-1">
-            {MOODS.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => void setMood(m.id)}
-                aria-pressed={data?.mood === m.id}
-                className={`flex flex-col items-center rounded-2xl py-2 transition-transform active:scale-90 ${data?.mood === m.id ? "scale-105 bg-secondary" : "hover:bg-muted"}`}
-              >
-                <span className="text-2xl">{m.emoji}</span>
-                <span className="mt-1 text-[11px] font-semibold">{m.label}</span>
-              </button>
-            ))}
-          </div>
-          {reply && (
-            <div key={mood?.id} className="mt-3 animate-in fade-in rounded-2xl bg-muted p-3 text-sm">
-              <p>{reply.text}</p>
-              <Link to={reply.to} className="mt-1 inline-block text-xs font-semibold text-primary">
-                {reply.link} →
-              </Link>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* The next guide */}
-      {(checkIn || next) && (
-        <Link
-          to={guideLink}
-          className={`block space-y-2 rounded-3xl bg-card p-4 shadow-soft transition active:scale-[0.99] ${checkIn ? "border-2 border-primary" : ""}`}
+        </div>
+        <button
+          onClick={() => void toggle("zelf")}
+          aria-pressed={done("zelf")}
+          className="mt-3 w-full rounded-full bg-muted px-4 py-2 text-sm font-semibold active:scale-95"
         >
-          <div className="flex items-center gap-3">
-            <span className="text-3xl">{checkIn ? "💬" : next!.guide.emoji}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-primary">
-                {checkIn ? "Hoe ging het met je plan?" : next!.status === "verder" ? "Ga verder waar je was" : "Handleiding voor jou"}
-              </span>
-              <span className="block font-semibold leading-snug">{checkIn ? checkIn.title : next!.guide.title}</span>
-              <span className="block text-xs text-muted-foreground">
-                {checkIn ? "Vertel het in één tik en krijg advies dat erbij past." : `±${next!.guide.minutes} min · ${next!.guide.steps.length} korte stappen`}
-              </span>
+          {done("zelf") ? "✓ Gedaan" : "Gedaan"}
+        </button>
+      </section>
+
+      {/* The library: a check-in first, then the next lesson */}
+      {checkIn ? (
+        <Link to={guideLink} className="block space-y-1 rounded-3xl border-2 border-primary bg-card p-4 shadow-soft">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-primary">💬 Hoe ging het met je plan?</span>
+          <span className="block font-semibold leading-snug">{checkIn.title}</span>
+          <span className="block text-xs text-muted-foreground">Vertel het in één tik en krijg advies dat erbij past.</span>
+        </Link>
+      ) : lessonNext ? (
+        <Link
+          to="/handleidingen/les/$id"
+          params={{ id: lessonNext.lesson.id }}
+          className="flex items-center gap-3 rounded-3xl bg-card p-4 shadow-soft transition active:scale-[0.99]"
+        >
+          <span className="text-3xl">{lessonNext.lesson.emoji}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-primary">
+              📚 {lessonNext.track.title}
             </span>
-            <span className="text-primary">→</span>
-          </div>
-          {!checkIn && next!.status === "verder" && (
-            <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${next!.pct}%` }} />
-            </div>
-          )}
+            <span className="block font-semibold leading-snug">{lessonNext.lesson.title}</span>
+            <span className="block text-xs text-muted-foreground">±{lessonNext.lesson.minutes} min · korte les</span>
+          </span>
+          <span className="text-primary">→</span>
+        </Link>
+      ) : (
+        <Link to="/handleidingen" className="block rounded-3xl bg-card p-4 font-semibold shadow-soft">
+          📚 Naar de bibliotheek →
         </Link>
       )}
 
-      {/* The rest, small */}
-      {!corner && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Ook voor jou</h2>
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            <Link to="/dankbaar" className={chipCls}>🫙 Dankbaar potje</Link>
-            <Link to="/stemming" className={chipCls}>📅 Mijn stemmingen</Link>
-            <Link to="/brieven" className={chipCls}>💌 Brief aan jezelf</Link>
-          </div>
-        </section>
-      )}
+      <ThemeDayCard day={day} audience="ouders" />
+      <TesterCard uid={uid} />
+
+      {/* Everything else, small */}
+      <section className="space-y-2">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Ook voor jou</h2>
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          <Link to="/handleidingen" className={chipCls}>📚 Bibliotheek</Link>
+          <Link to="/rust" className={chipCls}>🫧 Rust</Link>
+          {!corner && <Link to="/stemming" className={chipCls}>📅 Stemming en observaties</Link>}
+          {!corner && <Link to="/dagboek" className={chipCls}>📔 Dagboek</Link>}
+          {!corner && <Link to="/dankbaar" className={chipCls}>🫙 Dankbaar potje</Link>}
+          {!corner && <Link to="/diertje" className={chipCls}>🐾 Diertje</Link>}
+          {!corner && <Link to="/brieven" className={chipCls}>💌 Brief aan jezelf</Link>}
+          {guideLink !== "/handleidingen" && next?.status === "verder" && (
+            <Link to={guideLink} className={chipCls}>
+              {next.guide.emoji} Verder ({next.pct}%)
+            </Link>
+          )}
+        </div>
+      </section>
+
+      {!corner && <PlusCard uid={uid} />}
 
       {/* Help, folded in */}
       <details
@@ -490,40 +454,11 @@ export function ParentHome({
   );
 }
 
-function Chip({ on, label }: { on: boolean; label: string }) {
-  return (
-    <span className={`rounded-full px-2 py-0.5 transition-colors ${on ? "bg-secondary text-secondary-foreground" : "bg-ink-foreground/15"}`}>
-      {on ? "✓ " : ""}
-      {label}
-    </span>
-  );
-}
-
 // Plain facts for parents who ask whether their data is safe (see the privacy statement).
 const PARENT_PRIVACY = [
-  "Je dagboek, je diertje, je antwoorden in de handleidingen en je stemmingen zijn alleen voor jou. Ook de makers van de app lezen ze niet.",
+  "Je dagboek, je diertje, je antwoorden in de lessen en handleidingen, je stemmingen en je observaties zijn alleen voor jou. Ook de makers van de app lezen ze niet.",
+  "Je gesprekken met Cerita Thuis zijn alleen voor jou. Om te antwoorden gaan ze naar Anthropic (de AI Claude), met alleen de leeftijdsgroep van je kind.",
   "Van je kind vragen we nooit een naam of geboortedatum, alleen de leeftijdsgroep, zodat tips en vragen passen.",
   "Je ziet geen gegevens van jongeren, ook niet van je eigen kind. Zo blijft hun plek veilig.",
   "Beheerders zien alleen totalen, zoals hoeveel ouders een handleiding deden. Nooit wie wat deed.",
 ];
-
-type GridTile = {
-  label: string;
-  emoji: string;
-  status: string;
-  tint: string;
-  attention?: boolean;
-  to?: string;
-  onClick?: () => void;
-};
-
-function GridTileBody({ t }: { t: GridTile }) {
-  return (
-    <>
-      {t.attention && <span aria-hidden className="absolute right-2 top-2 size-2.5 rounded-full bg-primary ring-2 ring-background" />}
-      <span className="text-3xl transition-transform group-hover:-rotate-6 group-hover:scale-110">{t.emoji}</span>
-      <span className="mt-1 w-full truncate text-sm font-semibold">{t.label}</span>
-      <span className="w-full truncate text-[11px] leading-tight text-muted-foreground">{t.status}</span>
-    </>
-  );
-}
