@@ -116,6 +116,7 @@ export function WaitlistAdmin() {
         </p>
       ) : (
         <>
+          <AccountsFromWaitlist />
           <div className="grid grid-cols-2 gap-2 text-center text-sm">
             <div className="rounded-2xl bg-muted p-3">
               <span className="block text-2xl font-bold text-primary">{rows.length}</span>op de
@@ -324,21 +325,69 @@ function PioneerSwitch() {
  * The launch mail ("De app is er!") straight from here through Resend: first an example to yourself,
  * then per group, one mail per address in batches; sent rows are marked mailed, so nobody gets it twice.
  */
-/** The one reminder for waitlist addresses that made no account yet (update-101). */
-function ReminderCard() {
-  const { data, isError } = useQuery({
+type ReminderOpen = {
+  jongere: number;
+  ouder: number;
+  met_account: number;
+  herinnerd: number;
+  adressen?: number;
+  adressen_met_account?: number;
+  zonder_account_jongere?: number;
+  zonder_account_ouder?: number;
+};
+
+function useReminderOpen() {
+  return useQuery({
     queryKey: ["waitlist-reminder-open"],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("waitlist_reminder_open" as never);
       if (error) throw error;
-      return data as unknown as {
-        jongere: number;
-        ouder: number;
-        met_account: number;
-        herinnerd: number;
-      };
+      return data as unknown as ReminderOpen;
     },
   });
+}
+
+/** How many waitlist e-mail addresses made an account and how many did not (update-108; only numbers). */
+function AccountsFromWaitlist() {
+  const { data, isError } = useReminderOpen();
+  if (isError || !data) return null;
+  if (data.adressen === undefined)
+    return (
+      <p className="rounded-2xl bg-muted p-3 text-xs">
+        📬 Wil je zien hoeveel mailadressen nog geen account hebben? Plak update-108 in Supabase →
+        SQL Editor en klik Run.
+      </p>
+    );
+  const total = data.adressen;
+  const withAcc = data.adressen_met_account ?? 0;
+  const without = total - withAcc;
+  const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
+  return (
+    <div className="space-y-2 rounded-2xl border-2 border-primary bg-card p-3 text-sm">
+      <p className="font-semibold">📬 Account gemaakt?</p>
+      <div className="grid grid-cols-2 gap-2 text-center">
+        <div className="rounded-xl bg-muted p-2">
+          <span className="block text-2xl font-bold text-destructive">{without}</span>
+          nog geen account ({pct(without)}%)
+        </div>
+        <div className="rounded-xl bg-muted p-2">
+          <span className="block text-2xl font-bold text-primary">{withAcc}</span>
+          wel een account ({pct(withAcc)}%)
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Zonder account: 🧑 {data.zonder_account_jongere ?? 0} jongeren · 👨‍👩‍👧{" "}
+        {data.zonder_account_ouder ?? 0} ouders. Van {total} verschillende mailadressen op de
+        wachtlijst (dubbele adressen tellen één keer). Een account telt mee als het met hetzelfde
+        mailadres is gemaakt.
+      </p>
+    </div>
+  );
+}
+
+/** The one reminder for waitlist addresses that made no account yet (update-101). */
+function ReminderCard() {
+  const { data, isError } = useReminderOpen();
   if (isError)
     return (
       <p className="rounded-2xl bg-muted p-3 text-xs">
