@@ -11,6 +11,7 @@ import { BirthdayPopup } from "@/components/BirthdayPopup";
 import { AppLock } from "@/components/AppLock";
 import { WelcomeTour } from "@/components/WelcomeTour";
 import { AppStoreNotice, HomeScreenCard } from "@/components/InstallGuide";
+import { NewStoryPopup } from "@/components/NewStoryPopup";
 import { BirthdateGate } from "@/components/BirthdateGate";
 import { InboxBell, PetLink, ShopLink, StreakChip, WorkMenu } from "@/components/HeaderStats";
 import { CareHelpDialog } from "@/components/CareHelpDialog";
@@ -246,6 +247,7 @@ export function AppShell() {
             >
               <HomeScreenCard />
               <AppStoreNotice />
+              {!isGrownUp && !isStudio && <NewStoryPopup />}
               <div
                 key={page}
                 className="animate-in fade-in duration-300 motion-reduce:animate-none"

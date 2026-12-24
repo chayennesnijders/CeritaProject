@@ -136,6 +136,60 @@ export const Route = createFileRoute("/api/public/member-reminders")({
             sent += await pushToUser(m.id, { ...reminderPush(streakDays(days, shiftDay(today, -1))), tag: "dag-herinnering" });
           }
         }
+        // New stories that just went live (update-109): one push each to the young members old
+        // enough for it. Marked first, so a slow push never sends twice.
+        const db = supabaseAdmin as unknown as {
+          from: (t: string) => {
+            select: (c: string) => {
+              eq: (k: string, v: boolean) => {
+                is: (k: string, v: null) => {
+                  lte: (k: string, v: string) => {
+                    gte: (k: string, v: string) => {
+                      limit: (n: number) => Promise<{
+                        data: { id: string; title: string; min_age: number }[] | null;
+                        error: unknown;
+                      }>;
+                    };
+                  };
+                };
+              };
+            };
+            update: (v: object) => {
+              eq: (k: string, v: string) => { is: (k: string, v: null) => { select: (c: string) => Promise<{ data: unknown[] | null }> } };
+            };
+          };
+        };
+        const { data: stories, error: storyErr } = await db
+          .from("articles")
+          .select("id, title, min_age")
+          .eq("is_published", true)
+          .is("push_sent_at", null)
+          .lte("publish_at", now.toISOString())
+          .gte("publish_at", new Date(now.getTime() - 24 * 60 * 60_000).toISOString())
+          .limit(5);
+        if (!storyErr && stories?.length) {
+          const { storyPush, storyPushTargets } = await import("@/lib/story-push");
+          const { data: tokenRows } = await supabaseAdmin.from("push_tokens").select("user_id");
+          const ids = [...new Set((tokenRows ?? []).map((r) => r.user_id))];
+          const { data: people } = ids.length
+            ? await supabaseAdmin
+                .from("profiles")
+                .select("id, birthdate, is_parent, is_teacher, is_partner, studio_role")
+                .in("id", ids)
+            : { data: [] };
+          for (const story of stories) {
+            const { data: claimed } = await db
+              .from("articles")
+              .update({ push_sent_at: now.toISOString() })
+              .eq("id", story.id)
+              .is("push_sent_at", null)
+              .select("id");
+            if (!claimed?.length) continue;
+            for (const u of storyPushTargets(people ?? [], story.min_age, today))
+              sent += await pushToUser(u, storyPush(story));
+          }
+        }
+
         return Response.json({ sent });
       },
     },
