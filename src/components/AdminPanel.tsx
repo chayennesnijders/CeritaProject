@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { AiReportHelper } from "@/components/AiReportHelper";
 import { AnnouncementSender } from "@/components/AnnouncementSender";
 import { ArticleComposer } from "@/components/ArticleComposer";
+import { AdminGroupRow } from "@/components/AdminGroupRow";
 import { ShopOrdersAdmin } from "@/components/ShopOrdersAdmin";
 import { StorySubmissionsAdmin } from "@/components/StorySubmissionsAdmin";
 import { AdminNews } from "@/components/AdminNews";
@@ -630,24 +631,7 @@ export function AdminPanel() {
           <section className="space-y-3 rounded-3xl bg-card p-5 shadow-soft">
             <h2 className="text-lg">Groepen</h2>
             {data?.groups.map((g) => (
-              <div key={g.id} className="flex items-center justify-between text-sm">
-                <span>
-                  {g.emoji} {g.name}{" "}
-                  <span className="text-muted-foreground">({bandLabel(g.age_group)})</span>
-                </span>
-                <button
-                  className="text-xs text-primary underline"
-                  onClick={async () => {
-                    await supabase
-                      .from("groups")
-                      .update({ is_archived: !g.is_archived })
-                      .eq("id", g.id);
-                    refresh();
-                  }}
-                >
-                  {g.is_archived ? "Herstellen" : "Archiveren"}
-                </button>
-              </div>
+              <AdminGroupRow key={g.id} g={g} band={bandLabel(g.age_group)} onChanged={refresh} />
             ))}
             <Input
               placeholder="Nieuwe groepsnaam"

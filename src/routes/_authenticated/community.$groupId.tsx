@@ -376,12 +376,23 @@ function GroupPage() {
     return true;
   }
   async function saveGroup(v: { name: string; description: string; emoji: string }) {
-    const { error } = await supabase.rpc("update_my_group", {
-      _group: groupId,
-      _name: v.name,
-      _description: v.description,
-      _emoji: v.emoji,
-    });
+    // The creator goes through update_my_group; an admin (not the creator) may change any group.
+    const { error } =
+      data?.group?.created_by !== uid && me?.isAdmin
+        ? await supabase
+            .from("groups")
+            .update({
+              name: v.name.trim(),
+              description: v.description.trim() || null,
+              ...(v.emoji.trim() ? { emoji: v.emoji.trim() } : {}),
+            })
+            .eq("id", groupId)
+        : await supabase.rpc("update_my_group", {
+            _group: groupId,
+            _name: v.name,
+            _description: v.description,
+            _emoji: v.emoji,
+          });
     if (error) {
       toast.error(error.message);
       return;
@@ -392,7 +403,10 @@ function GroupPage() {
     toast.success("Opgeslagen");
   }
   async function closeGroup() {
-    const { error } = await supabase.rpc("close_my_group", { _group: groupId });
+    const { error } =
+      data?.group?.created_by !== uid && me?.isAdmin
+        ? await supabase.from("groups").update({ is_archived: true }).eq("id", groupId)
+        : await supabase.rpc("close_my_group", { _group: groupId });
     if (error) {
       toast.error(error.message);
       return;
@@ -599,7 +613,7 @@ function GroupPage() {
           <ChatMoreMenu
             light
             items={[
-              ...(data.group.created_by === uid
+              ...(data.group.created_by === uid || me?.isAdmin
                 ? [{ emoji: "⚙️", label: "Groep aanpassen", onSelect: () => setEditing(true) }]
                 : []),
               ...(data.isMember && notifyAll != null
@@ -840,7 +854,7 @@ function GroupPage() {
         )}
         <div ref={bottomRef} />
       </div>
-      {data?.group && data.group.created_by === uid && (
+      {data?.group && (data.group.created_by === uid || me?.isAdmin) && (
         <GroupForm
           open={editing}
           onOpenChange={setEditing}
