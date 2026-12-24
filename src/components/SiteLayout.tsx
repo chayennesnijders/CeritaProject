@@ -3,6 +3,7 @@ import { HELP_LINES, ORG } from "@/lib/legal";
 import { useEffect, useState } from "react";
 import { INSTALL_STEPS, isNativeApp, platformOf } from "@/lib/install";
 import { useAppStoreLive } from "@/lib/use-app-store";
+import { SiteVisitCounter } from "@/components/SiteVisitCounter";
 import {
   APP_STORE_URL,
   APP_URL,
@@ -31,6 +32,7 @@ export function SiteLayout({
     : SITE_NAV;
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <SiteVisitCounter site={brand} />
       <a
         href="#inhoud"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
