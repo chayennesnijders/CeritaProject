@@ -7,3 +7,16 @@ export const reportActionSchema = z.object({
 }).refine((value) => value.action !== "answer" || value.response.length > 0, {
   message: "Schrijf eerst een antwoord", path: ["response"],
 });
+/**
+ * A ready message to whoever wrote a reported message, to edit before sending. It never names the
+ * reporter. Asking for contact outside the app gets its own, clearer text.
+ */
+export function senderTemplate(reason: string | null | undefined): string {
+  const r = (reason ?? "").toLowerCase();
+  const end = "\n\nGroetjes, het CeritaProject-team";
+  if (/nummer|foto|afspre|whatsapp|snap|insta|geen leeftijdsgenoot/.test(r))
+    return `Hoi! Je vroeg in een bericht om contact buiten de app, zoals een nummer, WhatsApp, foto's of afspreken. Dat mag niet in CeritaProject, ook niet als het goed bedoeld is. Zo blijft het hier veilig voor iedereen. Gebeurt het nog een keer, dan krijg je een time-out.${end}`;
+  if (/gemeen|pest|scheld|beledig|kwets/.test(r))
+    return `Hoi! Iemand vond een bericht van jou gemeen of kwetsend. We willen dat iedereen zich hier welkom voelt. Wil je voortaan wat liever schrijven? Gebeurt het nog een keer, dan krijg je een time-out.${end}`;
+  return `Hoi! Iemand heeft een bericht van jou gemeld. We willen dat iedereen zich hier veilig en welkom voelt. Wil je daar extra op letten?${end}`;
+}

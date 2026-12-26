@@ -9,4 +9,16 @@ describe("meldingen afhandelen", () => {
   it("afkeuren kan zonder persoonlijk antwoord", () => {
     expect(reportActionSchema.safeParse({ reportId, action: "reject", response: "" }).success).toBe(true);
   });
+});import { describe as describeSender, expect as expectSender, it as itSender } from "vitest";
+import { senderTemplate } from "./report-actions";
+
+describeSender("senderTemplate", () => {
+  itSender("explains contact outside the app clearly", () => {
+    expectSender(senderTemplate("Vraagt om mijn nummer, foto's of afspreken")).toContain("contact buiten de app");
+  });
+  itSender("never names the reporter and always signs as the team", () => {
+    const t = senderTemplate("iets anders");
+    expectSender(t).toContain("het CeritaProject-team");
+    expectSender(t).not.toMatch(/Cailyne|melder/);
+  });
 });

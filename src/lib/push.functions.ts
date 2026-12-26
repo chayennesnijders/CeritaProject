@@ -913,3 +913,28 @@ export const notifyCareStep = createServerFn({ method: "POST" })
     }
     return { sent };
   });
+
+// The team sent a member a message (a member_warnings row, shown as a card on their Home): one push
+// so they see it. Only staff, only for a row they wrote in the last 5 minutes; the text stays in the app.
+export const notifyMemberNotice = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ memberId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin
+      .from("member_warnings")
+      .select("id, admin_id, created_at")
+      .eq("member_id", data.memberId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!row || row.admin_id !== context.userId) return { sent: 0 };
+    if (Date.now() - Date.parse(row.created_at) > 5 * 60_000) return { sent: 0 };
+    const sent = await pushToUser(data.memberId, {
+      title: "💬 Bericht van het CeritaProject-team",
+      body: "Open de app om het te lezen.",
+      link: "/home",
+      tag: `team-${row.id}`,
+    });
+    return { sent };
+  });
