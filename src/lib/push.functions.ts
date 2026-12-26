@@ -862,3 +862,54 @@ export const getLaunchChecks = createServerFn({ method: "POST" })
         : 0,
     };
   });
+
+// A coach (or admin) picked up or handled a care signal (update-111): tell the other admins straight
+// away. Only the name of who did it; never the signal or the note, since a push shows on a locked screen.
+export const notifyCareStep = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z.object({ alertId: z.string().uuid(), step: z.enum(["opgepakt", "afgehandeld"]) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: unknown }> };
+        };
+      };
+    };
+    const { data: alert } = (await db
+      .from("safety_alerts")
+      .select("id, claimed_by, handled_by, status")
+      .eq("id", data.alertId)
+      .maybeSingle()) as {
+      data: { claimed_by: string | null; handled_by: string | null; status: string } | null;
+    };
+    const by = data.step === "opgepakt" ? alert?.claimed_by : alert?.handled_by;
+    if (!alert || by !== context.userId) return { sent: 0 };
+    if (data.step === "afgehandeld" && alert.status !== "afgehandeld") return { sent: 0 };
+    const [{ data: who }, { data: roles }] = await Promise.all([
+      supabaseAdmin.from("profiles").select("display_name").eq("id", context.userId).maybeSingle(),
+      supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin"),
+    ]);
+    const name = who?.display_name ?? "Een coach";
+    let sent = 0;
+    for (const { user_id } of roles ?? []) {
+      if (user_id === context.userId) continue;
+      sent += await pushToUser(user_id, {
+        title:
+          data.step === "opgepakt"
+            ? `🎓 ${name} pakt een zorgsignaal op`
+            : `✅ ${name} heeft een zorgsignaal afgehandeld`,
+        body:
+          data.step === "opgepakt"
+            ? "Je hoort het zodra het is afgehandeld."
+            : "Lees in Beheer → Inbox wat er is gedaan.",
+        link: "/beheer",
+        tag: `zorg-${data.alertId}`,
+        urgent: true,
+      });
+    }
+    return { sent };
+  });

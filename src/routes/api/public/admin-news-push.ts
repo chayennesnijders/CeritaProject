@@ -75,7 +75,7 @@ export const Route = createFileRoute("/api/public/admin-news-push")({
             .lte("created_at", until),
           supabaseAdmin
             .from("safety_alerts")
-            .select("id")
+            .select("id, kind")
             .gt("created_at", since)
             .lte("created_at", until),
           supabaseAdmin
@@ -166,7 +166,68 @@ export const Route = createFileRoute("/api/public/admin-news-push")({
             title: "Nieuwe inzending voor het thema",
           })),
         ];
-        if (items.length === 0 && signups.length === 0) return Response.json({ sent: 0 });
+        // Care signals also go to the active coaches (update-111), urgent so quiet hours do not hold them.
+        // Never the text: a push shows on a locked screen.
+        let coachSent = 0;
+        const newCare = (care.data ?? []).filter((c) => (c as { kind?: string }).kind === "zorg");
+        if (newCare.length) {
+          const { data: coachRows } = await supabaseAdmin
+            .from("coaches")
+            .select("user_id")
+            .eq("active", true);
+          for (const { user_id } of coachRows ?? [])
+            coachSent += await pushToUser(user_id, {
+              title: "🆘 Nieuw zorgsignaal",
+              body:
+                newCare.length === 1
+                  ? "Iemand heeft misschien steun nodig. Kun jij het oppakken?"
+                  : `${newCare.length} jongeren hebben misschien steun nodig. Kun jij helpen?`,
+              link: "/coach",
+              tag: `coach-zorg-${until}`,
+              urgent: true,
+            });
+        }
+        // Nobody picked a care signal up after 30 minutes: tell the admins once.
+        const escDb = supabaseAdmin as unknown as {
+          from: (t: string) => {
+            update: (v: object) => {
+              eq: (k: string, v: string) => {
+                eq: (k: string, v: string) => {
+                  is: (k: string, v: null) => {
+                    is: (k: string, v: null) => {
+                      lt: (k: string, v: string) => { select: (c: string) => Promise<{ data: { id: string }[] | null }> };
+                    };
+                  };
+                };
+              };
+            };
+          };
+        };
+        const { data: stale } = await escDb
+          .from("safety_alerts")
+          .update({ escalated_at: until })
+          .eq("kind", "zorg")
+          .eq("status", "open")
+          .is("claimed_by", null)
+          .is("escalated_at", null)
+          .lt("created_at", new Date(Date.now() - 30 * 60_000).toISOString())
+          .select("id");
+        if (stale?.length) {
+          const { data: adminRows } = await supabaseAdmin
+            .from("user_roles")
+            .select("user_id")
+            .eq("role", "admin");
+          for (const { user_id } of adminRows ?? [])
+            coachSent += await pushToUser(user_id, {
+              title: "⏰ Zorgsignaal nog niet opgepakt",
+              body: `${stale.length === 1 ? "Een zorgsignaal ligt" : `${stale.length} zorgsignalen liggen`} al 30 minuten open. Wil jij kijken?`,
+              link: "/beheer",
+              tag: `zorg-open-${until}`,
+              urgent: true,
+            });
+        }
+
+        if (items.length === 0 && signups.length === 0) return Response.json({ sent: coachSent });
 
         const [{ data: wanted }, { data: roles }] = await Promise.all([
           supabaseAdmin.from("admin_news_seen").select("user_id").eq("push", true),

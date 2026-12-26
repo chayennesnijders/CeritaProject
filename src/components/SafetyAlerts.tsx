@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { HelpLines } from "@/components/HelpLines";
 import { Button } from "@/components/ui/button";
+import { CareAlerts, useCareAlerts } from "@/components/CareAlerts";
 
 const SOURCE: Record<string, string> = {
   post: "Bericht in een groep",
@@ -16,7 +17,10 @@ const SOURCE: Record<string, string> = {
 
 /** What kind of signal: worry about someone, or someone who may be a risk to young people. */
 const KIND: Record<string, { label: string; what: string }> = {
-  zorg: { label: "🆘 Zorgsignaal", what: "Iemand schreef iets over zelfmoord of zichzelf pijn doen." },
+  zorg: {
+    label: "🆘 Zorgsignaal",
+    what: "Iemand schreef iets over zelfmoord of zichzelf pijn doen.",
+  },
   contact: {
     label: "🛑 Vraagt jongeren om contact",
     what: "Dit account vroeg minderjarigen meerdere keren om een nummer, andere app, foto's, een afspraak of geheimhouding. Bekijk het gesprek, overweeg een time-out en ga na of dit wel een leeftijdsgenoot is.",
@@ -29,25 +33,47 @@ const KIND: Record<string, { label: string; what: string }> = {
 
 /** Beheer → Inbox: open care signals (words about suicide or self-harm), so an admin can reach out. */
 export function SafetyAlerts() {
+  // Until update-111 runs, care_alerts() is missing: then care signals stay in the old list.
+  const { data: care, isLoading } = useCareAlerts();
+  const careReady = isLoading || care != null;
+  return (
+    <>
+      <CareAlerts forAdmin />
+      <OtherSafetyAlerts includeCare={!careReady} />
+    </>
+  );
+}
+
+/** Safety signals that are not care signals (contact requests, new accounts): staff only. */
+function OtherSafetyAlerts({ includeCare }: { includeCare: boolean }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const { data } = useQuery({
-    queryKey: ["safety-alerts"],
+    queryKey: ["safety-alerts", includeCare],
     refetchInterval: 60_000,
     queryFn: async () => {
-      const { data: rows, error } = await supabase
-        .from("safety_alerts")
-        .select("*")
-        .eq("status", "open")
-        .order("created_at", { ascending: false });
+      let q = supabase.from("safety_alerts").select("*").eq("status", "open");
+      if (!includeCare) q = q.neq("kind", "zorg");
+      const { data: rows, error } = await q.order("created_at", { ascending: false });
       if (error)
         return {
           rows: [],
-          people: {} as Record<string, { display_name: string; age_group: string; birthdate: string | null; is_parent: boolean }>,
+          people: {} as Record<
+            string,
+            {
+              display_name: string;
+              age_group: string;
+              birthdate: string | null;
+              is_parent: boolean;
+            }
+          >,
         };
       const ids = [...new Set((rows ?? []).map((r) => r.author_id).filter(Boolean))] as string[];
       const { data: people } = ids.length
-        ? await supabase.from("profiles").select("id, display_name, age_group, birthdate, is_parent").in("id", ids)
+        ? await supabase
+            .from("profiles")
+            .select("id, display_name, age_group, birthdate, is_parent")
+            .in("id", ids)
         : { data: [] };
       return { rows: rows ?? [], people: Object.fromEntries((people ?? []).map((p) => [p.id, p])) };
     },
@@ -72,11 +98,10 @@ export function SafetyAlerts() {
 
   return (
     <section className="space-y-3 rounded-3xl border-2 border-destructive bg-card p-5 shadow-soft">
-      <h2 className="text-lg">🆘 Zorg- en veiligheidssignalen ({rows.length})</h2>
+      <h2 className="text-lg">🛑 Veiligheidssignalen ({rows.length})</h2>
       <p className="text-xs text-muted-foreground">
-        Iemand schreef iets over zelfmoord of zichzelf pijn doen. Diegene kreeg meteen hulpnummers
-        te zien. Stuur een lief bericht, verwijs naar 113 of de Kindertelefoon en volg je
-        veiligheidsplan. Bij direct gevaar: bel 112.
+        Accounts die jongeren om contact vragen of opvallend veel chatverzoeken sturen. Bekijk het
+        gesprek en het profiel. Alleen beheerders en moderators zien dit, coaches niet.
       </p>
       {rows.map((a) => {
         const who = a.author_id ? data?.people[a.author_id] : undefined;

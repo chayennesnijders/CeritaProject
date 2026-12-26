@@ -1,7 +1,16 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Bell, BookOpen, GraduationCap, Heart, PawPrint, Shield, ShoppingBag, Users } from "lucide-react";
+import {
+  Bell,
+  BookOpen,
+  GraduationCap,
+  Heart,
+  PawPrint,
+  Shield,
+  ShoppingBag,
+  Users,
+} from "lucide-react";
 import { setParentView, useParentView } from "@/lib/parent-view";
 import { setTeacherView, useTeacherView } from "@/lib/teacher-view";
 import { useInbox } from "@/lib/use-inbox";
@@ -163,8 +172,14 @@ function useCoachOpen(uid: string | undefined) {
         .eq("user_id", uid!)
         .maybeSingle();
       if (!me?.active) return null;
-      const { data } = await supabase.rpc("coach_questions");
-      return (data ?? []).filter((q) => q.status === "nieuw").length;
+      const [{ data }, { data: care }] = await Promise.all([
+        supabase.rpc("coach_questions"),
+        supabase.rpc("care_alerts" as never),
+      ]);
+      const openCare = (
+        (care ?? []) as unknown as { status: string; claimed_by: string | null }[]
+      ).filter((a) => a.status === "open" && (!a.claimed_by || a.claimed_by === uid)).length;
+      return (data ?? []).filter((q) => q.status === "nieuw").length + openCare;
     },
   });
   return data ?? null;
