@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useServerFn } from "@tanstack/react-start";
 import { sendLaunchMails } from "@/lib/launch-mail.functions";
+import { FEEDBACK_REASONS } from "@/lib/peek-mail";
 
 /**
  * Beheer → Overzicht: the waiting list. Counts per phone, copy the addresses (Android first), mark
@@ -159,6 +160,8 @@ export function WaitlistAdmin() {
             }}
           />
           <ReminderCard />
+          <PeekMailCard />
+          <FeedbackResults />
           <p className="text-xs text-muted-foreground">
             Mailen: kopieer de adressen en zet ze in je mail in <strong>BCC</strong>, zodat niemand
             elkaars adres ziet. Daarna tik je op "gemaild", zodat je niemand twee keer mailt.
@@ -401,10 +404,12 @@ function ReminderCard() {
 function LaunchMailCard({
   open,
   reminder = false,
+  peek = false,
   info,
 }: {
   open: { jongere: number; ouder: number };
   reminder?: boolean;
+  peek?: boolean;
   info?: { met_account: number; herinnerd: number };
 }) {
   const qc = useQueryClient();
@@ -416,7 +421,7 @@ function LaunchMailCard({
   async function test(kind: "jongere" | "ouder") {
     setBusy(`test-${kind}`);
     try {
-      const r = await send({ data: { kind, test: true, reminder } });
+      const r = await send({ data: { kind, test: true, reminder, peek } });
       toast.success(`Voorbeeld verstuurd naar ${r.to}. Kijk ook even in je spam.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Versturen lukte niet.");
@@ -430,7 +435,7 @@ function LaunchMailCard({
     let total = 0;
     try {
       for (let round = 0; round < 200; round++) {
-        const r = await send({ data: { kind, reminder } });
+        const r = await send({ data: { kind, reminder, peek } });
         total += r.sent;
         setProgress(`${total} verstuurd, nog ${r.left} te gaan…`);
         if (!r.left || !r.sent) break;
@@ -445,6 +450,7 @@ function LaunchMailCard({
       setProgress(null);
       void qc.invalidateQueries({ queryKey: ["waitlist"] });
       void qc.invalidateQueries({ queryKey: ["waitlist-reminder-open"] });
+      void qc.invalidateQueries({ queryKey: ["waitlist-peek-open"] });
     }
   }
   const groups = [
@@ -454,9 +460,20 @@ function LaunchMailCard({
   return (
     <div className="space-y-2 rounded-2xl border-2 border-primary bg-secondary p-3 text-sm text-secondary-foreground">
       <p className="font-semibold">
-        {reminder ? '🔔 Herinnering: "Je plek staat nog klaar"' : '🚀 Lanceermail: "De app is er!"'}
+        {peek
+          ? '👀 Derde mail: "Er gebeurt van alles op CeritaProject"'
+          : reminder
+            ? '🔔 Herinnering: "Je plek staat nog klaar"'
+            : '🚀 Lanceermail: "De app is er!"'}
       </p>
-      {reminder ? (
+      {peek ? (
+        <p className="text-xs">
+          Geen herinnering maar een kijkje: echte cijfers uit de app (verhalen gelezen,
+          groepsberichten, stemming) en één korte vraag: "Wat houdt je tegen?". Alleen naar wie nog
+          geen account heeft, en niemand krijgt hem twee keer. Er gaat niets vanzelf: jij verstuurt
+          hem. Stuur eerst een voorbeeld naar jezelf.
+        </p>
+      ) : reminder ? (
         <p className="text-xs">
           Eén herinnering, alleen naar wie met dat e-mailadres nog geen account heeft. Wie al een
           account maakte, krijgt niets. Niemand krijgt hem twee keer.
@@ -473,7 +490,7 @@ function LaunchMailCard({
       {groups.map(([kind, label]) => (
         <div key={kind} className="space-y-1.5 rounded-xl bg-card p-2 text-foreground">
           <p className="font-semibold">
-            {label}: {open[kind]} {reminder ? "zonder account" : "nog niet gemaild"}
+            {label}: {open[kind]} {reminder || peek ? "zonder account" : "nog niet gemaild"}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -518,6 +535,112 @@ function LaunchMailCard({
         </div>
       ))}
       {progress && <p className="text-xs font-semibold">{progress}</p>}
+    </div>
+  );
+}
+
+type PeekOpen = { jongere: number; ouder: number; verstuurd: number; account_na_mail: number };
+
+/** The third mail (update-112): sent by hand, only to addresses without an account. */
+export function PeekMailCard() {
+  const { data, isError } = useQuery({
+    queryKey: ["waitlist-peek-open"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("waitlist_peek_open" as never);
+      if (error) throw error;
+      return data as unknown as PeekOpen;
+    },
+  });
+  if (isError)
+    return (
+      <p className="rounded-2xl bg-muted p-3 text-xs">
+        👀 Derde mail sturen: plak eerst update-112 in Supabase → SQL Editor en klik Run.
+      </p>
+    );
+  if (!data) return null;
+  return (
+    <div className="space-y-2">
+      <LaunchMailCard open={data} peek />
+      {data.verstuurd > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {data.verstuurd} kregen de derde mail. Daarvan maakten er {data.account_na_mail} daarna
+          een account.
+        </p>
+      )}
+    </div>
+  );
+}
+
+type FeedbackStats = {
+  reasons: Record<string, number>;
+  notes: { reason: string; note: string; kind: string; at: string }[];
+};
+
+/** The answers to "Wat houdt je tegen?": totals per answer and the notes, never who wrote them. */
+export function FeedbackResults() {
+  const { data } = useQuery({
+    queryKey: ["waitlist-feedback"],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("waitlist_feedback_stats" as never);
+      if (error) return null;
+      return data as unknown as FeedbackStats;
+    },
+  });
+  if (!data) return null;
+  const total = Object.values(data.reasons).reduce((a, b) => a + b, 0);
+  if (total === 0)
+    return (
+      <p className="rounded-2xl bg-muted p-3 text-xs">
+        💭 Wat houdt ze tegen? Hier verschijnen de antwoorden zodra mensen reageren op de derde
+        mail.
+      </p>
+    );
+  const top = Math.max(1, ...Object.values(data.reasons));
+  return (
+    <div className="space-y-2 rounded-2xl border-2 border-primary bg-card p-3 text-sm">
+      <p className="font-semibold">💭 Wat houdt ze tegen? ({total} antwoorden)</p>
+      <ul className="space-y-1.5">
+        {FEEDBACK_REASONS.map((r) => {
+          const n = data.reasons[r.id] ?? 0;
+          return (
+            <li key={r.id} className="relative overflow-hidden rounded-xl px-3 py-1.5">
+              <span
+                className="absolute inset-y-0 left-0 rounded-xl bg-primary/15"
+                style={{ width: `${(n / top) * 100}%` }}
+                aria-hidden
+              />
+              <span className="relative flex justify-between gap-3">
+                <span>{r.label}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  {n} ({Math.round((n / total) * 100)}%)
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {data.notes.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-xs font-semibold">
+            Toelichtingen ({data.notes.length})
+          </summary>
+          <ul className="mt-2 space-y-1.5">
+            {data.notes.map((n, i) => (
+              <li key={i} className="rounded-xl bg-muted p-2 text-xs">
+                <span className="font-semibold">
+                  {n.kind === "ouder" ? "👨‍👩‍👧" : "🧑"}{" "}
+                  {FEEDBACK_REASONS.find((r) => r.id === n.reason)?.label ?? n.reason}:
+                </span>{" "}
+                {n.note}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <p className="text-xs text-muted-foreground">
+        Je ziet alleen de antwoorden, niet wie ze gaf.
+      </p>
     </div>
   );
 }

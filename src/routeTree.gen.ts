@@ -34,6 +34,7 @@ import { Route as VoorJongerenRouteImport } from './routes/voor-jongeren'
 import { Route as VoorOrganisatiesRouteImport } from './routes/voor-organisaties'
 import { Route as VoorOudersRouteImport } from './routes/voor-ouders'
 import { Route as VoorwaardenRouteImport } from './routes/voorwaarden'
+import { Route as WaaromRouteImport } from './routes/waarom'
 import { Route as WachtlijstRouteImport } from './routes/wachtlijst'
 import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]well-known/assetlinks[.]json'
 import { Route as AuthenticatedAgendaRouteImport } from './routes/_authenticated/agenda'
@@ -213,6 +214,11 @@ const VoorOudersRoute = VoorOudersRouteImport.update({
 const VoorwaardenRoute = VoorwaardenRouteImport.update({
   id: '/voorwaarden',
   path: '/voorwaarden',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WaaromRoute = WaaromRouteImport.update({
+  id: '/waarom',
+  path: '/waarom',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WachtlijstRoute = WachtlijstRouteImport.update({
@@ -542,6 +548,7 @@ export interface FileRoutesByFullPath {
   '/voor-organisaties': typeof VoorOrganisatiesRoute
   '/voor-ouders': typeof VoorOudersRoute
   '/voorwaarden': typeof VoorwaardenRoute
+  '/waarom': typeof WaaromRoute
   '/wachtlijst': typeof WachtlijstRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/agenda': typeof AuthenticatedAgendaRoute
@@ -624,6 +631,7 @@ export interface FileRoutesByTo {
   '/voor-organisaties': typeof VoorOrganisatiesRoute
   '/voor-ouders': typeof VoorOudersRoute
   '/voorwaarden': typeof VoorwaardenRoute
+  '/waarom': typeof WaaromRoute
   '/wachtlijst': typeof WachtlijstRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/agenda': typeof AuthenticatedAgendaRoute
@@ -708,6 +716,7 @@ export interface FileRoutesById {
   '/voor-organisaties': typeof VoorOrganisatiesRoute
   '/voor-ouders': typeof VoorOudersRoute
   '/voorwaarden': typeof VoorwaardenRoute
+  '/waarom': typeof WaaromRoute
   '/wachtlijst': typeof WachtlijstRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/_authenticated/agenda': typeof AuthenticatedAgendaRoute
@@ -792,6 +801,7 @@ export interface FileRouteTypes {
     | '/voor-organisaties'
     | '/voor-ouders'
     | '/voorwaarden'
+    | '/waarom'
     | '/wachtlijst'
     | '/.well-known/assetlinks.json'
     | '/agenda'
@@ -874,6 +884,7 @@ export interface FileRouteTypes {
     | '/voor-organisaties'
     | '/voor-ouders'
     | '/voorwaarden'
+    | '/waarom'
     | '/wachtlijst'
     | '/.well-known/assetlinks.json'
     | '/agenda'
@@ -957,6 +968,7 @@ export interface FileRouteTypes {
     | '/voor-organisaties'
     | '/voor-ouders'
     | '/voorwaarden'
+    | '/waarom'
     | '/wachtlijst'
     | '/.well-known/assetlinks.json'
     | '/_authenticated/agenda'
@@ -1041,6 +1053,7 @@ export interface RootRouteChildren {
   VoorOrganisatiesRoute: typeof VoorOrganisatiesRoute
   VoorOudersRoute: typeof VoorOudersRoute
   VoorwaardenRoute: typeof VoorwaardenRoute
+  WaaromRoute: typeof WaaromRoute
   WachtlijstRoute: typeof WachtlijstRoute
   DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
   ApiAuthEmailRoute: typeof ApiAuthEmailRoute
@@ -1227,6 +1240,13 @@ declare module '@tanstack/react-router' {
       path: '/voorwaarden'
       fullPath: '/voorwaarden'
       preLoaderRoute: typeof VoorwaardenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/waarom': {
+      id: '/waarom'
+      path: '/waarom'
+      fullPath: '/waarom'
+      preLoaderRoute: typeof WaaromRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/wachtlijst': {
@@ -1753,6 +1773,7 @@ const rootRouteChildren: RootRouteChildren = {
   VoorOrganisatiesRoute: VoorOrganisatiesRoute,
   VoorOudersRoute: VoorOudersRoute,
   VoorwaardenRoute: VoorwaardenRoute,
+  WaaromRoute: WaaromRoute,
   WachtlijstRoute: WachtlijstRoute,
   DotwellKnownAssetlinksDotjsonRoute: DotwellKnownAssetlinksDotjsonRoute,
   ApiAuthEmailRoute: ApiAuthEmailRoute,

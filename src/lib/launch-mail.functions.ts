@@ -17,6 +17,7 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
         kind: z.enum(["jongere", "ouder"]),
         test: z.boolean().optional(),
         reminder: z.boolean().optional(),
+        peek: z.boolean().optional(),
       })
       .parse(d),
   )
@@ -84,6 +85,43 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
         }
       }
 
+      /** The third mail (update-112): its own subject and template, with real numbers from the app. */
+      async function peekLines() {
+        const { peekLines: lines } = await import("@/lib/peek-mail");
+        const { data: n, error: e } = await supabaseAdmin.rpc("app_peek_numbers" as never);
+        if (e || !n) throw new Error("De cijfers lezen lukte niet. Is update-112 al gedraaid?");
+        return lines(n as never, parent);
+      }
+      async function peekHtml(store: string | null, token: string, lines: string[]) {
+        const { PeekEmail } = await import("@/lib/email-templates/peek");
+        return render(
+          React.createElement(PeekEmail, {
+            parent,
+            lines,
+            signupUrl: site.loginFor(parent ? "ouder" : "jongere"),
+            playUrl: site.PLAY_URL,
+            android: launchPhones(store).android,
+            answerBase: site.APP_URL,
+            token,
+          }),
+        );
+      }
+      async function sendPeek(mails: { to: string; html: string }[]) {
+        const { peekSubject } = await import("@/lib/peek-mail");
+        const res = await fetch("https://api.resend.com/emails/batch", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify(
+            mails.map((m) => ({ from, to: [m.to], subject: peekSubject(data.kind), html: m.html })),
+          ),
+        });
+        if (!res.ok) {
+          const body = (await res.text()).slice(0, 300);
+          console.error("peek-mail: Resend", res.status, body);
+          throw new Error(`Versturen lukte niet (Resend ${res.status}): ${body.slice(0, 200)}`);
+        }
+      }
+
       if (data.test) {
         let to = typeof context.claims?.email === "string" ? context.claims.email : undefined;
         if (!to) {
@@ -91,11 +129,15 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
           to = me.user?.email;
         }
         if (!to) throw new Error("Je eigen e-mailadres is niet bekend.");
-        await sendBatch([{ to, html: await html("beide") }]);
+        if (data.peek) {
+          const { EXAMPLE_TOKEN } = await import("@/lib/peek-mail");
+          await sendPeek([{ to, html: await peekHtml("beide", EXAMPLE_TOKEN, await peekLines()) }]);
+        } else await sendBatch([{ to, html: await html("beide") }]);
         return { sent: 1, left: 0, test: true, to };
       }
 
       if (data.reminder) return remind();
+      if (data.peek) return peek();
 
       const { data: rows, error } = await supabaseAdmin
         .from("waitlist")
@@ -144,6 +186,45 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
           const { error: markErr } = await supabaseAdmin
             .from("waitlist")
             .update({ reminded_at: new Date().toISOString() } as never)
+            .in(
+              "id",
+              rows.map((r) => r.id),
+            );
+          if (markErr) throw new Error("Verstuurd, maar markeren lukte niet. Stuur niet opnieuw.");
+        }
+        const left = (await targets(10000)).length;
+        return { sent: rows.length, left, test: false, to: null };
+      }
+
+      /** The third mail: only addresses without an account, each marked peeked_at once sent. */
+      async function peek() {
+        const targets = async (limit: number) => {
+          const { data: t, error: e } = await supabaseAdmin.rpc(
+            "waitlist_peek_targets" as never,
+            { _kind: data.kind, _limit: limit } as never,
+          );
+          if (e) throw new Error("De wachtlijst lezen lukte niet. Is update-112 al gedraaid?");
+          return (t ?? []) as unknown as {
+            id: string;
+            email: string;
+            store: string | null;
+            feedback_token: string;
+          }[];
+        };
+        const rows = await targets(LAUNCH_BATCH);
+        if (rows.length) {
+          const lines = await peekLines();
+          await sendPeek(
+            await Promise.all(
+              rows.map(async (r) => ({
+                to: r.email,
+                html: await peekHtml(r.store, r.feedback_token, lines),
+              })),
+            ),
+          );
+          const { error: markErr } = await supabaseAdmin
+            .from("waitlist")
+            .update({ peeked_at: new Date().toISOString() } as never)
             .in(
               "id",
               rows.map((r) => r.id),
