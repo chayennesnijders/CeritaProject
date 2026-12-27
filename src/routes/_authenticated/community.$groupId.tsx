@@ -1,4 +1,5 @@
 import { GraduationCap, Shield } from "lucide-react";
+import { TimeoutGate } from "@/components/TimeoutGate";
 import { JoinGroupDialog } from "@/components/JoinGroupDialog";
 import { GroupCheckIn } from "@/components/GroupCheckIn";
 import { ShyTip } from "@/components/ShyTip";
@@ -58,7 +59,11 @@ export const Route = createFileRoute("/_authenticated/community/$groupId")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: GroupPage,
+  component: () => (
+    <TimeoutGate>
+      <GroupPage />
+    </TimeoutGate>
+  ),
 });
 
 // Het toetsenbord van een telefoon bedekt de onderkant van het scherm.

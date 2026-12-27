@@ -938,3 +938,30 @@ export const notifyMemberNotice = createServerFn({ method: "POST" })
     });
     return { sent };
   });
+
+// Staff: a short-lived link to the photo or file of a reported private message (the storage rules
+// only let the two people in the chat read it). Only for a message that was reported.
+export const reportAttachmentUrl = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ reportId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: staff } = await context.supabase.rpc("is_staff", { _user_id: context.userId });
+    if (!staff) throw new Error("Alleen voor beheerders en moderators.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: report } = await supabaseAdmin
+      .from("reports")
+      .select("message_id")
+      .eq("id", data.reportId)
+      .maybeSingle();
+    if (!report?.message_id) return { url: null };
+    const { data: msg } = await supabaseAdmin
+      .from("direct_messages")
+      .select("attachment_path")
+      .eq("id", report.message_id)
+      .maybeSingle();
+    if (!msg?.attachment_path) return { url: null };
+    const { data: signed } = await supabaseAdmin.storage
+      .from("chat-files")
+      .createSignedUrl(msg.attachment_path, 600);
+    return { url: signed?.signedUrl ?? null };
+  });

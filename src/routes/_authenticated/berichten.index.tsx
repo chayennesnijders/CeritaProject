@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { TimeoutGate } from "@/components/TimeoutGate";
 import { chatRequestError } from "@/lib/chat-request";
 import { useReportReason } from "@/components/ReportReasonDialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,7 +30,11 @@ export const Route = createFileRoute("/_authenticated/berichten/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: InboxPage,
+  component: () => (
+    <TimeoutGate>
+      <InboxPage />
+    </TimeoutGate>
+  ),
 });
 
 function InboxPage() {
@@ -181,12 +186,10 @@ function InboxPage() {
   async function reportRequest(requesterId: string, name: string) {
     const why = await askReason(`Verzoek van ${name} melden`);
     if (!why?.trim()) return;
-    const { error } = await supabase
-      .from("reports")
-      .insert({
-        reporter_id: uid!,
-        reason: `Chatverzoek van ${name}: ${why.trim().slice(0, 500)}`,
-      });
+    const { error } = await supabase.from("reports").insert({
+      reporter_id: uid!,
+      reason: `Chatverzoek van ${name}: ${why.trim().slice(0, 500)}`,
+    });
     toast[error ? "error" : "success"](
       error ? error.message : "Gemeld. Een beheerder kijkt ernaar.",
     );

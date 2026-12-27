@@ -8,7 +8,8 @@ import { reportActionSchema } from "@/lib/report-actions";
 import { reportsQueryOptions } from "@/lib/reports";
 import { useMe } from "@/lib/auth";
 import { NOT_A_PEER } from "@/components/ReportReasonDialog";
-import { notifyMemberNotice } from "@/lib/push.functions";
+import { notifyMemberNotice, reportAttachmentUrl } from "@/lib/push.functions";
+import { ChatAttachment } from "@/components/ChatAttachment";
 import { senderTemplate } from "@/lib/report-actions";
 
 /** Possible adults posing as peers, and requests for numbers or photos, come first. */
@@ -27,7 +28,27 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
   const [senderFor, setSenderFor] = useState<string | null>(null);
   const [senderText, setSenderText] = useState("");
   const [sentTo, setSentTo] = useState<Set<string>>(new Set());
-  const targets = [...new Set((data ?? []).map((r) => r.post?.author_id ?? r.message?.sender_id ?? r.reported_user).filter(Boolean))] as string[];
+  // Who sent a reported private message (staff cannot read private messages themselves; update-113).
+  const dmReports = (data ?? []).filter((r) => r.message_id).map((r) => r.id);
+  const { data: dmInfo } = useQuery({
+    queryKey: ["report-message-info", dmReports.join(",")],
+    enabled: dmReports.length > 0,
+    queryFn: async () => {
+      const { data: rows, error } = await supabase.rpc("report_message_info" as never, { _reports: dmReports } as never);
+      if (error) return {};
+      return Object.fromEntries(((rows ?? []) as unknown as { report_id: string; sender_id: string; sender_name: string | null; sender_is_coach: boolean; has_attachment: boolean; attachment_type: string | null }[]).map((x) => [x.report_id, x]));
+    },
+  });
+  const targetOf = (r: NonNullable<typeof data>[number]) => r.post?.author_id ?? r.message?.sender_id ?? dmInfo?.[r.id]?.sender_id ?? r.reported_user;
+  const targets = [...new Set((data ?? []).map(targetOf).filter(Boolean))] as string[];
+  const [dmPhoto, setDmPhoto] = useState<Record<string, string>>({});
+  async function openDmPhoto(reportId: string) {
+    try {
+      const { url } = await reportAttachmentUrl({ data: { reportId } });
+      if (!url) { toast.error("De bijlage is er niet meer."); return; }
+      setDmPhoto((m) => ({ ...m, [reportId]: url }));
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Openen lukte niet."); }
+  }
   const { data: names } = useQuery({
     queryKey: ["report-target-names", targets.join(",")],
     enabled: targets.length > 0,
@@ -72,13 +93,19 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
     {error && <div role="alert" className="text-sm text-destructive">Meldingen konden niet worden geladen. <Button size="sm" variant="outline" onClick={() => refetch()}>Opnieuw proberen</Button></div>}
     {data?.length === 0 && <p className="text-sm text-muted-foreground">{closed ? "Nog geen afgehandelde meldingen." : "Geen open meldingen."}</p>}
     {[...(data ?? [])].sort((a, b) => Number(urgent(b.reason)) - Number(urgent(a.reason))).map((r) => {
-      const target = r.post?.author_id ?? r.message?.sender_id ?? r.reported_user;
+      const target = targetOf(r);
+      const dm = dmInfo?.[r.id];
       return <article key={r.id} className={`space-y-2 rounded-lg border bg-card p-4 text-sm ${urgent(r.reason) ? "border-2 border-destructive" : "border-border"}`}>
         {urgent(r.reason) && <p className="inline-block rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-destructive-foreground">⚠️ Mogelijk geen leeftijdsgenoot · eerst bekijken</p>}
         <h3 className="text-sm font-bold">{r.reporter?.display_name ?? "Lid"} · {r.reported_user ? "Persoon" : r.message_id ? "Privébericht" : r.post_id ? "Groepsbericht" : "Melding"}</h3>
         <p className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("nl-NL")}</p>
         <p className="break-words">{r.reason}</p>
+        {dm && <p className="text-xs font-semibold">Verstuurd door: {dm.sender_name ?? "Lid"}{dm.sender_is_coach ? " · 🎓 coach" : ""}</p>}
         {(r.post ?? r.message) && <blockquote className="break-words border-l-2 border-secondary pl-3 text-muted-foreground">{r.post?.body ?? r.message?.body}</blockquote>}
+        {r.post?.attachment_path && <ChatAttachment path={r.post.attachment_path} name={r.post.attachment_name} type={r.post.attachment_type} />}
+        {dm?.has_attachment && (dmPhoto[r.id]
+          ? (dm.attachment_type?.startsWith("image/") ? <a href={dmPhoto[r.id]} target="_blank" rel="noopener noreferrer" className="block w-64 max-w-full"><img src={dmPhoto[r.id]} alt="Bijlage" className="max-h-72 w-full rounded-xl object-cover" /></a> : <a href={dmPhoto[r.id]} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold underline">Bijlage openen</a>)
+          : <Button size="sm" variant="outline" onClick={() => void openDmPhoto(r.id)}>📎 Bijlage bekijken</Button>)}
         {closed ? <div className="border-t border-border pt-2"><p className="font-semibold">{r.status === "afgewezen" ? "Afgekeurd" : r.status === "beantwoord" ? "Beantwoord" : "Afgehandeld"}</p><p className="whitespace-pre-wrap break-words">{r.response}</p></div> : <>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" disabled={busy !== null} onClick={() => { setReplyId(r.id); setText(""); setSenderFor(null); }}><MessageCircle className="size-4" />Beantwoorden</Button>

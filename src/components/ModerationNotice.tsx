@@ -80,7 +80,8 @@ export function ModerationNotice() {
         <div className="rounded-3xl border-2 border-ink bg-card p-4 text-sm shadow-hard">
           <p className="font-extrabold">⏸️ Je hebt een time-out</p>
           <p className="mt-1">
-            Tot {new Date(timeout.until).toLocaleString("nl-NL")} kun je niet in groepen posten.
+            Tot {new Date(timeout.until).toLocaleString("nl-NL")} kun je niet in de groepschats en
+            privéchats. De rest van de app kun je gewoon gebruiken.
             {timeout.reason ? ` Reden: ${timeout.reason}` : ""}
           </p>
           {okButton(timeoutKey(timeout.until))}

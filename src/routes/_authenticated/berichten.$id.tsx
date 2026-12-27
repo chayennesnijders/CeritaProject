@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { TimeoutGate } from "@/components/TimeoutGate";
 import { NeedBadge, NeedPicker } from "@/components/NeedPicker";
 import type { NeedId } from "@/lib/needs";
 import { useReportReason } from "@/components/ReportReasonDialog";
@@ -50,7 +51,11 @@ export const Route = createFileRoute("/_authenticated/berichten/$id")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: ChatPage,
+  component: () => (
+    <TimeoutGate>
+      <ChatPage />
+    </TimeoutGate>
+  ),
 });
 
 type DmRow = Database["public"]["Tables"]["direct_messages"]["Row"];
@@ -371,13 +376,11 @@ function ChatPage() {
     // Ask first (in the app), so a mis-tap doesn't report someone right away.
     const why = await askReason("Bericht melden");
     if (!why) return;
-    const { error } = await supabase
-      .from("reports")
-      .insert({
-        reporter_id: uid!,
-        message_id: msgId,
-        reason: `Privébericht van ${data?.name}: "${text.slice(0, 400)}" · Reden: ${why.slice(0, 300)}`,
-      });
+    const { error } = await supabase.from("reports").insert({
+      reporter_id: uid!,
+      message_id: msgId,
+      reason: `Privébericht van ${data?.name}: "${text.slice(0, 400)}" · Reden: ${why.slice(0, 300)}`,
+    });
     toast[error ? "error" : "success"](
       error ? error.message : "Gemeld. Een beheerder kijkt ernaar.",
     );

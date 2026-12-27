@@ -395,7 +395,7 @@ export function AdminPanel() {
             <h2 className="text-lg">Lid waarschuwen of time-out geven</h2>
             <p className="mt-1 text-xs text-muted-foreground">
               Zoek een lid op naam of @gebruikersnaam. Een waarschuwing verschijnt als kaartje op de
-              homepagina van het lid; bij een time-out kan het lid niet in groepen posten.
+              homepagina van het lid; bij een time-out kan het lid niet in de groepschats en privéchats (de rest van de app wel).
             </p>
             <Input
               placeholder="Zoek een lid…"
