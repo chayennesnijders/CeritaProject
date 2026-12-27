@@ -19,7 +19,7 @@ export const LIVE_SESSION_KEY = "cerita-live-session";
 /** How often the app says "I'm here" while it is open and visible. */
 export const LIVE_PING_MS = 60_000;
 /** Above this many residents one figure stands for several people, so the page stays quick. */
-export const MAX_FIGURES = 1200;
+export const MAX_FIGURES = 250;
 
 export const total = (c: Counts | undefined) => KINDS.reduce((t, k) => t + (c?.[k] ?? 0), 0);
 
@@ -27,13 +27,39 @@ export const total = (c: Counts | undefined) => KINDS.reduce((t, k) => t + (c?.[
 export const perFigure = (residents: number) => Math.max(1, Math.ceil(residents / MAX_FIGURES));
 
 /** The figures to draw, in a fixed order per kind (so nobody jumps around between refreshes). */
-export function figureList(residents: Counts, today: Counts): { kind: Kind; isNew: boolean }[] {
-  const per = perFigure(total(residents));
+export function figureList(
+  residents: Counts,
+  today: Counts,
+  per = perFigure(total(residents)),
+): { kind: Kind; isNew: boolean }[] {
   const out: { kind: Kind; isNew: boolean }[] = [];
   for (const k of KINDS) {
     const n = Math.ceil((residents[k] ?? 0) / per);
     const fresh = Math.min(n, Math.ceil((today[k] ?? 0) / per));
     for (let i = 0; i < n; i++) out.push({ kind: k, isNew: i >= n - fresh });
+  }
+  return out;
+}
+
+/**
+ * Everyone in the village: residents at home (today's new ones marked) and the live ones, who
+ * leave home for the square. One figure per person until the village gets very big.
+ */
+export function villageFigures(
+  residents: Counts,
+  today: Counts,
+  live: Counts,
+): { kind: Kind; isNew: boolean; live: boolean }[] {
+  const per = perFigure(total(residents));
+  const home: Counts = {};
+  for (const k of KINDS) home[k] = Math.max(0, (residents[k] ?? 0) - (live[k] ?? 0));
+  const out = figureList(home, today, per).map((f) => ({ ...f, live: false }));
+  for (const k of KINDS) {
+    const n = Math.min(
+      Math.ceil((live[k] ?? 0) / per),
+      Math.ceil((residents[k] ?? live[k] ?? 0) / per),
+    );
+    for (let i = 0; i < n; i++) out.push({ kind: k, isNew: false, live: true });
   }
   return out;
 }

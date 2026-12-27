@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TriggerText } from "@/components/TriggerText";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -158,7 +159,7 @@ export function CareAlerts({ forAdmin = false }: { forAdmin?: boolean }) {
                 </span>
               )}
             </p>
-            <p className="whitespace-pre-wrap rounded-xl bg-card p-2">"{a.excerpt}"</p>
+            <TriggerText text={a.excerpt} />
             <p className="text-xs">
               {a.claimed_by
                 ? `🎓 ${mine ? "Jij pakt" : `${a.claimed_name ?? "Iemand"} pakt`} dit op sinds ${when(a.claimed_at ?? a.created_at)}`

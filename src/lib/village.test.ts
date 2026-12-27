@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { comparison, daysSince, figureList, houseCount, perFigure, total } from "./village";
+import {
+  comparison,
+  daysSince,
+  figureList,
+  houseCount,
+  perFigure,
+  total,
+  villageFigures,
+} from "./village";
 
 describe("Ceritadorp", () => {
   it("draws one figure per resident and marks today's new ones", () => {
@@ -9,9 +17,15 @@ describe("Ceritadorp", () => {
     expect(total({ jongere: 3, ouder: 1 })).toBe(4);
   });
   it("lets one figure stand for several people in a very big village", () => {
-    expect(perFigure(1200)).toBe(1);
-    expect(perFigure(1201)).toBe(2);
-    expect(figureList({ jongere: 5000 }, {}).length).toBeLessThanOrEqual(1200);
+    expect(perFigure(250)).toBe(1);
+    expect(perFigure(251)).toBe(2);
+    expect(figureList({ jongere: 5000 }, {}).length).toBeLessThanOrEqual(250);
+  });
+  it("moves live residents from home to the square", () => {
+    const f = villageFigures({ jongere: 4, coach: 1 }, { jongere: 1 }, { jongere: 2, coach: 1 });
+    expect(f).toHaveLength(5);
+    expect(f.filter((x) => x.live).map((x) => x.kind)).toEqual(["jongere", "jongere", "coach"]);
+    expect(f.filter((x) => !x.live && x.isNew)).toHaveLength(1);
   });
   it("grows houses with the village", () => {
     expect(houseCount(0)).toBe(3);

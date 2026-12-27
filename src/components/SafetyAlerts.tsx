@@ -1,4 +1,5 @@
 import { memberBand } from "@/lib/member-band";
+import { TriggerText } from "@/components/TriggerText";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -131,7 +132,11 @@ function OtherSafetyAlerts({ includeCare }: { includeCare: boolean }) {
                 </span>
               )}
             </p>
-            <p className="whitespace-pre-wrap rounded-xl bg-card p-2">"{a.excerpt}"</p>
+            {a.kind === "zorg" ? (
+              <TriggerText text={a.excerpt} />
+            ) : (
+              <p className="whitespace-pre-wrap rounded-xl bg-card p-2">"{a.excerpt}"</p>
+            )}
             <Button size="sm" className="rounded-full" onClick={() => handled(a.id)}>
               ✓ Ik heb contact gezocht / afgehandeld
             </Button>
