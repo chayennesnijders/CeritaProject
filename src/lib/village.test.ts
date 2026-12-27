@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  zoneAt,
+  zonePlan,
+  zonePos,
   comparison,
   daysSince,
   figureList,
@@ -43,5 +46,25 @@ describe("Ceritadorp", () => {
   it("counts days since the first resident", () => {
     expect(daysSince("2026-12-01", new Date("2026-12-27T12:00:00Z"))).toBe(27);
     expect(daysSince(null, new Date())).toBe(0);
+  });
+  it("opens a new part of the forest every 10 residents", () => {
+    expect(zonePlan(0)).toEqual({
+      open: 1,
+      next: { name: "De woonwijk", emoji: "🏡", remaining: 10 },
+    });
+    expect(zonePlan(9).open).toBe(1);
+    expect(zonePlan(10).open).toBe(2);
+    expect(zonePlan(11)).toEqual({
+      open: 2,
+      next: { name: "De school", emoji: "🏫", remaining: 9 },
+    });
+    expect(zonePlan(19).next.remaining).toBe(1);
+    expect(zoneAt(13).name).toBe("De woonwijk 2");
+  });
+  it("lays the zones out along a winding trail", () => {
+    expect(zonePos(0)).toEqual({ x: 0, z: 0 });
+    expect(zonePos(3)).toEqual({ x: 48, z: 0 });
+    expect(zonePos(4)).toEqual({ x: 48, z: -16 });
+    expect(zonePos(7)).toEqual({ x: 0, z: -16 });
   });
 });

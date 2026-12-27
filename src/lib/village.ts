@@ -108,3 +108,62 @@ export function rand(i: number, salt = 0): number {
   const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
+
+/** Every 10 residents a new part of the forest opens up. */
+export const RESIDENTS_PER_ZONE = 10;
+export const ZONES = [
+  { id: "plein", name: "Het plein", emoji: "⛲" },
+  { id: "woonwijk", name: "De woonwijk", emoji: "🏡" },
+  { id: "school", name: "De school", emoji: "🏫" },
+  { id: "speeltuin", name: "De speeltuin", emoji: "🛝" },
+  { id: "zwembad", name: "Het zwembad", emoji: "🏊" },
+  { id: "markt", name: "De markt", emoji: "🍎" },
+  { id: "sportveld", name: "Het sportveld", emoji: "⚽" },
+  { id: "meer", name: "Het meertje", emoji: "🦆" },
+  { id: "bieb", name: "De bibliotheek", emoji: "📚" },
+  { id: "terras", name: "Het ijsterras", emoji: "🍦" },
+  { id: "muziek", name: "De muziektent", emoji: "🎵" },
+  { id: "moestuin", name: "De moestuin", emoji: "🥕" },
+  { id: "kampvuur", name: "Het kampvuur", emoji: "🔥" },
+] as const;
+export type ZoneId = (typeof ZONES)[number]["id"];
+
+/** The zone at place i; after the list runs out new neighbourhoods keep coming. */
+export function zoneAt(i: number): { id: ZoneId; name: string; emoji: string } {
+  if (i < ZONES.length) return ZONES[i]!;
+  const extra = ["woonwijk", "speeltuin", "terras", "markt", "meer"] as const;
+  const id = extra[(i - ZONES.length) % extra.length]!;
+  const base = ZONES.find((z) => z.id === id)!;
+  return {
+    id,
+    name: `${base.name} ${Math.floor((i - ZONES.length) / extra.length) + 2}`,
+    emoji: base.emoji,
+  };
+}
+
+/** How many zones are open (at least the square) and how many residents until the next one. */
+export function zonePlan(residents: number): {
+  open: number;
+  next: { name: string; emoji: string; remaining: number };
+} {
+  const n = Math.max(0, Math.floor(residents));
+  const open = 1 + Math.floor(n / RESIDENTS_PER_ZONE);
+  const z = zoneAt(open);
+  return {
+    open,
+    next: {
+      name: z.name,
+      emoji: z.emoji,
+      remaining: RESIDENTS_PER_ZONE - (n % RESIDENTS_PER_ZONE),
+    },
+  };
+}
+
+/** Where zone i lies in the forest: a winding trail, four zones per row. */
+export const ZONE_GAP = 16;
+export function zonePos(i: number): { x: number; z: number } {
+  const row = Math.floor(i / 4);
+  const col = i % 4;
+  const c = row % 2 ? 3 - col : col;
+  return { x: c * ZONE_GAP, z: 0 - row * ZONE_GAP };
+}

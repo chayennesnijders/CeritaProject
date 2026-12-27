@@ -51,16 +51,18 @@ export function Village() {
       <div>
         <h2 className="text-xl">🏡 Ceritadorp</h2>
         <p className="text-sm text-muted-foreground">
-          Elk poppetje is iemand die voor CeritaProject heeft gekozen. Wie de app nu open heeft,
-          staat op het dorpsplein met een kloppend hartje. Geen namen en geen plekken: alleen
-          aantallen. Beheerders tellen niet mee.
+          Elk poppetje is iemand die voor CeritaProject heeft gekozen. Je dorp ligt in een groot bos
+          en bij elke 10 bewoners komt er een nieuwe plek bij: een school, een zwembad, een markt en
+          nog veel meer. Swipe om door het bos te lopen. Wie de app nu open heeft, loopt rond met
+          een kloppend hartje. Geen namen en geen plekken: alleen aantallen. Beheerders tellen niet
+          mee.
         </p>
       </div>
       {error && <p className="text-sm text-destructive">Draai eerst update-114 in Supabase.</p>}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat big={n} label="bewoners" />
-        <Stat big={nLive} label="nu op het plein" dot />
+        <Stat big={nLive} label="nu in de app" dot />
         <Stat big={nToday} label="nieuw vandaag" />
       </div>
 
@@ -85,7 +87,7 @@ export function Village() {
       )}
 
       <div className="overflow-hidden rounded-3xl ring-1 ring-border">
-        <Village3D figures={figures} />
+        <Village3D figures={figures} residents={n} />
       </div>
       {perFigure(n) > 1 && (
         <p className="text-xs text-muted-foreground">
@@ -102,8 +104,8 @@ export function Village() {
         ))}
       </div>
       <p className="text-xs text-muted-foreground">
-        🎓 coach · 👓 leraar · iets groter: ouder · 🎉 feestmutsje: vandaag nieuw · 💗 op het plein:
-        nu in de app
+        🎓 coach · 👓 leraar · iets groter: ouder · 🎉 feestmutsje: vandaag nieuw · 💗 hartje: nu in
+        de app
       </p>
 
       {data?.growth && data.growth.length > 1 && <Growth points={data.growth} />}
