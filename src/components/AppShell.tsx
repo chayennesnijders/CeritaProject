@@ -41,6 +41,8 @@ import { useAdminNews } from "@/lib/use-admin-news";
 import { setParentView, useActsAsParent, useParentView } from "@/lib/parent-view";
 import { setTeacherView, useActsAsTeacher, useTeacherView } from "@/lib/teacher-view";
 import { supabase } from "@/integrations/supabase/client";
+import { geoLivePing } from "@/lib/geo.functions";
+import { LIVE_PING_MS, LIVE_SESSION_KEY } from "@/lib/geo";
 
 const tabs = [
   { to: "/home", label: "Home", icon: Home },
@@ -85,6 +87,29 @@ export function AppShell() {
   const navigate = useNavigate();
   // Room for the music bar above the menu while something plays.
   const playing = !!useNowPlaying();
+  // While the app is open and visible: a rough spot for the live dots on the globe in Beheer
+  // (a random id per session, never the account; admins are skipped on the server).
+  useEffect(() => {
+    if (!me?.user.id || me.isAdmin) return;
+    let session: string;
+    try {
+      session = sessionStorage.getItem(LIVE_SESSION_KEY) ?? crypto.randomUUID();
+      sessionStorage.setItem(LIVE_SESSION_KEY, session);
+    } catch {
+      session = crypto.randomUUID();
+    }
+    const ping = () => {
+      if (document.visibilityState === "visible")
+        void geoLivePing({ data: { session } }).catch(() => {});
+    };
+    ping();
+    const timer = window.setInterval(ping, LIVE_PING_MS);
+    document.addEventListener("visibilitychange", ping);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", ping);
+    };
+  }, [me?.user.id, me?.isAdmin]);
   // Once a day: note that this member opened the app (only the date), and claim an ambassador's link once.
   useEffect(() => {
     if (!me?.user.id) return;

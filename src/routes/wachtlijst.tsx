@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { geoWaitlistSignup } from "@/lib/geo.functions";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { LegalLinks } from "@/components/LegalPage";
@@ -98,6 +99,8 @@ function WaitlistPage() {
       // Joined while places were left: one of the first 500 (the server decides in the end).
       setWasPioneer(!isParent && placesLeft !== null && placesLeft > 0);
       setDone(true);
+      // One count on the globe in Beheer (only a rough spot, never the address or e-mail).
+      void geoWaitlistSignup({ data: { email: email.trim() } }).catch(() => {});
     }
   }
 
