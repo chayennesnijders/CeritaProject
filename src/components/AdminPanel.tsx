@@ -18,7 +18,7 @@ import { AnnouncementSender } from "@/components/AnnouncementSender";
 import { ArticleComposer } from "@/components/ArticleComposer";
 import { AdminGroupRow } from "@/components/AdminGroupRow";
 import { WebsiteStats } from "@/components/WebsiteStats";
-import { GeoGlobe } from "@/components/GeoGlobe";
+import { Village } from "@/components/Village";
 import { ShopOrdersAdmin } from "@/components/ShopOrdersAdmin";
 import { StorySubmissionsAdmin } from "@/components/StorySubmissionsAdmin";
 import { AdminNews } from "@/components/AdminNews";
@@ -55,7 +55,7 @@ const TABS = [
   { id: "start", label: "🏠 Start" },
   { id: "nieuws", label: "Nieuws" },
   { id: "website", label: "🌐 Website" },
-  { id: "wereldbol", label: "🌍 Wereldbol" },
+  { id: "dorp", label: "🏡 Ceritadorp" },
   { id: "livegang", label: "🚀 Livegang" },
   { id: "berichten", label: "Berichten" },
   { id: "vragen", label: "Vragen" },
@@ -604,7 +604,7 @@ export function AdminPanel() {
       )}
 
       {tab === "website" && <WebsiteStats />}
-      {tab === "wereldbol" && <GeoGlobe />}
+      {tab === "dorp" && <Village />}
 
       {tab === "groepen" && (
         <div className="space-y-5">

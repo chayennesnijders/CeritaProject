@@ -41,8 +41,7 @@ import { useAdminNews } from "@/lib/use-admin-news";
 import { setParentView, useActsAsParent, useParentView } from "@/lib/parent-view";
 import { setTeacherView, useActsAsTeacher, useTeacherView } from "@/lib/teacher-view";
 import { supabase } from "@/integrations/supabase/client";
-import { geoLivePing } from "@/lib/geo.functions";
-import { LIVE_PING_MS, LIVE_SESSION_KEY } from "@/lib/geo";
+import { LIVE_PING_MS, LIVE_SESSION_KEY } from "@/lib/village";
 
 const tabs = [
   { to: "/home", label: "Home", icon: Home },
@@ -87,8 +86,8 @@ export function AppShell() {
   const navigate = useNavigate();
   // Room for the music bar above the menu while something plays.
   const playing = !!useNowPlaying();
-  // While the app is open and visible: a rough spot for the live dots on the globe in Beheer
-  // (a random id per session, never the account; admins are skipped on the server).
+  // While the app is open and visible: "I'm here" for the live figures in Ceritadorp (Beheer).
+  // Only a random id per session and the kind of account are kept; admins are skipped.
   useEffect(() => {
     if (!me?.user.id || me.isAdmin) return;
     let session: string;
@@ -100,7 +99,7 @@ export function AppShell() {
     }
     const ping = () => {
       if (document.visibilityState === "visible")
-        void geoLivePing({ data: { session } }).catch(() => {});
+        void supabase.rpc("i_am_live" as never, { _session: session } as never);
     };
     ping();
     const timer = window.setInterval(ping, LIVE_PING_MS);
