@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { heardCounts } from "@/lib/heard-from";
 import { MAILS, rate, type MailId } from "@/lib/mail-clicks";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -153,6 +154,7 @@ export function WaitlistAdmin() {
               <strong>?bron=whatsapp</strong>. Dan zie je het hier.
             </p>
           </div>
+          <HeardFromStats />
           <LaunchMailCard
             open={{
               jongere: all.filter((r) => (r.kind ?? "jongere") === "jongere" && !r.mailed_at)
@@ -722,6 +724,68 @@ function MailNum({ n, label }: { n: number; label: string }) {
     <div>
       <p className="text-lg font-bold tabular-nums">{n}</p>
       <p className="text-[11px] leading-tight text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+
+/** "Waar ken je CeritaProject van?" (update-116): totals per choice, never who. */
+export function HeardFromStats() {
+  const { data, error } = useQuery({
+    queryKey: ["admin-heard-stats"],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("admin_heard_stats" as never);
+      if (error) throw error;
+      return data as unknown as {
+        waitlist: Record<string, number>;
+        accounts: Record<string, number>;
+      };
+    },
+  });
+  if (error)
+    return (
+      <p className="rounded-2xl bg-muted p-3 text-xs">
+        📣 Draai update-116 in Supabase om te zien waar mensen CeritaProject van kennen.
+      </p>
+    );
+  if (!data) return null;
+  const both: Record<string, number> = { ...data.waitlist };
+  for (const [k, n] of Object.entries(data.accounts)) both[k] = (both[k] ?? 0) + n;
+  const { total, rows } = heardCounts(both);
+  const top = Math.max(1, ...rows.map((r) => r.count));
+  return (
+    <div className="space-y-2 rounded-2xl border-2 border-primary bg-card p-3 text-sm">
+      <p className="font-semibold">📣 Waar kennen ze CeritaProject van? ({total})</p>
+      {total === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          Nog geen antwoorden. Iedereen die zich vanaf nu aanmeldt (wachtlijst of account) kiest het
+          hier.
+        </p>
+      ) : (
+        <ul className="space-y-1.5">
+          {rows.map((r) => (
+            <li key={r.id} className="relative overflow-hidden rounded-xl px-3 py-1.5">
+              <span
+                className="absolute inset-y-0 left-0 rounded-xl bg-primary/15"
+                style={{ width: `${(r.count / top) * 100}%` }}
+                aria-hidden
+              />
+              <span className="relative flex justify-between gap-3">
+                <span>
+                  {r.emoji} {r.label}
+                </span>
+                <span className="tabular-nums text-muted-foreground">
+                  {r.count} ({Math.round((r.count / Math.max(total, 1)) * 100)}%)
+                  <span className="ml-1 text-[11px]">
+                    · wachtlijst {data.waitlist[r.id] ?? 0} · account {data.accounts[r.id] ?? 0}
+                  </span>
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-[11px] text-muted-foreground">Alleen aantallen, nooit wie.</p>
     </div>
   );
 }

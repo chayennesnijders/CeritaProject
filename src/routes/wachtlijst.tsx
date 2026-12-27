@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { HeardFromPicker } from "@/components/HeardFromPicker";
+import type { HeardFrom } from "@/lib/heard-from";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { LegalLinks } from "@/components/LegalPage";
@@ -56,6 +58,7 @@ function WaitlistPage() {
   const [email, setEmail] = useState("");
   const [age, setAge] = useState<number | null>(null);
   const [store, setStore] = useState<WaitlistStore | null>(null);
+  const [heard, setHeard] = useState<HeardFrom | null>(null);
   const [parentOk, setParentOk] = useState(false);
   const [privacyOk, setPrivacyOk] = useState(false);
   const [trap, setTrap] = useState(""); // hidden field: only bots fill it in
@@ -74,7 +77,7 @@ function WaitlistPage() {
       .then(({ data, error }) => setPlacesLeft(error ? null : (data ?? null)));
   }, [done]);
 
-  const problem = waitlistProblem({ kind, email, age, store, parentOk, privacyOk });
+  const problem = waitlistProblem({ kind, email, age, store, parentOk, privacyOk, heard });
   const tooYoung = !isParent && age !== null && age < MIN_AGE;
 
   async function join() {
@@ -84,14 +87,18 @@ function WaitlistPage() {
     }
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase.rpc("join_waitlist", {
+    const args = {
       _email: email.trim(),
       _age: isParent ? null : age!,
       _store: store!,
       _parent_ok: !isParent && parentOk,
       _source: bron ?? "",
       _kind: kind,
-    });
+    };
+    let { error: err } = await supabase.rpc("join_waitlist", { ...args, _heard: heard } as never);
+    // Before update-116 the database does not know _heard yet: sign up without it.
+    if (err && /join_waitlist|_heard|function/i.test(err.message))
+      ({ error: err } = await supabase.rpc("join_waitlist", args));
     setBusy(false);
     if (err) setError(err.message.includes("vanaf 13") ? problem : err.message);
     else {
@@ -313,6 +320,8 @@ function WaitlistPage() {
                     De Android-versie komt als eerste, de iPhone-versie daarna.
                   </p>
                 </div>
+
+                <HeardFromPicker value={heard} onChange={setHeard} />
 
                 {!isParent && age !== null && age < PARENT_AGE && (
                   <label className="flex items-start gap-2 text-sm">

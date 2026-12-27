@@ -1,4 +1,6 @@
 import { Riti } from "@/components/Riti";
+import { HeardFromPicker } from "@/components/HeardFromPicker";
+import { HEARD_MISSING, type HeardFrom } from "@/lib/heard-from";
 import { LegalLinks } from "@/components/LegalPage";
 import { createFileRoute, Link, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { isStudioHost } from "@/lib/site";
@@ -63,6 +65,7 @@ function AuthPage() {
   const [birthdate, setBirthdate] = useState("");
   // Young people and coaches confirm that their birthdate is real (it decides who they meet).
   const [ageTrue, setAgeTrue] = useState(false);
+  const [heard, setHeard] = useState<HeardFrom | null>(null);
   // Young people (13–27) or a parent/carer: parents get their own environment and no birthdate.
   // Teachers coming from /lessen (?rol=leraar) start on "Ik ben leraar" and on signing up.
   // Links from the website and mails open the right option: ?rol=leraar, ouder, jongere or klantenzoeker.
@@ -187,6 +190,11 @@ function AuthPage() {
       if (mode === "up") {
         const parent = who === "ouder";
         const teacher = who === "leraar" || who === "klantenzoeker" || who === "studio";
+        const asksHeard = who !== "studio" && who !== "klantenzoeker";
+        if (asksHeard && !heard) {
+          setError(HEARD_MISSING);
+          return;
+        }
         if (!parent && !teacher && !ageTrue) {
           setError("Vink aan dat je geboortedatum klopt.");
           return;
@@ -206,14 +214,14 @@ function AuthPage() {
             // into a parent account (become_parent), see BirthdateGate.
             // A teacher too; they enter their school code next (become_teacher).
             data: parent
-              ? { display_name: name, wants_parent: true }
+              ? { display_name: name, wants_parent: true, heard_from: heard }
               : who === "klantenzoeker"
                 ? { display_name: name, wants_partner: true, partner_code: partnerCode }
                 : who === "studio"
                   ? { display_name: name, wants_studio: studioSide ?? true }
                   : teacher
-                    ? { display_name: name, wants_teacher: true }
-                    : { display_name: name, birthdate },
+                    ? { display_name: name, wants_teacher: true, heard_from: heard }
+                    : { display_name: name, birthdate, heard_from: heard },
           },
         });
         if (error) throw error;
@@ -528,6 +536,9 @@ function AuthPage() {
                   </div>
                 )}
               </>
+            )}
+            {mode === "up" && who !== "studio" && who !== "klantenzoeker" && (
+              <HeardFromPicker value={heard} onChange={setHeard} />
             )}
             <div>
               <Label htmlFor="e">E-mail</Label>

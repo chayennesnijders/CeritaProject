@@ -18,6 +18,10 @@ describe("waitlist", () => {
     expect(waitlistProblem({ ...ok, age: 14 })).toMatch(/ouder/);
     expect(waitlistProblem({ ...ok, age: 14, parentOk: true })).toBeNull();
   });
+  it("asks where they know us from when the form has that question", () => {
+    expect(waitlistProblem({ ...ok, heard: null })).toMatch(/kent/);
+    expect(waitlistProblem({ ...ok, heard: "tiktok" })).toBeNull();
+  });
   it("asks for what is missing", () => {
     expect(waitlistProblem({ ...ok, email: "noor@" })).toMatch(/e-mailadres/);
     expect(waitlistProblem({ ...ok, age: null })).toMatch(/oud/);
