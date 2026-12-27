@@ -7,6 +7,18 @@ import { useMe } from "@/lib/auth";
 import { HelpLines } from "@/components/HelpLines";
 import { Button } from "@/components/ui/button";
 import { CareAlerts, useCareAlerts } from "@/components/CareAlerts";
+import { MemberProfileDialog } from "@/components/MemberProfileDialog";
+import { UserAvatar } from "@/components/UserAvatar";
+import { useState } from "react";
+
+/** "Account van 3 dagen oud": how new an account is matters most for these signals. */
+function accountAge(createdAt: string): string {
+  const days = Math.floor((Date.now() - new Date(createdAt).getTime()) / 86_400_000);
+  if (days < 1) return "account van vandaag";
+  if (days === 1) return "account van 1 dag oud";
+  if (days < 60) return `account van ${days} dagen oud`;
+  return `lid sinds ${new Date(createdAt).toLocaleDateString("nl-NL", { month: "long", year: "numeric" })}`;
+}
 
 const SOURCE: Record<string, string> = {
   post: "Bericht in een groep",
@@ -49,6 +61,7 @@ export function SafetyAlerts() {
 function OtherSafetyAlerts({ includeCare }: { includeCare: boolean }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
+  const [profileOf, setProfileOf] = useState<string | null>(null);
   const { data } = useQuery({
     queryKey: ["safety-alerts", includeCare],
     refetchInterval: 60_000,
@@ -66,6 +79,10 @@ function OtherSafetyAlerts({ includeCare }: { includeCare: boolean }) {
               age_group: string;
               birthdate: string | null;
               is_parent: boolean;
+              username?: string | null;
+              avatar_url?: string | null;
+              bio?: string | null;
+              created_at?: string;
             }
           >,
         };
@@ -73,7 +90,9 @@ function OtherSafetyAlerts({ includeCare }: { includeCare: boolean }) {
       const { data: people } = ids.length
         ? await supabase
             .from("profiles")
-            .select("id, display_name, age_group, birthdate, is_parent")
+            .select(
+              "id, display_name, age_group, birthdate, is_parent, username, avatar_url, bio, created_at",
+            )
             .in("id", ids)
         : { data: [] };
       return { rows: rows ?? [], people: Object.fromEntries((people ?? []).map((p) => [p.id, p])) };
@@ -124,14 +143,40 @@ function OtherSafetyAlerts({ includeCare }: { includeCare: boolean }) {
                 minute: "2-digit",
               })}
             </p>
-            <p className="font-semibold">
-              {who?.display_name ?? "Lid"}
-              {who?.age_group && (
-                <span className="ml-1 rounded-full bg-card px-1.5 text-[10px]">
-                  {memberBand(who)}
+            {who && a.author_id ? (
+              <button
+                type="button"
+                onClick={() => setProfileOf(a.author_id)}
+                className="flex w-full items-center gap-3 rounded-xl bg-card p-2 text-left active:scale-[0.99]"
+              >
+                <UserAvatar
+                  path={who.avatar_url}
+                  name={who.display_name}
+                  size="size-11"
+                  userId={a.author_id}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">
+                    {who.display_name}
+                    {who.age_group && (
+                      <span className="ml-1 rounded-full bg-muted px-1.5 text-[10px]">
+                        {memberBand(who)}
+                      </span>
+                    )}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {who.username ? `@${who.username} · ` : ""}
+                    {who.created_at ? accountAge(who.created_at) : ""}
+                  </span>
+                  {who.bio && (
+                    <span className="mt-0.5 line-clamp-2 block text-xs">"{who.bio}"</span>
+                  )}
                 </span>
-              )}
-            </p>
+                <span className="shrink-0 text-xs font-semibold underline">Profiel</span>
+              </button>
+            ) : (
+              <p className="font-semibold">{who?.display_name ?? "Lid"}</p>
+            )}
             {a.kind === "zorg" ? (
               <TriggerText text={a.excerpt} />
             ) : (
@@ -143,6 +188,7 @@ function OtherSafetyAlerts({ includeCare }: { includeCare: boolean }) {
           </div>
         );
       })}
+      <MemberProfileDialog userId={profileOf} onClose={() => setProfileOf(null)} />
       <details className="text-xs">
         <summary className="cursor-pointer font-semibold">Hulpnummers om door te geven</summary>
         <div className="mt-2">

@@ -18,6 +18,7 @@ import { GroupMembersAdmin } from "@/components/GroupMembersAdmin";
 import { GroupForm } from "@/components/GroupForm";
 import { ChatMoreMenu, useMemberPicker } from "@/components/ChatMoreMenu";
 import { reportPerson as fileReport } from "@/lib/reports";
+import { MemberCard } from "@/components/MemberCard";
 import { toast } from "sonner";
 import { ArrowLeft, Check, CheckCheck, Flag, Plus, Reply, Send, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -196,6 +197,7 @@ function GroupPage() {
   const [editing, setEditing] = useState(false);
   const [openGame, setOpenGame] = useState<string | null>(spel ?? null);
   const { ask: askReason, dialog: reportDialog } = useReportReason();
+  const [cardOf, setCardOf] = useState<string | null>(null);
   // Not a member yet? Ask once when the group opens; "Eerst even rondkijken" closes it.
   const [browsing, setBrowsing] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -715,7 +717,18 @@ function GroupPage() {
                       className="truncate text-sm font-semibold"
                       style={{ color: colorFor(p.author_id) }}
                     >
-                      {mine ? "Jij" : (p.author?.display_name ?? "Lid")}
+                      {mine ? (
+                        "Jij"
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setCardOf(p.author_id)}
+                          className="font-semibold hover:underline"
+                          aria-label={`Profiel van ${p.author?.display_name ?? "dit lid"} bekijken`}
+                        >
+                          {p.author?.display_name ?? "Lid"}
+                        </button>
+                      )}
                       {admins?.has(p.author_id) && (
                         <Shield
                           aria-label="Beheerder"
@@ -874,6 +887,7 @@ function GroupPage() {
       )}
       {kindDialog}
       {reportDialog}
+      <MemberCard userId={cardOf} onClose={() => setCardOf(null)} />
       {openGame && (
         <GameScreen
           gameId={openGame}
