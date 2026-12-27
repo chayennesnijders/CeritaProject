@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_GROUPS, ADMIN_PAGES, visibleGroups } from "./admin-nav";
+import { ADMIN_GROUPS, ADMIN_PAGES, PARKED_PAGES, visibleGroups } from "./admin-nav";
 import { canSeeAdminTab } from "./staff";
 
 describe("admin navigation", () => {
@@ -20,5 +20,11 @@ describe("admin navigation", () => {
     const all = visibleGroups((p) => canSeeAdminTab(p, admin)).flatMap((g) => g.pages);
     expect(all).not.toContain("team");
     expect(all).toContain("logboek");
+  });
+  it("keeps the parked pages out of the menu", () => {
+    const grouped: string[] = ADMIN_GROUPS.flatMap((g) => g.pages);
+    for (const p of PARKED_PAGES) expect(grouped).not.toContain(p);
+    expect(grouped).toContain("website");
+    expect(grouped).toContain("dorp");
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Beheer, tidy: a Start screen plus every page in one of four groups, so nothing is hidden in a long
+ * Beheer, tidy: a Start screen plus every page in one group, so nothing is hidden in a long
  * scrolling row of buttons. Which pages a role may open is still decided by src/lib/staff.ts.
  */
 export const ADMIN_PAGES = {
@@ -15,17 +15,15 @@ export const ADMIN_PAGES = {
   groepen: { emoji: "👥", label: "Groepen" },
   nieuws: { emoji: "📰", label: "Nieuws" },
   overzicht: { emoji: "📊", label: "Overzicht & wachtlijst" },
+  website: { emoji: "🌐", label: "Websitebezoekers" },
+  dorp: { emoji: "🏡", label: "Ceritadorp" },
   impact: { emoji: "💛", label: "Impact" },
   buddy: { emoji: "🤖", label: "CeritaBuddy" },
   lessen: { emoji: "🏫", label: "Lessen & scholen" },
   ouders: { emoji: "👪", label: "Ouderportaal" },
-  testers: { emoji: "🧪", label: "Testers" },
   ambassadeurs: { emoji: "💖", label: "Ambassadeurs" },
-  klantenzoekers: { emoji: "💼", label: "Klantenzoekers" },
   intakes: { emoji: "🏫", label: "Intakes scholen" },
   proeflessen: { emoji: "🎁", label: "Proeflessen" },
-  opdrachten: { emoji: "📋", label: "Opdrachten" },
-  livegang: { emoji: "🚀", label: "Livegang" },
   logboek: { emoji: "🗒️", label: "Logboek" },
   team: { emoji: "🧑‍🤝‍🧑", label: "Team" },
 } as const;
@@ -35,8 +33,16 @@ export const ADMIN_GROUPS: { title: string; pages: AdminPage[] }[] = [
   { title: "Moderatie", pages: ["inbox", "berichten", "vragen"] },
   { title: "Inhoud", pages: ["verhalen", "luisteren", "muziek", "thema", "agenda", "buddy"] },
   { title: "Community", pages: ["groepen", "nieuws"] },
-  { title: "Organisatie", pages: ["testers", "ambassadeurs", "klantenzoekers", "intakes", "opdrachten", "proeflessen", "ouders", "lessen", "overzicht", "impact", "livegang", "logboek", "team"] },
+  { title: "Cijfers", pages: ["overzicht", "website", "dorp", "impact"] },
+  { title: "Scholen", pages: ["intakes", "proeflessen", "lessen"] },
+  { title: "Organisatie", pages: ["ouders", "ambassadeurs", "logboek", "team"] },
 ];
+
+/**
+ * Pages that are put away for now: they still work, but are not in Beheer's menu. Klantenzoekers
+ * and Opdrachten stay reachable in CeritaStudio's own Beheer (/studio-beheer).
+ */
+export const PARKED_PAGES = ["testers", "klantenzoekers", "opdrachten", "livegang"] as const;
 
 /** The groups with only the pages this person may open (empty groups left out). */
 export function visibleGroups(canSee: (page: AdminPage) => boolean) {
