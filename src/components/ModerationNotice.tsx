@@ -1,4 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { timeoutKey, visibleResponses, warningKey, warningVisible } from "@/lib/notice-seen";
 import { useSeen } from "@/lib/use-seen";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,7 +36,7 @@ export function ModerationNotice() {
           .limit(1),
         supabase
           .from("reports")
-          .select("id, reason, response, status, responded_at")
+          .select("*")
           .eq("reporter_id", uid)
           .not("responded_at", "is", null)
           .order("responded_at", { ascending: false })
@@ -73,6 +75,10 @@ export function ModerationNotice() {
               {new Date(r.responded_at).toLocaleString("nl-NL")}
             </p>
           )}
+          <ReportNote
+            id={r.id}
+            sent={(r as { reporter_note_at?: string | null }).reporter_note_at ?? null}
+          />
           {okButton(r.id)}
         </article>
       ))}
@@ -93,6 +99,73 @@ export function ModerationNotice() {
           <p className="mt-1">{data.warning.message}</p>
           {okButton(warningKey(data.warning.created_at))}
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * "Meer vertellen": the reporter adds what happened to their own report (update-117), for example
+ * when staff asked a question. It goes back to the open inbox with the note.
+ */
+function ReportNote({ id, sent }: { id: string; sent: string | null }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    setBusy(true);
+    const { error } = await supabase.rpc(
+      "add_report_note" as never,
+      { _report: id, _note: text.trim() } as never,
+    );
+    setBusy(false);
+    if (error) return void toast.error(error.message);
+    toast.success("Verstuurd. Een beheerder leest het.");
+    setOpen(false);
+    setText("");
+    void qc.invalidateQueries({ queryKey: ["moderation"] });
+  }
+  return (
+    <div className="mt-3">
+      {sent && !open && (
+        <p className="text-xs text-muted-foreground">
+          ✓ Je aanvulling is verstuurd ({new Date(sent).toLocaleString("nl-NL")}).
+        </p>
+      )}
+      {open ? (
+        <div className="space-y-2">
+          <textarea
+            value={text}
+            maxLength={1000}
+            rows={3}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Vertel wat er gebeurde of beantwoord de vraag…"
+            className="w-full rounded-2xl border border-border bg-background p-2 text-sm"
+          />
+          <div className="flex gap-2">
+            <button
+              onClick={() => setOpen(false)}
+              className="rounded-full bg-muted px-4 py-1.5 text-xs font-semibold"
+            >
+              Annuleren
+            </button>
+            <button
+              disabled={busy || text.trim().length < 2}
+              onClick={() => void send()}
+              className="rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              Versturen
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => setOpen(true)}
+          className="mt-1 rounded-full border border-border px-4 py-1.5 text-xs font-semibold"
+        >
+          💬 {sent ? "Nog iets vertellen" : "Meer vertellen of antwoorden"}
+        </button>
       )}
     </div>
   );

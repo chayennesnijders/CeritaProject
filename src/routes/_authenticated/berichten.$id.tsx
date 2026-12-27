@@ -78,7 +78,7 @@ function ChatPage() {
   const uid = me?.user.id;
   const qc = useQueryClient();
   const notify = useServerFn(notifyNewMessage);
-  const { ask: askReason, dialog: reportDialog } = useReportReason();
+  const { ask: askReason, askAbout, dialog: reportDialog } = useReportReason();
   const [need, setNeed] = useState<NeedId | null>(null);
   const [body, setBody] = useState("");
   const [audio, setAudio] = useState<File | null>(null);
@@ -358,14 +358,22 @@ function ChatPage() {
   }
   /** Report the person (not one message): the admins get their latest message here as context. */
   async function reportPerson() {
-    const why = await askReason(`${data?.name ?? "Deze persoon"} melden`);
-    if (!why) return;
+    const theirs = [...(data?.msgs ?? [])]
+      .filter((m) => m.sender_id === data?.other && (m.body ?? "").trim())
+      .slice(-10)
+      .reverse()
+      .map((m) => ({ id: m.id as string, body: m.body as string }));
+    const res = await askAbout(`${data?.name ?? "Deze persoon"} melden`, theirs);
+    if (!res) return;
+    const chosen = theirs.find((m) => m.id === res.messageId);
     const last = [...(data?.msgs ?? [])].reverse().find((m) => m.sender_id === data?.other);
     const { error } = await fileReport({
       reporter: uid!,
       person: data!.other,
-      messageId: last?.id ?? null,
-      reason: `Persoon gemeld in een privéchat: ${data?.name} · Reden: ${why.slice(0, 300)}`,
+      messageId: chosen?.id ?? last?.id ?? null,
+      reason:
+        `Persoon gemeld in een privéchat: ${data?.name} · Reden: ${res.reason.slice(0, 400)}` +
+        (chosen ? ` · Over dit bericht: "${chosen.body.slice(0, 300)}"` : ""),
     });
     toast[error ? "error" : "success"](
       error ? error.message : "Gemeld. Een beheerder kijkt ernaar.",

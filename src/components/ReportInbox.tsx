@@ -39,6 +39,7 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
       return Object.fromEntries(((rows ?? []) as unknown as { report_id: string; sender_id: string; sender_name: string | null; sender_is_coach: boolean; has_attachment: boolean; attachment_type: string | null }[]).map((x) => [x.report_id, x]));
     },
   });
+  const note = (r: object) => { const x = r as { reporter_note?: string | null; reporter_note_at?: string | null }; return { text: x.reporter_note ?? null, at: x.reporter_note_at ?? null }; };
   const targetOf = (r: NonNullable<typeof data>[number]) => r.post?.author_id ?? r.message?.sender_id ?? dmInfo?.[r.id]?.sender_id ?? r.reported_user;
   const targets = [...new Set((data ?? []).map(targetOf).filter(Boolean))] as string[];
   const [dmPhoto, setDmPhoto] = useState<Record<string, string>>({});
@@ -101,6 +102,8 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
         <p className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("nl-NL")}</p>
         <p className="break-words">{r.reason}</p>
         {dm && <p className="text-xs font-semibold">Verstuurd door: {dm.sender_name ?? "Lid"}{dm.sender_is_coach ? " · 🎓 coach" : ""}</p>}
+        {note(r).text && <div className="rounded-xl bg-muted p-2 text-xs"><p className="font-semibold">💬 Aanvulling van de melder{note(r).at ? ` · ${new Date(note(r).at!).toLocaleString("nl-NL")}` : ""}</p><p className="whitespace-pre-wrap break-words">{note(r).text}</p></div>}
+        {!closed && r.response && <p className="rounded-xl border border-border p-2 text-xs"><span className="font-semibold">Jullie eerdere antwoord:</span> {r.response}</p>}
         {(r.post ?? r.message) && <blockquote className="break-words border-l-2 border-secondary pl-3 text-muted-foreground">{r.post?.body ?? r.message?.body}</blockquote>}
         {r.post?.attachment_path && <ChatAttachment path={r.post.attachment_path} name={r.post.attachment_name} type={r.post.attachment_type} />}
         {dm?.has_attachment && (dmPhoto[r.id]

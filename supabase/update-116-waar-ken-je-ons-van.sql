@@ -7,7 +7,7 @@ ALTER TABLE public.waitlist ADD COLUMN IF NOT EXISTS heard_from text
 
 -- join_waitlist gets the choice as a seventh, optional argument (old pages without it keep working).
 DROP FUNCTION IF EXISTS public.join_waitlist(text, integer, text, boolean, text, text);
-CREATE FUNCTION public.join_waitlist(_email text, _age integer, _store text, _parent_ok boolean,
+CREATE OR REPLACE FUNCTION public.join_waitlist(_email text, _age integer, _store text, _parent_ok boolean,
   _source text, _kind text, _heard text DEFAULT NULL)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
