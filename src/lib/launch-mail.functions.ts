@@ -51,19 +51,24 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
       const { render } = await import("@react-email/render");
       const { LaunchEmail } = await import("@/lib/email-templates/launch");
       const parent = data.kind === "ouder";
-      const html = (store: string | null) =>
-        render(
+      const { clickUrl } = await import("@/lib/mail-clicks");
+      const who = parent ? "ouder" : "jongere";
+      // The buttons go through /m with the row's random code, so Beheer can count clicks (update-115).
+      const html = (store: string | null, token?: string | null) => {
+        const mail = data.reminder ? "herinnering" : "lancering";
+        return render(
           React.createElement(LaunchEmail, {
             parent,
             ...launchPhones(store),
             appStore,
-            playUrl: site.PLAY_URL,
-            appStoreUrl: site.APP_STORE_URL,
+            playUrl: clickUrl(token, mail, "play"),
+            appStoreUrl: clickUrl(token, mail, "appstore"),
             appUrl: site.APP_URL,
-            signupUrl: site.loginFor(parent ? "ouder" : "jongere"),
+            signupUrl: clickUrl(token, mail, who),
             reminder: !!data.reminder,
           }),
         );
+      };
 
       async function sendBatch(mails: { to: string; html: string }[]) {
         const res = await fetch("https://api.resend.com/emails/batch", {
@@ -94,12 +99,13 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
       }
       async function peekHtml(store: string | null, token: string, lines: string[]) {
         const { PeekEmail } = await import("@/lib/email-templates/peek");
+        const { EXAMPLE_TOKEN: EXAMPLE } = await import("@/lib/peek-mail");
         return render(
           React.createElement(PeekEmail, {
             parent,
             lines,
-            signupUrl: site.loginFor(parent ? "ouder" : "jongere"),
-            playUrl: site.PLAY_URL,
+            signupUrl: clickUrl(token === EXAMPLE ? null : token, "kijkje", who),
+            playUrl: clickUrl(token === EXAMPLE ? null : token, "kijkje", "play"),
             android: launchPhones(store).android,
             answerBase: site.APP_URL,
             token,
@@ -141,7 +147,7 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
 
       const { data: rows, error } = await supabaseAdmin
         .from("waitlist")
-        .select("id, email, store")
+        .select("id, email, store, feedback_token" as "id, email, store")
         .eq("kind", data.kind)
         .is("mailed_at", null)
         .order("created_at")
@@ -149,7 +155,12 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
       if (error) throw new Error("De wachtlijst lezen lukte niet.");
       if (rows.length) {
         await sendBatch(
-          await Promise.all(rows.map(async (r) => ({ to: r.email, html: await html(r.store) }))),
+          await Promise.all(
+            rows.map(async (r) => ({
+              to: r.email,
+              html: await html(r.store, (r as { feedback_token?: string }).feedback_token),
+            })),
+          ),
         );
         const { error: markErr } = await supabaseAdmin
           .from("waitlist")
@@ -175,13 +186,20 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
             "waitlist_reminder_targets" as never,
             { _kind: data.kind, _limit: limit } as never,
           );
-          if (e) throw new Error("De wachtlijst lezen lukte niet. Is update-101 al gedraaid?");
-          return (t ?? []) as unknown as { id: string; email: string; store: string | null }[];
+          if (e) throw new Error("De wachtlijst lezen lukte niet. Is update-115 al gedraaid?");
+          return (t ?? []) as unknown as {
+            id: string;
+            email: string;
+            store: string | null;
+            feedback_token?: string;
+          }[];
         };
         const rows = await targets(LAUNCH_BATCH);
         if (rows.length) {
           await sendBatch(
-            await Promise.all(rows.map(async (r) => ({ to: r.email, html: await html(r.store) }))),
+            await Promise.all(
+              rows.map(async (r) => ({ to: r.email, html: await html(r.store, r.feedback_token) })),
+            ),
           );
           const { error: markErr } = await supabaseAdmin
             .from("waitlist")

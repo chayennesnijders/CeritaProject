@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MAILS, rate, type MailId } from "@/lib/mail-clicks";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -161,6 +162,7 @@ export function WaitlistAdmin() {
           />
           <ReminderCard />
           <PeekMailCard />
+          <MailClickStats />
           <FeedbackResults />
           <p className="text-xs text-muted-foreground">
             Mailen: kopieer de adressen en zet ze in je mail in <strong>BCC</strong>, zodat niemand
@@ -641,6 +643,85 @@ export function FeedbackResults() {
       <p className="text-xs text-muted-foreground">
         Je ziet alleen de antwoorden, niet wie ze gaf.
       </p>
+    </div>
+  );
+}
+
+type MailStat = {
+  kind: "jongere" | "ouder";
+  mail: MailId;
+  sent: number;
+  clicked: number;
+  account: number;
+  clicked_no_account: number;
+};
+
+/**
+ * What the waitlist mails did (update-115): per mail how many were mailed, tapped a button and have an
+ * account now. Only totals, never who; opens are not counted because they are not reliable.
+ */
+export function MailClickStats() {
+  const { data, error } = useQuery({
+    queryKey: ["waitlist-mail-stats"],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("waitlist_mail_stats" as never);
+      if (error) throw error;
+      return (data ?? []) as unknown as MailStat[];
+    },
+  });
+  if (error)
+    return (
+      <p className="rounded-2xl bg-muted p-3 text-xs">
+        📬 Draai update-115 in Supabase om te zien wat je mails doen.
+      </p>
+    );
+  if (!data) return null;
+  const rows = MAILS.map((m) => {
+    const of = data.filter((d) => d.mail === m.id);
+    const sum = (k: keyof Omit<MailStat, "kind" | "mail">) => of.reduce((a, d) => a + d[k], 0);
+    return {
+      ...m,
+      sent: sum("sent"),
+      clicked: sum("clicked"),
+      account: sum("account"),
+      waiting: sum("clicked_no_account"),
+    };
+  }).filter((r) => r.sent > 0);
+  return (
+    <div className="space-y-2 rounded-2xl border-2 border-primary bg-card p-3 text-sm">
+      <p className="font-semibold">📬 Wat deden je mails?</p>
+      {rows.length === 0 && (
+        <p className="text-xs text-muted-foreground">Nog geen mails verstuurd.</p>
+      )}
+      {rows.map((r) => (
+        <div key={r.id} className="space-y-1 rounded-xl bg-muted p-2">
+          <p className="text-xs font-semibold">{r.label}</p>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <MailNum n={r.sent} label="gemaild" />
+            <MailNum n={r.clicked} label={`klikten (${rate(r.clicked, r.sent)})`} />
+            <MailNum n={r.account} label={`hebben account (${rate(r.account, r.sent)})`} />
+          </div>
+          {r.waiting > 0 && (
+            <p className="text-xs">
+              👀 <strong>{r.waiting}</strong> klikten wel maar hebben nog geen account.
+            </p>
+          )}
+        </div>
+      ))}
+      <p className="text-[11px] text-muted-foreground">
+        Alleen aantallen, nooit wie. Openen tellen we niet mee: iPhones en mailscanners openen elke
+        mail vanzelf. Kliks tellen pas voor mails die na update-115 zijn verstuurd.
+      </p>
+    </div>
+  );
+}
+
+function MailNum({ n, label }: { n: number; label: string }) {
+  return (
+    <div>
+      <p className="text-lg font-bold tabular-nums">{n}</p>
+      <p className="text-[11px] leading-tight text-muted-foreground">{label}</p>
     </div>
   );
 }

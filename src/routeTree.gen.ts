@@ -22,6 +22,7 @@ import { Route as HulpRouteImport } from './routes/hulp'
 import { Route as IntakeRouteImport } from './routes/intake'
 import { Route as KlantenzoekerRouteImport } from './routes/klantenzoeker'
 import { Route as LessenRouteImport } from './routes/lessen'
+import { Route as MRouteImport } from './routes/m'
 import { Route as OrganisatiesRouteImport } from './routes/organisaties'
 import { Route as OudersRouteImport } from './routes/ouders'
 import { Route as OverOnsRouteImport } from './routes/over-ons'
@@ -154,6 +155,11 @@ const KlantenzoekerRoute = KlantenzoekerRouteImport.update({
 const LessenRoute = LessenRouteImport.update({
   id: '/lessen',
   path: '/lessen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MRoute = MRouteImport.update({
+  id: '/m',
+  path: '/m',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganisatiesRoute = OrganisatiesRouteImport.update({
@@ -536,6 +542,7 @@ export interface FileRoutesByFullPath {
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
+  '/m': typeof MRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
   '/over-ons': typeof OverOnsRoute
@@ -619,6 +626,7 @@ export interface FileRoutesByTo {
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
+  '/m': typeof MRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
   '/over-ons': typeof OverOnsRoute
@@ -704,6 +712,7 @@ export interface FileRoutesById {
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
+  '/m': typeof MRoute
   '/organisaties': typeof OrganisatiesRoute
   '/ouders': typeof OudersRoute
   '/over-ons': typeof OverOnsRoute
@@ -789,6 +798,7 @@ export interface FileRouteTypes {
     | '/intake'
     | '/klantenzoeker'
     | '/lessen'
+    | '/m'
     | '/organisaties'
     | '/ouders'
     | '/over-ons'
@@ -872,6 +882,7 @@ export interface FileRouteTypes {
     | '/intake'
     | '/klantenzoeker'
     | '/lessen'
+    | '/m'
     | '/organisaties'
     | '/ouders'
     | '/over-ons'
@@ -956,6 +967,7 @@ export interface FileRouteTypes {
     | '/intake'
     | '/klantenzoeker'
     | '/lessen'
+    | '/m'
     | '/organisaties'
     | '/ouders'
     | '/over-ons'
@@ -1041,6 +1053,7 @@ export interface RootRouteChildren {
   IntakeRoute: typeof IntakeRoute
   KlantenzoekerRoute: typeof KlantenzoekerRoute
   LessenRoute: typeof LessenRoute
+  MRoute: typeof MRoute
   OrganisatiesRoute: typeof OrganisatiesRoute
   OudersRoute: typeof OudersRoute
   OverOnsRoute: typeof OverOnsRoute
@@ -1156,6 +1169,13 @@ declare module '@tanstack/react-router' {
       path: '/lessen'
       fullPath: '/lessen'
       preLoaderRoute: typeof LessenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/m': {
+      id: '/m'
+      path: '/m'
+      fullPath: '/m'
+      preLoaderRoute: typeof MRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organisaties': {
@@ -1761,6 +1781,7 @@ const rootRouteChildren: RootRouteChildren = {
   IntakeRoute: IntakeRoute,
   KlantenzoekerRoute: KlantenzoekerRoute,
   LessenRoute: LessenRoute,
+  MRoute: MRoute,
   OrganisatiesRoute: OrganisatiesRoute,
   OudersRoute: OudersRoute,
   OverOnsRoute: OverOnsRoute,
