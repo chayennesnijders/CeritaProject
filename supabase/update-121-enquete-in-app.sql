@@ -100,7 +100,8 @@ BEGIN
   IF NOT public.has_role(auth.uid(), 'admin') THEN RAISE EXCEPTION 'Alleen voor beheerders.'; END IF;
   UPDATE public.survey_settings
     SET live = coalesce(_live, false),
-        live_since = CASE WHEN _live AND NOT live THEN now() ELSE live_since END;
+        live_since = CASE WHEN _live AND NOT live THEN now() ELSE live_since END
+    WHERE id;
 END $$;
 REVOKE ALL ON FUNCTION public.admin_set_survey_live(boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_set_survey_live(boolean) TO authenticated;
