@@ -5,8 +5,8 @@ import {
   formal,
   surveyProblem,
   surveyStats,
-  surveySubject,
-  surveyUrl,
+  surveyStory,
+  surveyWaiting,
 } from "./survey";
 
 describe("one-week survey", () => {
@@ -17,14 +17,17 @@ describe("one-week survey", () => {
     expect(cleanAnswer("  fijn  ")).toBe("fijn");
     expect(cleanAnswer("x".repeat(2000))).toHaveLength(1000);
   });
-  it("builds the answer link with only the code and the tapped stars", () => {
-    expect(surveyUrl("https://app.x.nl/", "abc", 5)).toBe("https://app.x.nl/enquete?t=abc&s=5");
-    expect(surveyUrl("https://app.x.nl", "abc")).toBe("https://app.x.nl/enquete?t=abc");
+  it("waits a day after 'Later'", () => {
+    const now = Date.now();
+    expect(surveyWaiting(null, now)).toBe(false);
+    expect(surveyWaiting(String(now - 60_000), now)).toBe(true);
+    expect(surveyWaiting(String(now - 25 * 3_600_000), now)).toBe(false);
   });
   it("speaks formally to parents and teachers", () => {
     expect(formal("ouder")).toBe(true);
     expect(formal("jongere")).toBe(false);
-    expect(surveySubject("leraar")).toMatch(/u\?/);
+    expect(surveyStory("leraar").lines.join(" ")).toMatch(/7 dagen.*\bu\b/);
+    expect(surveyStory("jongere").lines.join(" ")).toMatch(/jij/);
   });
   it("counts the averages and the spread", () => {
     const row = (kind: string, stars: number) => ({

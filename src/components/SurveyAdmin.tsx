@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { sendSurveyMails } from "@/lib/survey.functions";
+import { SurveyDialog } from "@/components/SurveyPopup";
 import {
   SURVEY_KIND_LABEL,
   avgLabel,
@@ -14,23 +13,22 @@ import {
 } from "@/lib/survey";
 
 type Stats = {
+  live: boolean;
+  live_since: string | null;
   people: number;
-  mailed: number;
-  to_send: number;
-  mailed_by_kind: Record<string, number>;
+  people_by_kind: Record<string, number>;
   rows: SurveyRow[];
 };
 
 /**
- * Beheer → Enquête (update-120): send the one-week survey by hand (an example to yourself first)
- * and read the answers. Only totals and texts, never who wrote what.
+ * Beheer → Enquête (update-121): look at the pop-up first, switch it on for everyone and read the
+ * answers. Only totals and texts, never who wrote what.
  */
 export function SurveyAdmin() {
   const qc = useQueryClient();
-  const send = useServerFn(sendSurveyMails);
-  const [busy, setBusy] = useState<"test" | "all" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
-  const [progress, setProgress] = useState<string | null>(null);
+  const [preview, setPreview] = useState<"jongere" | "ouder" | null>(null);
   const [filter, setFilter] = useState<number | null>(null);
   const { data, error } = useQuery({
     queryKey: ["admin-survey"],
@@ -42,53 +40,30 @@ export function SurveyAdmin() {
     },
   });
 
-  async function test() {
-    setBusy("test");
-    try {
-      const r = await send({ data: { test: true } });
-      toast.success(
-        `Twee voorbeelden verstuurd naar ${r.to} (jongeren en ouders). Kijk ook in je spam.`,
-      );
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Versturen lukte niet.");
-    } finally {
-      setBusy(null);
-    }
-  }
-  async function all() {
+  async function setLive(live: boolean) {
     setSure(false);
-    setBusy("all");
-    let total = 0;
-    try {
-      for (let round = 0; round < 200; round++) {
-        const r = await send({ data: {} });
-        total += r.sent;
-        setProgress(`${total} verstuurd, nog ${r.left} te gaan…`);
-        if (!r.left || !r.sent) break;
-      }
-      toast.success(`Klaar: ${total} mails verstuurd.`);
-    } catch (e) {
-      toast.error(
-        `${e instanceof Error ? e.message : "Versturen lukte niet."} (${total} waren al verstuurd.)`,
-      );
-    } finally {
-      setBusy(null);
-      setProgress(null);
-      void qc.invalidateQueries({ queryKey: ["admin-survey"] });
-    }
+    setBusy(true);
+    const { error } = await supabase.rpc(
+      "admin_set_survey_live" as never,
+      { _live: live } as never,
+    );
+    setBusy(false);
+    if (error) return void toast.error(error.message);
+    toast.success(live ? "De enquête staat nu in de app 🎉" : "De enquête is uitgezet.");
+    void qc.invalidateQueries({ queryKey: ["admin-survey"] });
   }
 
   if (error)
     return (
       <p className="rounded-2xl bg-muted p-4 text-sm">
-        ⭐ Plak eerst update-120 in Supabase → SQL Editor en klik Run.
+        ⭐ Plak eerst update-121 in Supabase → SQL Editor en klik Run.
       </p>
     );
   if (!data) return <p className="text-sm text-muted-foreground">Even laden…</p>;
 
   const s = surveyStats(data.rows);
   const top = Math.max(1, ...s.dist.map((d) => d.count));
-  const rate = data.mailed ? Math.round((s.count / data.mailed) * 100) : 0;
+  const rate = data.people ? Math.round((s.count / data.people) * 100) : 0;
   const shown = data.rows.filter((r) => filter === null || r.stars === filter);
 
   return (
@@ -96,36 +71,48 @@ export function SurveyAdmin() {
       <section className="space-y-3 rounded-3xl border-2 border-primary bg-secondary p-5 text-sm text-secondary-foreground">
         <h2 className="text-lg">⭐ Enquête: "Een week CeritaProject"</h2>
         <p className="text-xs">
-          Een kort verhaaltje over de eerste 7 dagen en drie vragen: hoeveel sterren, wat vinden ze
-          ervan en wat kan beter. Gaat naar iedereen met een account (jongeren, coaches, ouders en
-          leraren; geen beheerders, klantenzoekers of CeritaStudio). Niemand krijgt hem twee keer en
-          er gaat niets vanzelf. Stuur eerst een voorbeeld naar jezelf.
+          Een pop-up in de app met een kort verhaaltje over de eerste 7 dagen en drie vragen:
+          hoeveel sterren, wat vinden ze ervan en wat kan beter. Voor iedereen met een account
+          (jongeren, coaches, ouders en leraren; geen beheerders, klantenzoekers of CeritaStudio).
+          Wie antwoordt, ziet hem niet meer. Met "Later" komt hij een dag later terug.
         </p>
         <p className="text-xs font-semibold">
-          {data.to_send} nog te versturen · {data.mailed} verstuurd
+          {data.live
+            ? `🟢 Staat aan${data.live_since ? ` sinds ${new Date(data.live_since).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}`
+            : "⚪ Staat uit: nog niemand ziet hem"}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            className="rounded-full"
-            disabled={!!busy}
-            onClick={() => void test()}
-          >
-            {busy === "test" ? "Bezig…" : "📨 Eerst een voorbeeld naar mij"}
+          <Button variant="outline" className="rounded-full" onClick={() => setPreview("jongere")}>
+            👀 Bekijk als jongere
           </Button>
-          {data.to_send > 0 && !sure && (
-            <Button className="rounded-full" disabled={!!busy} onClick={() => setSure(true)}>
-              Versturen naar {data.to_send} accounts
+          <Button variant="outline" className="rounded-full" onClick={() => setPreview("ouder")}>
+            👀 Bekijk als ouder
+          </Button>
+          {data.live ? (
+            <Button
+              variant="ghost"
+              className="rounded-full"
+              disabled={busy}
+              onClick={() => void setLive(false)}
+            >
+              Uitzetten
             </Button>
+          ) : (
+            !sure && (
+              <Button className="rounded-full" disabled={busy} onClick={() => setSure(true)}>
+                Zet aan voor iedereen
+              </Button>
+            )
           )}
         </div>
         {sure && (
           <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-card p-3 text-card-foreground">
             <span className="flex-1">
-              Weet je het zeker? {data.to_send} mensen krijgen nu de enquête.
+              Weet je het zeker? {data.people} mensen krijgen de enquête de volgende keer dat ze de
+              app openen.
             </span>
-            <Button size="sm" className="rounded-full" onClick={() => void all()}>
-              Ja, versturen
+            <Button size="sm" className="rounded-full" onClick={() => void setLive(true)}>
+              Ja, zet aan
             </Button>
             <Button
               size="sm"
@@ -137,13 +124,18 @@ export function SurveyAdmin() {
             </Button>
           </div>
         )}
-        {progress && <p className="text-xs">{progress}</p>}
+        <SurveyDialog
+          kind={preview ?? "jongere"}
+          open={!!preview}
+          preview
+          onClose={() => setPreview(null)}
+        />
       </section>
 
       <section className="grid grid-cols-3 gap-2">
         <Tile big={avgLabel(s.avg)} small="gemiddeld ⭐" />
         <Tile big={String(s.count)} small="antwoorden" />
-        <Tile big={data.mailed ? `${rate}%` : "–"} small="deed mee" />
+        <Tile big={data.people ? `${rate}%` : "–"} small={`deed mee (van ${data.people})`} />
       </section>
 
       <section className="space-y-2 rounded-3xl bg-card p-5 shadow-soft">
@@ -188,7 +180,7 @@ export function SurveyAdmin() {
                     {k.count}
                     <span className="text-xs text-muted-foreground">
                       {" "}
-                      / {data.mailed_by_kind[k.kind] ?? 0}
+                      / {data.people_by_kind[k.kind] ?? 0}
                     </span>
                   </td>
                   <td className="text-right tabular-nums">⭐ {avgLabel(k.avg)}</td>

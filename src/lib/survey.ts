@@ -1,9 +1,8 @@
 /**
- * The one-week survey (update-120): three short questions mailed to every CeritaProject account
- * (young people, coaches, parents and teachers; never admins, klantenzoekers or studio accounts).
- * The mail link carries only a random code; the answer is saved only when the person taps
- * "Verstuur" on /enquete, so mail scanners never answer. Admins only see the answers without
- * names (admin_survey_stats).
+ * The one-week survey (update-121): a pop-up in the app with a short story and three questions for
+ * every CeritaProject account (young people, coaches, parents and teachers; never admins,
+ * klantenzoekers or studio accounts), shown once an admin switches it on in Beheer → Enquête.
+ * Admins only see the answers without names (admin_survey_stats).
  */
 
 export const SURVEY_KINDS = ["jongere", "coach", "ouder", "leraar"] as const;
@@ -27,16 +26,34 @@ export const SURVEY_QUESTIONS = {
 } as const;
 
 export const SURVEY_TEXT_MAX = 1000;
-export const EXAMPLE_TOKEN = "voorbeeld";
+/** "Later": the pop-up waits a day before it asks again (localStorage, per device). */
+export const SURVEY_LATER_KEY = "survey-later";
+export const SURVEY_LATER_MS = 24 * 60 * 60 * 1000;
 
-export function surveySubject(kind: SurveyKind) {
-  return formal(kind) ? "Een week CeritaProject: hoe bevalt het u?" : "Een week CeritaProject 💗";
+export function surveyWaiting(laterAt: string | null, now: number): boolean {
+  const t = laterAt ? Number(laterAt) : NaN;
+  return Number.isFinite(t) && now - t < SURVEY_LATER_MS;
 }
 
-/** The answer page, optionally with the stars someone already tapped in the mail. */
-export function surveyUrl(base: string, token: string, stars?: number) {
-  const u = `${base.replace(/\/$/, "")}/enquete?t=${encodeURIComponent(token)}`;
-  return stars ? `${u}&s=${stars}` : u;
+/** The little story above the questions: 7 days open, in "je" or "u". */
+export function surveyStory(kind: SurveyKind): { title: string; lines: string[] } {
+  if (formal(kind))
+    return {
+      title: "Een week CeritaProject",
+      lines: [
+        "Precies 7 dagen geleden ging CeritaProject open. Na maanden bouwen, testen en twijfelen was het eindelijk zover.",
+        "Sindsdien zijn er verhalen gelezen, groepen gevuld en eerste gesprekken gevoerd. En u was er vanaf het begin bij. Daar zijn we u echt dankbaar voor.",
+        "Hoe was uw eerste week? Drie korte vragen, het kost u ongeveer één minuut.",
+      ],
+    };
+  return {
+    title: "Een week geleden… 💗",
+    lines: [
+      "Precies 7 dagen geleden gingen de deuren van CeritaProject open. Na heel lang bouwen (en stiekem best wat zenuwen) was het eindelijk zover.",
+      "Sindsdien zijn er verhalen gelezen, groepen gevuld, diertjes geknuffeld en complimentjes gegeven. En jij was er vanaf het begin bij. Daar worden we echt blij van.",
+      "Hoe vond jij je eerste week? Drie korte vragen, het kost je één minuutje.",
+    ],
+  };
 }
 
 export const isStars = (n: unknown): n is number =>

@@ -16,7 +16,6 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BevestigRouteImport } from './routes/bevestig'
 import { Route as CeritastudioRouteImport } from './routes/ceritastudio'
 import { Route as ContactOnsRouteImport } from './routes/contact-ons'
-import { Route as EnqueteRouteImport } from './routes/enquete'
 import { Route as FlyerRouteImport } from './routes/flyer'
 import { Route as HuisregelsRouteImport } from './routes/huisregels'
 import { Route as HulpRouteImport } from './routes/hulp'
@@ -126,11 +125,6 @@ const CeritastudioRoute = CeritastudioRouteImport.update({
 const ContactOnsRoute = ContactOnsRouteImport.update({
   id: '/contact-ons',
   path: '/contact-ons',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EnqueteRoute = EnqueteRouteImport.update({
-  id: '/enquete',
-  path: '/enquete',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FlyerRoute = FlyerRouteImport.update({
@@ -542,7 +536,6 @@ export interface FileRoutesByFullPath {
   '/bevestig': typeof BevestigRoute
   '/ceritastudio': typeof CeritastudioRoute
   '/contact-ons': typeof ContactOnsRoute
-  '/enquete': typeof EnqueteRoute
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
@@ -627,7 +620,6 @@ export interface FileRoutesByTo {
   '/bevestig': typeof BevestigRoute
   '/ceritastudio': typeof CeritastudioRoute
   '/contact-ons': typeof ContactOnsRoute
-  '/enquete': typeof EnqueteRoute
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
@@ -714,7 +706,6 @@ export interface FileRoutesById {
   '/bevestig': typeof BevestigRoute
   '/ceritastudio': typeof CeritastudioRoute
   '/contact-ons': typeof ContactOnsRoute
-  '/enquete': typeof EnqueteRoute
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
@@ -801,7 +792,6 @@ export interface FileRouteTypes {
     | '/bevestig'
     | '/ceritastudio'
     | '/contact-ons'
-    | '/enquete'
     | '/flyer'
     | '/huisregels'
     | '/hulp'
@@ -886,7 +876,6 @@ export interface FileRouteTypes {
     | '/bevestig'
     | '/ceritastudio'
     | '/contact-ons'
-    | '/enquete'
     | '/flyer'
     | '/huisregels'
     | '/hulp'
@@ -972,7 +961,6 @@ export interface FileRouteTypes {
     | '/bevestig'
     | '/ceritastudio'
     | '/contact-ons'
-    | '/enquete'
     | '/flyer'
     | '/huisregels'
     | '/hulp'
@@ -1059,7 +1047,6 @@ export interface RootRouteChildren {
   BevestigRoute: typeof BevestigRoute
   CeritastudioRoute: typeof CeritastudioRoute
   ContactOnsRoute: typeof ContactOnsRoute
-  EnqueteRoute: typeof EnqueteRoute
   FlyerRoute: typeof FlyerRoute
   HuisregelsRoute: typeof HuisregelsRoute
   HulpRoute: typeof HulpRoute
@@ -1140,13 +1127,6 @@ declare module '@tanstack/react-router' {
       path: '/contact-ons'
       fullPath: '/contact-ons'
       preLoaderRoute: typeof ContactOnsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/enquete': {
-      id: '/enquete'
-      path: '/enquete'
-      fullPath: '/enquete'
-      preLoaderRoute: typeof EnqueteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/flyer': {
@@ -1795,7 +1775,6 @@ const rootRouteChildren: RootRouteChildren = {
   BevestigRoute: BevestigRoute,
   CeritastudioRoute: CeritastudioRoute,
   ContactOnsRoute: ContactOnsRoute,
-  EnqueteRoute: EnqueteRoute,
   FlyerRoute: FlyerRoute,
   HuisregelsRoute: HuisregelsRoute,
   HulpRoute: HulpRoute,
