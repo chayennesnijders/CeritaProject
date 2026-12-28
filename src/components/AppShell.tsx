@@ -13,6 +13,8 @@ import { WelcomeTour } from "@/components/WelcomeTour";
 import { AppStoreNotice, HomeScreenCard } from "@/components/InstallGuide";
 import { NewStoryPopup } from "@/components/NewStoryPopup";
 import { SurveyPopup } from "@/components/SurveyPopup";
+import { PushNudge } from "@/components/PushAsk";
+import { enablePush, pushAllowed } from "@/lib/push-client";
 import { BirthdateGate } from "@/components/BirthdateGate";
 import { InboxBell, PetLink, ShopLink, StreakChip, WorkMenu } from "@/components/HeaderStats";
 import { CareHelpDialog } from "@/components/CareHelpDialog";
@@ -132,6 +134,16 @@ export function AppShell() {
           .then(({ error }) => {
             if (!error) localStorage.setItem("cerita-platform", platformKey);
           });
+      }
+      // Notifications allowed earlier but the device address got lost or expired: save it again,
+      // quietly, once a day. Never asks anything (only when permission is already given).
+      const pushKey = `${me.user.id}:${today}`;
+      if (localStorage.getItem("cerita-push-refresh") !== pushKey) {
+        void pushAllowed().then(async (ok) => {
+          if (!ok) return;
+          const r = await enablePush(me.user.id).catch(() => null);
+          if (r === "registered") localStorage.setItem("cerita-push-refresh", pushKey);
+        });
       }
       const source = storedSource(localStorage.getItem(REF_KEY));
       if (source) {
@@ -274,6 +286,7 @@ export function AppShell() {
               <AppStoreNotice />
               {!isGrownUp && !isStudio && <NewStoryPopup />}
               {!isStudio && !isPartner && <SurveyPopup />}
+              <PushNudge />
               <div
                 key={page}
                 className="animate-in fade-in duration-300 motion-reduce:animate-none"

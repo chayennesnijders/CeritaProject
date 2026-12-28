@@ -24,6 +24,7 @@ import { ArrowLeft, Check, CheckCheck, Flag, Plus, Reply, Send, Trash2, X } from
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { parseMentions, splitMentions, type Mentionable } from "@/lib/groups";
+import { askForPush } from "@/components/PushAsk";
 import { useServerFn } from "@tanstack/react-start";
 import { notifyGroupFollowers, notifyGroupMention, notifyGroupReply } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
@@ -352,6 +353,7 @@ function GroupPage() {
       if (created && mentions.length > 0)
         notifyMention({ data: { postId: created.id } }).catch(() => {});
       if (created) notifyFollowers({ data: { postId: created.id } }).catch(() => {});
+      if (created) askForPush("groep");
       setReplyTo(null);
       if (created) addPost(created);
       return true;

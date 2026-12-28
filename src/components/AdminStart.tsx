@@ -4,6 +4,7 @@ import { ADMIN_PAGES, visibleGroups, type AdminPage } from "@/lib/admin-nav";
 import { AdminUsage } from "@/components/AdminUsage";
 import { AccountsSince } from "@/components/AccountsSince";
 import { AdminDevices } from "@/components/AdminDevices";
+import { AdminPushCoverage } from "@/components/AdminPushCoverage";
 
 // "berichten:contact" opens Berichten on the contact form.
 type Tile = {
@@ -165,6 +166,7 @@ export function AdminStart({
       )}
 
       {canSee("overzicht") && <AdminUsage />}
+      {canSee("overzicht") && <AdminPushCoverage />}
       {canSee("overzicht") && <AdminDevices />}
 
       {visibleGroups(canSee).map((g) => (

@@ -1,0 +1,148 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { useMe } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { deviceKind, INSTALL_STEPS } from "@/lib/install";
+import { enablePush, pushAllowed, pushMessage } from "@/lib/push-client";
+import {
+  PUSH_ASK_TEXT,
+  PUSH_LATER_KEY,
+  pushAskMode,
+  pushSnoozed,
+  type PushAskMode,
+  type PushAskReason,
+} from "@/lib/push-ask";
+
+const EVENT = "cerita-ask-push";
+
+/** Call right after a member did something they would like an answer to (a chat request, a post). */
+export function askForPush(reason: PushAskReason) {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new CustomEvent(EVENT, { detail: reason }));
+}
+
+export function currentPushMode(): PushAskMode {
+  if (typeof window === "undefined") return "button";
+  const standalone =
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return pushAskMode(deviceKind(navigator.userAgent, navigator.maxTouchPoints ?? 0, standalone));
+}
+
+export function snoozePush() {
+  try {
+    localStorage.setItem(PUSH_LATER_KEY, String(Date.now()));
+  } catch {
+    /* asks again next time */
+  }
+}
+
+export function isPushSnoozed() {
+  try {
+    return pushSnoozed(localStorage.getItem(PUSH_LATER_KEY), Date.now());
+  } catch {
+    return false;
+  }
+}
+
+/** iPhone in the browser: pushes only work once the app is on the home screen. */
+export function HomeScreenPushSteps() {
+  return (
+    <div className="space-y-2 text-left text-sm">
+      <p>
+        Op een iPhone werken meldingen alleen als CeritaProject op je beginscherm staat. Zo doe je
+        dat (je blijft gewoon ingelogd):
+      </p>
+      <ol className="space-y-1.5">
+        {INSTALL_STEPS.ios.map((s, i) => (
+          <li key={i} className="flex items-start gap-2 rounded-2xl bg-muted p-2">
+            <span className="shrink-0">{s.emoji}</span>
+            <span>{s.text}</span>
+          </li>
+        ))}
+        <li className="flex items-start gap-2 rounded-2xl bg-muted p-2">
+          <span className="shrink-0">🔔</span>
+          <span>Open de app via het icoontje en zet daar meldingen aan.</span>
+        </li>
+      </ol>
+    </div>
+  );
+}
+
+export async function turnOnPush(userId: string): Promise<boolean> {
+  try {
+    const r = await enablePush(userId);
+    (r === "registered" ? toast.success : toast)(pushMessage(r));
+    return r === "registered";
+  } catch {
+    toast.error("Meldingen aanzetten lukte niet. Probeer het via Profiel → Meldingen.");
+    return false;
+  }
+}
+
+/**
+ * The small question after a chat request or a group post. Mounted once in the app shell; only
+ * shows when this device has no notifications yet and the member did not say "Later" lately.
+ */
+export function PushNudge() {
+  const { data: me } = useMe();
+  const [reason, setReason] = useState<PushAskReason | null>(null);
+  const [mode, setMode] = useState<PushAskMode>("button");
+  useEffect(() => {
+    const on = (e: Event) => {
+      const r = (e as CustomEvent<PushAskReason>).detail;
+      if (isPushSnoozed()) return;
+      void pushAllowed().then((allowed) => {
+        if (allowed) return;
+        setMode(currentPushMode());
+        // A moment later, so the toast of what they just did is seen first.
+        setTimeout(() => setReason(r), 1200);
+      });
+    };
+    window.addEventListener(EVENT, on);
+    return () => window.removeEventListener(EVENT, on);
+  }, []);
+  if (!me || !reason) return null;
+  const text = PUSH_ASK_TEXT[reason];
+  const close = (later: boolean) => {
+    if (later) snoozePush();
+    setReason(null);
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && close(true)}>
+      <DialogContent className="max-h-[90dvh] max-w-sm overflow-y-auto rounded-3xl">
+        <DialogHeader>
+          <DialogTitle className="text-xl">🔔 {text.title}</DialogTitle>
+          {mode === "button" && <DialogDescription>{text.body}</DialogDescription>}
+        </DialogHeader>
+        {mode === "homescreen" ? (
+          <>
+            <HomeScreenPushSteps />
+            <Button className="rounded-full" onClick={() => close(true)}>
+              Doe ik zo
+            </Button>
+          </>
+        ) : (
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1 rounded-full" onClick={() => close(true)}>
+              Later
+            </Button>
+            <Button
+              className="flex-1 rounded-full"
+              onClick={() => void turnOnPush(me.user.id).then((ok) => close(!ok))}
+            >
+              Ja, zet aan
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

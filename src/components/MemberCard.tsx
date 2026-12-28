@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { askForPush } from "@/components/PushAsk";
 
 /**
  * A group member's card, opened by tapping their name in a group chat: name, photo, bio and a
@@ -73,6 +74,7 @@ export function MemberCard({ userId, onClose }: { userId: string | null; onClose
       return;
     }
     notify({ data: { convId: created.id } }).catch(() => {});
+    askForPush("chat");
     toast.success("Verzoek verstuurd! Zodra de ander accepteert, kunnen jullie chatten.");
     void qc.invalidateQueries({ queryKey: ["member-card", uid, userId] });
     void qc.invalidateQueries({ queryKey: ["inbox", uid] });

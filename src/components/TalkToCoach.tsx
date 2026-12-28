@@ -8,6 +8,7 @@ import { useMe } from "@/lib/auth";
 import { notifyChatRequest } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/UserAvatar";
+import { askForPush } from "@/components/PushAsk";
 
 /** The coaches, with a button to chat with one (a chat request the coach accepts, like any other chat). */
 export function TalkToCoach() {
@@ -60,6 +61,7 @@ export function TalkToCoach() {
       return;
     }
     notify({ data: { convId: created.id } }).catch(() => {});
+    askForPush("chat");
     toast.success("Verstuurd! Zodra de coach accepteert, kunnen jullie chatten. 💛");
   }
 

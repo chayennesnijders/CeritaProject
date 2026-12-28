@@ -15,6 +15,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { useUnreadCounts } from "@/lib/unread";
 import { listStamp } from "@/lib/chat-dates";
 import { messagePreview, type LastMessage } from "@/lib/inbox-preview";
+import { askForPush } from "@/components/PushAsk";
 
 /** Chats per page in the list; more come with "Laad meer chats". */
 const INBOX_PAGE = 20;
@@ -168,6 +169,7 @@ function InboxPage() {
       return;
     }
     notify({ data: { convId: created.id } }).catch(() => {});
+    askForPush("chat");
     toast.success("Verzoek verstuurd! Zodra de ander accepteert, kunnen jullie chatten.");
     qc.invalidateQueries({ queryKey: ["inbox", uid] });
   }

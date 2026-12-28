@@ -3,20 +3,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
-import { enablePush, pushAllowed, pushMessage } from "@/lib/push-client";
+import { pushAllowed } from "@/lib/push-client";
+import {
+  currentPushMode,
+  HomeScreenPushSteps,
+  isPushSnoozed,
+  snoozePush,
+  turnOnPush as askPush,
+} from "@/components/PushAsk";
+import type { PushAskMode } from "@/lib/push-ask";
 import { DEFAULT_REMINDER_HOUR, REMINDER_HOURS } from "@/lib/daily-reminder";
-
-const LATER_KEY = "cerita-meldingen-later";
-const LATER_DAYS = 7;
-
-function snoozed(): boolean {
-  try {
-    const t = Number(localStorage.getItem(LATER_KEY) ?? 0);
-    return Date.now() - t < LATER_DAYS * 86_400_000;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Home screen: helps members not to miss anything. First "turn on notifications" (testers said they
@@ -29,31 +25,24 @@ export function StayInTouchCard() {
   const [push, setPush] = useState(true);
   const [hidden, setHidden] = useState(true);
   const [hour, setHour] = useState<number>(DEFAULT_REMINDER_HOUR);
+  const [mode, setMode] = useState<PushAskMode>("button");
   useEffect(() => {
     void pushAllowed().then(setPush);
-    setHidden(snoozed());
+    setHidden(isPushSnoozed());
+    setMode(currentPushMode());
   }, []);
   if (!me || !p || hidden) return null;
   const reminderOn = !!p.daily_reminder;
   if (push && reminderOn) return null;
 
   const later = () => {
-    try {
-      localStorage.setItem(LATER_KEY, String(Date.now()));
-    } catch {
-      /* shows again next time */
-    }
+    snoozePush();
     setHidden(true);
   };
 
   async function turnOnPush() {
-    try {
-      const r = await enablePush(me!.user.id);
-      (r === "registered" ? toast.success : toast)(pushMessage(r));
-      setPush(await pushAllowed());
-    } catch {
-      toast.error("Meldingen aanzetten lukte niet. Probeer het via Profiel → Meldingen.");
-    }
+    await askPush(me!.user.id);
+    setPush(await pushAllowed());
   }
   async function turnOnReminder() {
     const { error } = await supabase
@@ -78,18 +67,26 @@ export function StayInTouchCard() {
               <p className="font-semibold">Mis niks: zet meldingen aan</p>
               <p className="text-xs text-muted-foreground">
                 Dan zie je het als iemand je een bericht stuurt, je een compliment krijgt of je beurt is in een spelletje.
-                Op een iPhone werkt dit alleen als de app op je beginscherm staat.
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          {mode === "homescreen" ? (
+            <>
+              <HomeScreenPushSteps />
+              <button onClick={later} className="rounded-full px-3 py-2 text-sm text-muted-foreground">
+                Later
+              </button>
+            </>
+          ) : (
+            <div className="flex gap-2">
             <button onClick={() => void turnOnPush()} className="flex-1 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
               Meldingen aanzetten
             </button>
             <button onClick={later} className="rounded-full px-3 py-2 text-sm text-muted-foreground">
               Later
             </button>
-          </div>
+            </div>
+          )}
         </>
       ) : (
         <>
