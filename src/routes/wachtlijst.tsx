@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { HeardFromPicker } from "@/components/HeardFromPicker";
-import type { HeardFrom } from "@/lib/heard-from";
+import { cleanHeardOther, type HeardFrom } from "@/lib/heard-from";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { LegalLinks } from "@/components/LegalPage";
@@ -59,6 +59,7 @@ function WaitlistPage() {
   const [age, setAge] = useState<number | null>(null);
   const [store, setStore] = useState<WaitlistStore | null>(null);
   const [heard, setHeard] = useState<HeardFrom | null>(null);
+  const [heardOther, setHeardOther] = useState("");
   const [parentOk, setParentOk] = useState(false);
   const [privacyOk, setPrivacyOk] = useState(false);
   const [trap, setTrap] = useState(""); // hidden field: only bots fill it in
@@ -77,7 +78,16 @@ function WaitlistPage() {
       .then(({ data, error }) => setPlacesLeft(error ? null : (data ?? null)));
   }, [done]);
 
-  const problem = waitlistProblem({ kind, email, age, store, parentOk, privacyOk, heard });
+  const problem = waitlistProblem({
+    kind,
+    email,
+    age,
+    store,
+    parentOk,
+    privacyOk,
+    heard,
+    heardOther,
+  });
   const tooYoung = !isParent && age !== null && age < MIN_AGE;
 
   async function join() {
@@ -95,8 +105,15 @@ function WaitlistPage() {
       _source: bron ?? "",
       _kind: kind,
     };
-    let { error: err } = await supabase.rpc("join_waitlist", { ...args, _heard: heard } as never);
-    // Before update-116 the database does not know _heard yet: sign up without it.
+    const other = heard === "anders" ? cleanHeardOther(heardOther) : null;
+    let { error: err } = await supabase.rpc("join_waitlist", {
+      ...args,
+      _heard: heard,
+      _heard_other: other,
+    } as never);
+    // Before update-119 (or 116) the database does not know these yet: sign up without them.
+    if (err && /join_waitlist|_heard|function/i.test(err.message))
+      ({ error: err } = await supabase.rpc("join_waitlist", { ...args, _heard: heard } as never));
     if (err && /join_waitlist|_heard|function/i.test(err.message))
       ({ error: err } = await supabase.rpc("join_waitlist", args));
     setBusy(false);
@@ -321,7 +338,12 @@ function WaitlistPage() {
                   </p>
                 </div>
 
-                <HeardFromPicker value={heard} onChange={setHeard} />
+                <HeardFromPicker
+                  value={heard}
+                  onChange={setHeard}
+                  other={heardOther}
+                  onOther={setHeardOther}
+                />
 
                 {!isParent && age !== null && age < PARENT_AGE && (
                   <label className="flex items-start gap-2 text-sm">

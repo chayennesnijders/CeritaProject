@@ -739,6 +739,7 @@ export function HeardFromStats() {
       return data as unknown as {
         waitlist: Record<string, number>;
         accounts: Record<string, number>;
+        other?: { text: string; n: number }[];
       };
     },
   });
@@ -770,17 +771,30 @@ export function HeardFromStats() {
                 style={{ width: `${(r.count / top) * 100}%` }}
                 aria-hidden
               />
-              <span className="relative flex justify-between gap-3">
-                <span>
+              <span className="relative flex items-baseline justify-between gap-3">
+                <span className="whitespace-nowrap">
                   {r.emoji} {r.label}
                 </span>
-                <span className="tabular-nums text-muted-foreground">
-                  {r.count} ({Math.round((r.count / Math.max(total, 1)) * 100)}%)
-                  <span className="ml-1 text-[11px]">
-                    · wachtlijst {data.waitlist[r.id] ?? 0} · account {data.accounts[r.id] ?? 0}
+                <span className="whitespace-nowrap tabular-nums">
+                  {r.count}{" "}
+                  <span className="text-muted-foreground">
+                    ({Math.round((r.count / Math.max(total, 1)) * 100)}%)
                   </span>
                 </span>
               </span>
+              <span className="relative block text-[11px] text-muted-foreground">
+                wachtlijst {data.waitlist[r.id] ?? 0} · account {data.accounts[r.id] ?? 0}
+              </span>
+              {r.id === "anders" && (data.other?.length ?? 0) > 0 && (
+                <ul className="relative mt-1.5 space-y-0.5 border-l-2 border-primary/40 pl-2 text-xs">
+                  {data.other!.map((o) => (
+                    <li key={o.text} className="flex justify-between gap-3">
+                      <span className="break-words">"{o.text}"</span>
+                      <span className="tabular-nums text-muted-foreground">{o.n}×</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>

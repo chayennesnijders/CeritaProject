@@ -3,7 +3,7 @@
  * age and which phone they have, so the owner can mail Android users first when the Play Store app is
  * ready. Parents and carers sign up on the same list (kind "ouder", no age).
  */
-import { HEARD_MISSING, isHeardFrom } from "@/lib/heard-from";
+import { heardProblem } from "@/lib/heard-from";
 
 export const WAITLIST_STORES = [
   { id: "play", emoji: "🤖", label: "Android (Play Store)" },
@@ -52,12 +52,16 @@ export type WaitlistForm = {
   privacyOk: boolean;
   /** Where they know CeritaProject from (update-116). */
   heard?: string | null;
+  heardOther?: string | null;
 };
 
 /** What still needs doing before the form can be sent (in simple Dutch), or null when it is ready. */
 export function waitlistProblem(f: WaitlistForm): string | null {
   if (!isWaitlistEmail(f.email)) return "Vul een goed e-mailadres in.";
-  if ("heard" in f && !isHeardFrom(f.heard)) return HEARD_MISSING;
+  if ("heard" in f) {
+    const h = heardProblem(f.heard, f.heardOther);
+    if (h) return h;
+  }
   if (f.kind === "ouder") {
     if (!f.store) return "Kies wat voor telefoon je hebt.";
     if (!f.privacyOk) return "Vink aan dat je het goed vindt dat we je een mail sturen.";

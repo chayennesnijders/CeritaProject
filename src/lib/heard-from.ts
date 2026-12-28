@@ -17,6 +17,20 @@ export const isHeardFrom = (v: unknown): v is HeardFrom => HEARD_FROM.some((h) =
 
 export const HEARD_QUESTION = "Waar ken je CeritaProject van?";
 export const HEARD_MISSING = "Kies waar je CeritaProject van kent.";
+export const HEARD_OTHER_MISSING = "Vertel kort waar je CeritaProject van kent.";
+export const HEARD_OTHER_MAX = 60;
+
+/** The "Anders, namelijk…" text as it is stored: trimmed, single spaces, at most 60 characters. */
+export function cleanHeardOther(v: string | null | undefined): string {
+  return (v ?? "").replace(/\s+/g, " ").trim().slice(0, HEARD_OTHER_MAX);
+}
+
+/** What is still missing: a choice, and for "anders" a few words of where. */
+export function heardProblem(heard: unknown, other?: string | null): string | null {
+  if (!isHeardFrom(heard)) return HEARD_MISSING;
+  if (heard === "anders" && cleanHeardOther(other).length < 2) return HEARD_OTHER_MISSING;
+  return null;
+}
 
 /** Every choice with its count (also the ones nobody chose yet), biggest first; "anders" stays last. */
 export function heardCounts(counts: Record<string, number>) {

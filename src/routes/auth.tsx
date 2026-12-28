@@ -1,6 +1,6 @@
 import { Riti } from "@/components/Riti";
 import { HeardFromPicker } from "@/components/HeardFromPicker";
-import { HEARD_MISSING, type HeardFrom } from "@/lib/heard-from";
+import { cleanHeardOther, heardProblem, type HeardFrom } from "@/lib/heard-from";
 import { LegalLinks } from "@/components/LegalPage";
 import { createFileRoute, Link, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { isStudioHost } from "@/lib/site";
@@ -66,6 +66,7 @@ function AuthPage() {
   // Young people and coaches confirm that their birthdate is real (it decides who they meet).
   const [ageTrue, setAgeTrue] = useState(false);
   const [heard, setHeard] = useState<HeardFrom | null>(null);
+  const [heardOther, setHeardOther] = useState("");
   // Young people (13–27) or a parent/carer: parents get their own environment and no birthdate.
   // Teachers coming from /lessen (?rol=leraar) start on "Ik ben leraar" and on signing up.
   // Links from the website and mails open the right option: ?rol=leraar, ouder, jongere or klantenzoeker.
@@ -191,10 +192,15 @@ function AuthPage() {
         const parent = who === "ouder";
         const teacher = who === "leraar" || who === "klantenzoeker" || who === "studio";
         const asksHeard = who !== "studio" && who !== "klantenzoeker";
-        if (asksHeard && !heard) {
-          setError(HEARD_MISSING);
+        const heardMissing = asksHeard ? heardProblem(heard, heardOther) : null;
+        if (heardMissing) {
+          setError(heardMissing);
           return;
         }
+        const heardFields =
+          heard === "anders"
+            ? { heard_from: heard, heard_other: cleanHeardOther(heardOther) }
+            : { heard_from: heard };
         if (!parent && !teacher && !ageTrue) {
           setError("Vink aan dat je geboortedatum klopt.");
           return;
@@ -214,14 +220,14 @@ function AuthPage() {
             // into a parent account (become_parent), see BirthdateGate.
             // A teacher too; they enter their school code next (become_teacher).
             data: parent
-              ? { display_name: name, wants_parent: true, heard_from: heard }
+              ? { display_name: name, wants_parent: true, ...heardFields }
               : who === "klantenzoeker"
                 ? { display_name: name, wants_partner: true, partner_code: partnerCode }
                 : who === "studio"
                   ? { display_name: name, wants_studio: studioSide ?? true }
                   : teacher
-                    ? { display_name: name, wants_teacher: true, heard_from: heard }
-                    : { display_name: name, birthdate, heard_from: heard },
+                    ? { display_name: name, wants_teacher: true, ...heardFields }
+                    : { display_name: name, birthdate, ...heardFields },
           },
         });
         if (error) throw error;
@@ -538,7 +544,12 @@ function AuthPage() {
               </>
             )}
             {mode === "up" && who !== "studio" && who !== "klantenzoeker" && (
-              <HeardFromPicker value={heard} onChange={setHeard} />
+              <HeardFromPicker
+                value={heard}
+                onChange={setHeard}
+                other={heardOther}
+                onOther={setHeardOther}
+              />
             )}
             <div>
               <Label htmlFor="e">E-mail</Label>
