@@ -17,6 +17,7 @@ export const ADMIN_PAGES = {
   overzicht: { emoji: "📊", label: "Overzicht & wachtlijst" },
   website: { emoji: "🌐", label: "Websitebezoekers" },
   dorp: { emoji: "🏡", label: "Ceritadorp" },
+  enquete: { emoji: "⭐", label: "Enquête" },
   impact: { emoji: "💛", label: "Impact" },
   buddy: { emoji: "🤖", label: "CeritaBuddy" },
   lessen: { emoji: "🏫", label: "Lessen & scholen" },
@@ -33,7 +34,7 @@ export const ADMIN_GROUPS: { title: string; pages: AdminPage[] }[] = [
   { title: "Moderatie", pages: ["inbox", "berichten", "vragen"] },
   { title: "Inhoud", pages: ["verhalen", "luisteren", "muziek", "thema", "agenda", "buddy"] },
   { title: "Community", pages: ["groepen", "nieuws"] },
-  { title: "Cijfers", pages: ["overzicht", "website", "dorp", "impact"] },
+  { title: "Cijfers", pages: ["overzicht", "enquete", "website", "dorp", "impact"] },
   { title: "Scholen", pages: ["intakes", "proeflessen", "lessen"] },
   { title: "Organisatie", pages: ["ouders", "ambassadeurs", "logboek", "team"] },
 ];

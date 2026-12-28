@@ -18,6 +18,7 @@ import { AnnouncementSender } from "@/components/AnnouncementSender";
 import { ArticleComposer } from "@/components/ArticleComposer";
 import { AdminGroupRow } from "@/components/AdminGroupRow";
 import { WebsiteStats } from "@/components/WebsiteStats";
+import { SurveyAdmin } from "@/components/SurveyAdmin";
 import { Village } from "@/components/Village";
 import { ShopOrdersAdmin } from "@/components/ShopOrdersAdmin";
 import { StorySubmissionsAdmin } from "@/components/StorySubmissionsAdmin";
@@ -56,6 +57,7 @@ const TABS = [
   { id: "nieuws", label: "Nieuws" },
   { id: "website", label: "🌐 Website" },
   { id: "dorp", label: "🏡 Ceritadorp" },
+  { id: "enquete", label: "⭐ Enquête" },
   { id: "livegang", label: "🚀 Livegang" },
   { id: "berichten", label: "Berichten" },
   { id: "vragen", label: "Vragen" },
@@ -605,6 +607,7 @@ export function AdminPanel() {
 
       {tab === "website" && <WebsiteStats />}
       {tab === "dorp" && <Village />}
+      {tab === "enquete" && <SurveyAdmin />}
 
       {tab === "groepen" && (
         <div className="space-y-5">
