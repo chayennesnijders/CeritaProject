@@ -26,11 +26,14 @@ export function ModerationNotice() {
         supabase
           .from("member_warnings")
           .select("message, created_at")
+          // Only mine: staff may read everyone's warnings, which must not show up on their Home.
+          .eq("member_id", uid)
           .order("created_at", { ascending: false })
           .limit(1),
         supabase
           .from("member_timeouts")
           .select("until, reason")
+          .eq("member_id", uid)
           .gt("until", new Date().toISOString())
           .order("until", { ascending: false })
           .limit(1),
