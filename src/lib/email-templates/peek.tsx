@@ -100,8 +100,8 @@ export const PeekEmail = ({
         </Text>
         <Text style={footer}>
           {parent
-            ? "U krijgt deze mail omdat u zich op de wachtlijst van CeritaProject zette en nog geen account heeft. Daarna mailen we u hier niet meer over."
-            : "Je krijgt deze mail omdat je je op de wachtlijst van CeritaProject zette en nog geen account hebt. Daarna mailen we je hier niet meer over."}{" "}
+            ? "U krijgt deze mail omdat u zich op de wachtlijst van CeritaProject zette en nog geen account heeft."
+            : "Je krijgt deze mail omdat je je op de wachtlijst van CeritaProject zette en nog geen account hebt."}{" "}
           Vragen? Stuur ons een bericht via ceritaproject.nl/contact-ons (op deze mail kun je niet
           antwoorden).
           {parent
