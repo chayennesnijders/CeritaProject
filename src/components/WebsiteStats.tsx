@@ -39,8 +39,11 @@ export function WebsiteStats() {
       return false;
     }
   });
-  const { data, error, isLoading } = useQuery({
+  const { data, error, isLoading, refetch, isFetching } = useQuery({
     queryKey: ["admin-site-stats", days, site],
+    // One retry, then show what went wrong instead of "Even laden…" for a long time.
+    retry: 1,
+    placeholderData: (prev) => prev,
     queryFn: async () => {
       const { data, error } = await supabase.rpc(
         "admin_site_stats" as never,
@@ -105,9 +108,23 @@ export function WebsiteStats() {
       </section>
 
       {error && (
-        <p className="rounded-2xl bg-destructive/10 p-3 text-sm">
-          De cijfers laden niet. Draai eerst update-110 in Supabase.
-        </p>
+        <div className="space-y-2 rounded-2xl bg-destructive/10 p-3 text-sm">
+          <p>
+            De cijfers laden niet.{" "}
+            {/timeout|canceling statement/i.test(String((error as { message?: string }).message))
+              ? "Het tellen duurde te lang. Draai update-125 in Supabase, dan gaat het veel sneller."
+              : "Draai update-110 en update-125 in Supabase."}
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="rounded-full"
+            disabled={isFetching}
+            onClick={() => void refetch()}
+          >
+            Opnieuw proberen
+          </Button>
+        </div>
       )}
       {isLoading && <p className="text-sm text-muted-foreground">Even laden…</p>}
 
