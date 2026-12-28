@@ -965,3 +965,45 @@ export const reportAttachmentUrl = createServerFn({ method: "POST" })
       .createSignedUrl(msg.attachment_path, 600);
     return { url: signed?.signedUrl ?? null };
   });
+
+/**
+ * Beheer → Enquête (update-122): one push to every account that can still answer the one-week
+ * survey. Sent once (survey_claim_push), respects quiet hours, opens the app on Home where the
+ * pop-up waits.
+ */
+export const notifySurvey = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Alleen voor beheerders.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: claimed, error } = await supabaseAdmin.rpc("survey_claim_push" as never);
+    if (error) throw new Error("Lukte niet. Is update-122 al gedraaid?");
+    if (!claimed)
+      throw new Error("De melding is al verstuurd, of de enquête staat nog uit.");
+    const { data: targets } = await supabaseAdmin.rpc("survey_push_targets" as never);
+    const rows = (targets ?? []) as unknown as { user_id: string; kind: string }[];
+    const { surveyPush, isSurveyKind } = await import("@/lib/survey");
+    const tag = `enquete-${Date.now()}`;
+    let sent = 0;
+    let people = 0;
+    for (const r of rows) {
+      const n = await pushToUser(r.user_id, {
+        ...surveyPush(isSurveyKind(r.kind) ? r.kind : "jongere"),
+        link: "/home",
+        tag,
+      });
+      sent += n;
+      if (n > 0) people++;
+    }
+    await supabaseAdmin.from("activity_log").insert({
+      actor_id: context.userId,
+      action: "survey_push",
+      target_table: "survey_settings",
+      details: { people, sent, targets: rows.length },
+    });
+    return { people, targets: rows.length };
+  });

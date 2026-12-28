@@ -5,6 +5,7 @@ import {
   formal,
   surveyProblem,
   surveyStats,
+  surveyPush,
   surveyStory,
   surveyWaiting,
 } from "./survey";
@@ -43,5 +44,11 @@ describe("one-week survey", () => {
     expect(s.dist.find((d) => d.stars === 5)!.count).toBe(1);
     expect(s.byKind.map((k) => k.kind)).toEqual(["jongere", "ouder"]);
     expect(avgLabel(surveyStats([]).avg)).toBe("–");
+  });
+  it("keeps the push short and without names", () => {
+    expect(surveyPush("ouder").title).toMatch(/uw/);
+    expect(surveyPush("jongere").title).toMatch(/jij/);
+    for (const k of ["jongere", "ouder"] as const)
+      expect(surveyPush(k).body.length).toBeLessThan(80);
   });
 });

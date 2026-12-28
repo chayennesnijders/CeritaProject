@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { SurveyDialog } from "@/components/SurveyPopup";
+import { useServerFn } from "@tanstack/react-start";
+import { notifySurvey } from "@/lib/push.functions";
 import {
   SURVEY_KIND_LABEL,
   avgLabel,
@@ -15,6 +17,7 @@ import {
 type Stats = {
   live: boolean;
   live_since: string | null;
+  pushed_at?: string | null;
   people: number;
   people_by_kind: Record<string, number>;
   rows: SurveyRow[];
@@ -28,6 +31,8 @@ export function SurveyAdmin() {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
+  const [surePush, setSurePush] = useState(false);
+  const push = useServerFn(notifySurvey);
   const [preview, setPreview] = useState<"jongere" | "ouder" | null>(null);
   const [filter, setFilter] = useState<number | null>(null);
   const { data, error } = useQuery({
@@ -51,6 +56,23 @@ export function SurveyAdmin() {
     if (error) return void toast.error(error.message);
     toast.success(live ? "De enquête staat nu in de app 🎉" : "De enquête is uitgezet.");
     void qc.invalidateQueries({ queryKey: ["admin-survey"] });
+  }
+
+  async function sendPush() {
+    setSurePush(false);
+    setBusy(true);
+    try {
+      const r = await push();
+      toast.success(
+        `Melding verstuurd naar ${r.people} van de ${r.targets} mensen. De rest heeft geen meldingen aan of zit in zijn stille uren.`,
+        { duration: 8000 },
+      );
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Versturen lukte niet.");
+    } finally {
+      setBusy(false);
+      void qc.invalidateQueries({ queryKey: ["admin-survey"] });
+    }
   }
 
   if (error)
@@ -122,6 +144,56 @@ export function SurveyAdmin() {
             >
               Nee
             </Button>
+          </div>
+        )}
+        {data.live && (
+          <div className="space-y-2 rounded-2xl bg-card p-3 text-card-foreground">
+            <p className="text-xs font-semibold">🔔 Pushmelding</p>
+            {data.pushed_at ? (
+              <p className="text-xs text-muted-foreground">
+                Verstuurd op{" "}
+                {new Date(data.pushed_at).toLocaleString("nl-NL", {
+                  day: "numeric",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+                . Hij gaat maar één keer.
+              </p>
+            ) : surePush ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="flex-1">
+                  Iedereen die nog niet antwoordde krijgt nu één melding: "Hoe vond jij je eerste
+                  week? 💗". Dit kan maar één keer. Zeker weten?
+                </span>
+                <Button size="sm" className="rounded-full" onClick={() => void sendPush()}>
+                  Ja, versturen
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="rounded-full"
+                  onClick={() => setSurePush(false)}
+                >
+                  Nee
+                </Button>
+              </div>
+            ) : (
+              <>
+                <p className="text-xs text-muted-foreground">
+                  Eén melding naar wie nog niet antwoordde, zodat ze de app openen. Wie in zijn
+                  stille uren zit, krijgt hem niet. Stuur hem dus overdag.
+                </p>
+                <Button
+                  size="sm"
+                  className="rounded-full"
+                  disabled={busy}
+                  onClick={() => setSurePush(true)}
+                >
+                  🔔 Stuur iedereen een melding
+                </Button>
+              </>
+            )}
           </div>
         )}
         <SurveyDialog

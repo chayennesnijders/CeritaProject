@@ -56,6 +56,16 @@ export function surveyStory(kind: SurveyKind): { title: string; lines: string[] 
   };
 }
 
+/** The one push about the survey (update-122): no names, opens the app where the pop-up waits. */
+export function surveyPush(kind: SurveyKind): { title: string; body: string } {
+  return formal(kind)
+    ? { title: "Hoe was uw eerste week?", body: "We zijn benieuwd. Drie korte vragen, één minuut." }
+    : {
+        title: "Hoe vond jij je eerste week? 💗",
+        body: "We zijn benieuwd! Drie korte vragen, één minuutje.",
+      };
+}
+
 export const isStars = (n: unknown): n is number =>
   typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 5;
 
