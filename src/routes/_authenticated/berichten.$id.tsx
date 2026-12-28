@@ -14,6 +14,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useMe } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
+import { pinToBottom } from "@/lib/chat-scroll";
+import { CoachUrgentHelp } from "@/components/CoachUrgentHelp";
 import { useServerFn } from "@tanstack/react-start";
 import { notifyNewMessage } from "@/lib/push.functions";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -70,6 +72,7 @@ type ChatData = {
   muted: boolean;
   archived: boolean;
   otherReadAt: string | null;
+  otherIsCoach: boolean;
 } | null;
 
 function ChatPage() {
@@ -136,9 +139,15 @@ function ChatPage() {
       ]);
       if (!c) return null;
       const other = c.user_a === uid ? c.user_b : c.user_a;
-      const [p, b] = await Promise.all([
+      const [p, b, coach] = await Promise.all([
         supabase.from("profiles").select("display_name, avatar_url").eq("id", other).maybeSingle(),
         supabase.from("blocks").select("blocked_id").eq("blocked_id", other).maybeSingle(),
+        supabase
+          .from("coaches")
+          .select("user_id")
+          .eq("user_id", other)
+          .eq("active", true)
+          .maybeSingle(),
       ]);
       const msgs = (m.data ?? []).reverse();
       return {
@@ -148,6 +157,7 @@ function ChatPage() {
         msgs,
         hasMore: msgs.length >= limit,
         blocked: !!b.data,
+        otherIsCoach: !!coach.data,
         status: c.status as string,
         muted: !!pr.data?.muted,
         archived: !!pr.data?.archived,
@@ -217,7 +227,7 @@ function ChatPage() {
   const keepFromBottom = useRef<number | null>(null);
   const msgCount = data?.msgs.length ?? 0;
   useEffect(() => {
-    if (!msgCount || msgCount <= seenMsgs.current) return;
+    if (!msgCount || msgCount <= seenMsgs.current) return undefined;
     const first = seenMsgs.current === 0;
     seenMsgs.current = msgCount;
     // Older messages were loaded above: stay at the same message instead of jumping.
@@ -229,10 +239,9 @@ function ChatPage() {
     const toBottom = () => window.scrollTo({ top: document.documentElement.scrollHeight });
     const nearBottom =
       window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 300;
-    if (first) {
-      toBottom();
-      for (const t of [150, 500, 1200]) setTimeout(toBottom, t);
-    } else if (nearBottom) toBottom();
+    if (first) return pinToBottom(null);
+    if (nearBottom) toBottom();
+    return undefined;
   }, [msgCount]);
   const { map: reactionMap, react } = useReactions({
     kind: "dm",
@@ -456,6 +465,7 @@ function ChatPage() {
           ]}
         />
       </div>
+      {data?.otherIsCoach && !data.hasMore && <CoachUrgentHelp compact />}
       <div className="space-y-2">
         {data?.hasMore && (
           <button

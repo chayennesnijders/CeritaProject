@@ -9,6 +9,7 @@ import { notifyChatRequest } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/UserAvatar";
 import { askForPush } from "@/components/PushAsk";
+import { CoachUrgentHelp } from "@/components/CoachUrgentHelp";
 
 /** The coaches, with a button to chat with one (a chat request the coach accepts, like any other chat). */
 export function TalkToCoach() {
@@ -81,6 +82,7 @@ export function TalkToCoach() {
         Onze coaches hebben ervaring en luisteren naar je, zonder oordeel. Je herkent ze aan het
         🎓-symbool.
       </p>
+      <CoachUrgentHelp />
       {data.map((c) => (
         <div key={c.user_id} className="flex items-center gap-3 rounded-2xl bg-muted p-3">
           <UserAvatar

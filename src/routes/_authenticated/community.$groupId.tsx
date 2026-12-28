@@ -25,6 +25,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { parseMentions, splitMentions, type Mentionable } from "@/lib/groups";
 import { askForPush } from "@/components/PushAsk";
+import { pinToBottom } from "@/lib/chat-scroll";
 import { useServerFn } from "@tanstack/react-start";
 import { notifyGroupFollowers, notifyGroupMention, notifyGroupReply } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
@@ -571,14 +572,13 @@ function GroupPage() {
     }
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 240;
     const mine = posts[n - 1]?.author_id === uid;
+    // Open at the newest message, and keep it there while photos load, until the member scrolls.
+    // (Not stopped on re-render: reactions or presence would end it too early. It ends by itself.)
     if (first) {
-      // Open at the newest message straight away, and again once photos/stickers have their height.
-      el.scrollTop = el.scrollHeight;
-      for (const t of [150, 500, 1200])
-        setTimeout(() => {
-          el.scrollTop = el.scrollHeight;
-        }, t);
-    } else if (nearBottom || mine) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+      pinToBottom(el);
+      return;
+    }
+    if (nearBottom || mine) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [posts.length, posts, uid]);
 
   // Toetsenbord open of dicht? Blijf op het nieuwste bericht staan als je daar al stond.
