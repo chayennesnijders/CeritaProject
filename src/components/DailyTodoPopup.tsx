@@ -134,7 +134,7 @@ export function DailyTodoPopup({
               <p className="text-sm font-semibold">{currentList.title}</p>
               <Button size="sm" variant="ghost" onClick={() => setDeleting(currentList.id)}><Trash2 className="size-4" />Lijstje weg</Button>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">Tik op een taak om hem af te vinken ✓</p>
+            <p className="mt-2 text-xs text-muted-foreground">Tik op een taak om hem af te vinken ✓ Je taken komen elke dag vanzelf terug.</p>
             <ul className="mt-1 space-y-2">
               {listTodos.map((t) => (
                 <li key={t.id}

@@ -1,4 +1,4 @@
-import { GraduationCap, Shield } from "lucide-react";
+import { GraduationCap, Shield, Bell, BellOff } from "lucide-react";
 import { TimeoutGate } from "@/components/TimeoutGate";
 import { JoinGroupDialog } from "@/components/JoinGroupDialog";
 import { GroupCheckIn } from "@/components/GroupCheckIn";
@@ -179,6 +179,7 @@ function GroupPage() {
       toast.error("Dat lukte niet. Probeer het later nog eens.");
       return;
     }
+    if (next) askForPush("groep");
     toast.success(
       next
         ? "🔔 Je krijgt nu een melding bij elk bericht in deze groep."
@@ -617,6 +618,22 @@ function GroupPage() {
           >
             Lid worden
           </Button>
+        )}
+        {data?.group && data.isMember && notifyAll != null && (
+          <button
+            type="button"
+            onClick={() => void toggleNotifyAll()}
+            aria-pressed={notifyAll}
+            aria-label={
+              notifyAll
+                ? "Meldingen voor alle berichten staan aan. Tik om uit te zetten."
+                : "Meldingen voor alle berichten aanzetten"
+            }
+            title={notifyAll ? "Meldingen staan aan" : "Meldingen aanzetten"}
+            className={`grid size-9 shrink-0 place-items-center rounded-full active:scale-95 ${notifyAll ? "bg-foreground/25" : "bg-foreground/15"}`}
+          >
+            {notifyAll ? <Bell className="size-5" /> : <BellOff className="size-5 opacity-70" />}
+          </button>
         )}
         {data?.group && (
           <ChatMoreMenu

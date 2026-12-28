@@ -217,6 +217,36 @@ export const careUnlocked = (todayTaskCount: number) => todayTaskCount > 0;
 /** Per toestel onthouden dat het dagtaken-popupje voor dit diertje al langs is geweest. */
 export const todoPopupKey = (petRef: string, day: string) => `cerita-todo-popup-${petRef}-${day}`;
 
+/**
+ * Het daglijstje komt elke dag terug: heeft een lijstje vandaag nog geen taken, dan komen de taken
+ * van de laatste dag dat het gebruikt werd terug, niet afgevinkt (testers: "ik moet het elke dag
+ * opnieuw invullen"). Weghalen kan gewoon met het prullenbakje.
+ */
+export type TodoLike = { list_id: string | null; title: string; todo_date: string };
+export function carryOverTodos(
+  listIds: string[],
+  todos: TodoLike[],
+  today: string,
+): { list_id: string; title: string }[] {
+  const out: { list_id: string; title: string }[] = [];
+  for (const id of listIds) {
+    const mine = todos.filter((t) => t.list_id === id);
+    if (mine.some((t) => t.todo_date === today)) continue;
+    const last = mine.reduce<string | null>(
+      (m, t) => (t.todo_date < today && (!m || t.todo_date > m) ? t.todo_date : m),
+      null,
+    );
+    if (!last) continue;
+    const seen = new Set<string>();
+    for (const t of mine)
+      if (t.todo_date === last && !seen.has(t.title)) {
+        seen.add(t.title);
+        out.push({ list_id: id, title: t.title });
+      }
+  }
+  return out;
+}
+
 /** Het popupje popt vanzelf op: alleen als er vandaag nog niets ingevuld is en het nog niet getoond was. */
 export const shouldAutoOpenTodoPopup = (todayTaskCount: number, alreadyShown: boolean) =>
   todayTaskCount === 0 && !alreadyShown;

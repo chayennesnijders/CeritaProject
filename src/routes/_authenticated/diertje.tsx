@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
-import { CARE_ACTIONS, PET_SPECIES, extraPetSlots, petDay, careUnlocked, speciesEmoji, levelFor, moodFor, BACKGROUNDS, outfitsFor, colorsFor, unlocksFor, isUnlocked, todoPopupKey, shouldAutoOpenTodoPopup, AMBASSADOR_OUTFIT, AMBASSADOR_COLOR, RITI_SPECIES, type Unlockable } from "@/lib/pet";
+import { CARE_ACTIONS, PET_SPECIES, extraPetSlots, petDay, careUnlocked, speciesEmoji, levelFor, moodFor, BACKGROUNDS, outfitsFor, colorsFor, unlocksFor, isUnlocked, todoPopupKey, shouldAutoOpenTodoPopup, carryOverTodos, AMBASSADOR_OUTFIT, AMBASSADOR_COLOR, RITI_SPECIES, type Unlockable } from "@/lib/pet";
 import { useEffect, useRef } from "react";
 import { PetAvatar, growthStage, STAGE_LABELS } from "@/components/PetAvatar";
 import { PetGames } from "@/components/PetGames";
@@ -95,6 +95,22 @@ function PetPage() {
     enabled: !!uid,
     queryFn: async () => (await supabase.from("pet_todos").select("*").eq("user_id", uid!).not("list_id", "is", null).order("created_at")).data ?? [],
   });
+
+  // Een nieuwe dag: de taken van de vorige keer komen terug, niet afgevinkt (één keer per dag).
+  const carried = useRef<string | null>(null);
+  useEffect(() => {
+    if (!uid || listsLoading || todosLoading || carried.current === today) return;
+    carried.current = today;
+    const key = `cerita-todo-carry-${uid}-${today}`;
+    if (localStorage.getItem(key)) return;
+    const rows = carryOverTodos(lists.map((l) => l.id), todos, today);
+    localStorage.setItem(key, "1");
+    if (!rows.length) return;
+    void supabase
+      .from("pet_todos")
+      .insert(rows.map((r) => ({ ...r, user_id: uid, todo_date: today })))
+      .then(() => qc.invalidateQueries({ queryKey: ["pet-todos", uid] }));
+  }, [uid, listsLoading, todosLoading, lists, todos, today, qc]);
 
   // Elke ochtend (na 07:00) popt het dagtakenlijstje vanzelf op, één keer per dag per diertje per toestel.
   useEffect(() => {

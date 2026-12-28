@@ -2,6 +2,39 @@
 -- a lot and the numbers were counted over all rows several times. Now the rows are grouped once
 -- (per day, page, source, device and first page or not) and everything is counted from that small
 -- set; a covering index lets Postgres read only the index. Rows older than 400 days are cleaned up.
+-- Also creates the table and the counter of update-110, for when that update never ran.
+
+CREATE TABLE IF NOT EXISTS public.site_views (
+  id bigserial PRIMARY KEY,
+  at timestamptz NOT NULL DEFAULT now(),
+  site text NOT NULL DEFAULT 'project' CHECK (site IN ('project', 'studio')),
+  path text NOT NULL CHECK (char_length(path) BETWEEN 1 AND 80),
+  visit boolean NOT NULL DEFAULT false,
+  source text NOT NULL DEFAULT 'direct' CHECK (char_length(source) BETWEEN 1 AND 40),
+  device text NOT NULL DEFAULT 'computer' CHECK (char_length(device) BETWEEN 1 AND 24)
+);
+CREATE INDEX IF NOT EXISTS site_views_at ON public.site_views (at);
+ALTER TABLE public.site_views ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.site_views FROM anon, authenticated;
+
+-- Called by every public page; anyone may count, at most 300 per minute in total to stop floods.
+CREATE OR REPLACE FUNCTION public.log_site_view(_path text, _visit boolean, _source text, _device text, _site text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF (SELECT count(*) FROM public.site_views WHERE at > now() - interval '1 minute') >= 300 THEN
+    RETURN;
+  END IF;
+  INSERT INTO public.site_views (site, path, visit, source, device)
+  VALUES (
+    CASE WHEN _site = 'studio' THEN 'studio' ELSE 'project' END,
+    left(coalesce(nullif(btrim(_path), ''), '/'), 80),
+    coalesce(_visit, false),
+    left(coalesce(nullif(lower(btrim(_source)), ''), 'direct'), 40),
+    left(coalesce(nullif(btrim(_device), ''), 'computer'), 24)
+  );
+END $$;
+REVOKE ALL ON FUNCTION public.log_site_view(text, boolean, text, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.log_site_view(text, boolean, text, text, text) TO anon, authenticated;
 
 CREATE INDEX IF NOT EXISTS site_views_at_cover
   ON public.site_views (at) INCLUDE (site, path, visit, source, device);
@@ -44,3 +77,5 @@ GRANT EXECUTE ON FUNCTION public.admin_site_stats(integer, text) TO authenticate
 
 -- How big the table is (shown after Run, so you can see why it was slow).
 SELECT count(*) AS bezoeken_bewaard, min(at)::date AS sinds FROM public.site_views;
+
+NOTIFY pgrst, 'reload schema';

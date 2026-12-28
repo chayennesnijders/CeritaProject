@@ -105,3 +105,22 @@ describe("ambassador rewards for the pet", () => {
     expect(colouredLook({ body: "#000000", belly: "#111111", ear: "#222222" }, "cerita").body).toBe(AMBASSADOR_COLOR.body);
   });
 });
+
+import { carryOverTodos } from "./pet";
+d2("daglijstje komt terug", () => {
+  i2("neemt de taken van de laatste dag mee als vandaag nog leeg is", () => {
+    const todos = [
+      { list_id: "a", title: "Tanden poetsen", todo_date: "2026-12-26" },
+      { list_id: "a", title: "Water drinken", todo_date: "2026-12-27" },
+      { list_id: "a", title: "Wandelen", todo_date: "2026-12-27" },
+      { list_id: "b", title: "Huiswerk", todo_date: "2026-12-28" },
+    ];
+    e2(carryOverTodos(["a", "b", "c"], todos, "2026-12-28")).toEqual([
+      { list_id: "a", title: "Water drinken" },
+      { list_id: "a", title: "Wandelen" },
+    ]);
+  });
+  i2("doet niets als vandaag al gevuld is", () => {
+    e2(carryOverTodos(["a"], [{ list_id: "a", title: "x", todo_date: "2026-12-28" }], "2026-12-28")).toEqual([]);
+  });
+});
