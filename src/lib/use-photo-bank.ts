@@ -44,7 +44,7 @@ export async function addToBank(
   const hash = await fingerprintBlob(file);
   if (hash && isDuplicate(hash, known)) return { status: "dubbel" };
   const path = `fotobank/${crypto.randomUUID()}.${file.type === "image/png" ? "png" : "jpg"}`;
-  const up = await supabase.storage.from("article-images").upload(path, file, { contentType: file.type || "image/jpeg" });
+  const up = await supabase.storage.from("article-images").upload(path, file, { contentType: file.type || "image/jpeg", cacheControl: "86400" });
   if (up.error) return { status: "fout", error: up.error.message };
   const { error } = await supabase.from("story_photos").insert({ path, hash });
   if (error) return { status: "fout", error: error.message };

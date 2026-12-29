@@ -67,7 +67,7 @@ export function ArticleComposer() {
       const path = `${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from("article-images")
-        .upload(path, small, { contentType: small.type });
+        .upload(path, small, { contentType: small.type, cacheControl: "86400" });
       if (upErr) {
         toast.error("Foto uploaden mislukt: " + upErr.message);
         setBusy(false);

@@ -1,10 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { POLL } from "@/lib/data-saver";
 
 export const reportsQueryOptions = (uid: string | undefined, closed = false) => queryOptions({
   queryKey: ["report-inbox", uid, closed],
   enabled: !!uid,
-  refetchInterval: 15000,
+  refetchInterval: POLL.reports,
   queryFn: async () => {
     const rows = [];
     for (let from = 0; ; from += 500) {

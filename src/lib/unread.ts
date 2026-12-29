@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe, ageGroupFor } from "@/lib/auth";
 import { reportsQueryOptions } from "@/lib/reports";
+import { POLL } from "@/lib/data-saver";
 
 // Ongelezen-aantallen voor de meldingtellers in de app:
 // - per privégesprek + totaal (tab "Berichten", incl. openstaande verzoeken)
@@ -39,7 +40,7 @@ export function useUnreadCounts(): UnreadCounts {
   const { data } = useQuery({
     queryKey: ["unread", uid, me?.isAdmin, withCommunity],
     enabled: !!uid,
-    refetchInterval: 15_000,
+    refetchInterval: POLL.unread,
     refetchOnWindowFocus: true,
     queryFn: async (): Promise<UnreadCounts> => {
       const out: UnreadCounts = { ...empty, dm: {}, groups: {} };

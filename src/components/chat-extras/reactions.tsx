@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { REACTIONS, byMessage, summarize, type Reaction } from "@/lib/reactions";
+import { touchesIds } from "@/lib/data-saver";
 
 type Scope = { kind: "post" | "dm"; ids: string[]; channel: string };
 
@@ -12,6 +13,8 @@ export function useReactions({ kind, ids, channel }: Scope) {
   const col = kind === "post" ? "post_id" : "message_id";
   const recent = ids.slice(-200);
   const key = ["reactions", kind, channel, recent.length, recent[recent.length - 1]];
+  const idsRef = useRef<ReadonlySet<string>>(new Set());
+  idsRef.current = new Set(recent);
   const query = useQuery({
     queryKey: key,
     enabled: recent.length > 0,
@@ -26,14 +29,16 @@ export function useReactions({ kind, ids, channel }: Scope) {
   useEffect(() => {
     const ch = supabase
       .channel(`reactions-${channel}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () =>
-        qc.invalidateQueries({ queryKey: ["reactions", kind, channel] }),
-      )
+      // Reactions anywhere in the app come in here: only reload for messages on this screen.
+      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, (e) => {
+        if (touchesIds(e, col, idsRef.current))
+          void qc.invalidateQueries({ queryKey: ["reactions", kind, channel] });
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(ch);
     };
-  }, [kind, channel, qc]);
+  }, [kind, channel, qc, col]);
   const map = byMessage(query.data ?? []);
   async function react(id: string, emoji: string, uid: string) {
     const current = summarize(map.get(id) ?? [], uid).mine;

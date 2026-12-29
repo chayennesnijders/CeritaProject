@@ -205,7 +205,7 @@ function ProfilePage() {
               const path = `${p.id}/${crypto.randomUUID()}.${f.name.split(".").pop() ?? "jpg"}`;
               const { error } = await supabase.storage
                 .from("avatars")
-                .upload(path, f, { upsert: true, contentType: f.type });
+                .upload(path, f, { upsert: true, contentType: f.type, cacheControl: "86400" });
               if (error) {
                 toast.error("Foto uploaden lukte niet.");
                 return;

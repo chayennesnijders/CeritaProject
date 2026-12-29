@@ -2,11 +2,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { NO_REACTIONS, type ReactionCounts, type ReactionKind } from "@/lib/discover";
+import { STORIES_STALE_MS } from "@/lib/data-saver";
 
 /** Everything Ontdekken and a story page need: the stories, reaction counts and the member's own saves/reads/reactions. */
 export function useDiscover(uid: string | undefined) {
   const stories = useQuery({
     queryKey: ["articles"],
+    // The whole list with its texts is large: keep it a while instead of fetching it on every visit.
+    staleTime: STORIES_STALE_MS,
+    gcTime: 60 * 60_000,
+    refetchOnWindowFocus: false,
     queryFn: async () =>
       (
         await supabase
@@ -19,6 +24,8 @@ export function useDiscover(uid: string | undefined) {
   });
   const counts = useQuery({
     queryKey: ["article-reactions"],
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const rows = (await supabase.rpc("article_reaction_counts")).data ?? [];
       return new Map<string, ReactionCounts>(
@@ -86,7 +93,8 @@ export function useStoryActions(uid: string | undefined) {
               { article_id: articleId, user_id: uid, kind },
               { onConflict: "article_id,user_id,kind", ignoreDuplicates: true },
             );
-      if (error) toast.error("Dat lukte niet, probeer het opnieuw.", { description: error.message });
+      if (error)
+        toast.error("Dat lukte niet, probeer het opnieuw.", { description: error.message });
       refresh();
     },
     async toggleSave(articleId: string, on: boolean) {
@@ -103,7 +111,8 @@ export function useStoryActions(uid: string | undefined) {
               { article_id: articleId, user_id: uid },
               { onConflict: "article_id,user_id", ignoreDuplicates: true },
             );
-      if (error) toast.error("Dat lukte niet, probeer het opnieuw.", { description: error.message });
+      if (error)
+        toast.error("Dat lukte niet, probeer het opnieuw.", { description: error.message });
       else
         toast.success(
           on ? "Niet meer bewaard" : "Bewaard ⭐ Je vindt het terug bij Ontdekken → Bewaard.",

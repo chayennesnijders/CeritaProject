@@ -5,6 +5,7 @@ import { timeoutKey, visibleResponses, warningKey, warningVisible } from "@/lib/
 import { useSeen } from "@/lib/use-seen";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
+import { POLL } from "@/lib/data-saver";
 
 /**
  * Answers to your reports, a warning or an active time-out from the admins. Answers and warnings stay
@@ -18,7 +19,7 @@ export function ModerationNotice() {
   const { data } = useQuery({
     queryKey: ["moderation", me?.user.id],
     enabled: !!me?.user,
-    refetchInterval: 15000,
+    refetchInterval: POLL.notices,
     queryFn: async () => {
       const uid = me?.user.id;
       if (!uid) return { warning: null, timeout: null, responses: [] };
