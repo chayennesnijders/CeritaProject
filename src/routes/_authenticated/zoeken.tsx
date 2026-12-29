@@ -64,6 +64,7 @@ function SearchPage() {
         groups: visibleGroups(g.data ?? [], {
           ageGroup: me?.profile?.age_group,
           isAdmin: me?.isAdmin,
+          allBands: me?.inAllGroups,
         }),
         media: m.data ?? [],
         playlists: p.data ?? [],

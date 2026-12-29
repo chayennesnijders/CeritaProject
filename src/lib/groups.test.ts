@@ -154,3 +154,12 @@ describe("followPushTargets", () => {
     expect(followPushTargets(prefs, ["w"], "w", [])).toEqual([]);
   });
 });
+
+import { visibleGroups as vg2 } from "./groups";
+describe("coach in alle groepen", () => {
+  it("ziet de groepen van alle leeftijden, gewone leden niet", () => {
+    const gs = [{ age_group: "junior" }, { age_group: "senior" }, { age_group: "adult" }];
+    expect(vg2(gs, { ageGroup: "adult", allBands: true })).toHaveLength(3);
+    expect(vg2(gs, { ageGroup: "junior" })).toHaveLength(1);
+  });
+});

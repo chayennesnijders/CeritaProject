@@ -17,7 +17,7 @@ export function CoachesAdmin() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("coaches")
-        .select("user_id, title, active, profile:profiles!coaches_user_id_fkey(username)")
+        .select("*, profile:profiles!coaches_user_id_fkey(username)")
         .order("created_at");
       if (error) throw error;
       return data ?? [];
@@ -58,6 +58,27 @@ export function CoachesAdmin() {
     const { error } = await supabase.from("coaches").update({ active }).eq("user_id", userId);
     toast[error ? "error" : "success"](
       error ? error.message : active ? "Weer actief" : "Coach staat uit",
+    );
+    qc.invalidateQueries({ queryKey: ["coaches"] });
+  }
+
+  async function setAllGroups(userId: string, on: boolean) {
+    const { error } = await supabase.rpc(
+      "admin_set_group_coach" as never,
+      { _user: userId, _on: on } as never,
+    );
+    if (error) {
+      toast.error(
+        /could not find|PGRST202/i.test(error.message)
+          ? "Plak eerst update-126 in Supabase."
+          : error.message,
+      );
+      return;
+    }
+    toast.success(
+      on
+        ? "Deze coach zit nu in alle groepen, van elke leeftijd 💬"
+        : "Deze coach zit weer alleen in de groepen van de eigen leeftijd.",
     );
     qc.invalidateQueries({ queryKey: ["coaches"] });
   }
@@ -104,6 +125,19 @@ export function CoachesAdmin() {
               @{(c.profile as { username?: string | null } | null)?.username ?? "?"}
             </span>
           </span>
+          {c.active && (
+            <button
+              className={`rounded-full px-2 py-0.5 text-xs ${(c as { in_all_groups?: boolean }).in_all_groups ? "bg-primary text-primary-foreground" : "bg-background"}`}
+              aria-pressed={!!(c as { in_all_groups?: boolean }).in_all_groups}
+              onClick={() =>
+                void setAllGroups(c.user_id, !(c as { in_all_groups?: boolean }).in_all_groups)
+              }
+            >
+              {(c as { in_all_groups?: boolean }).in_all_groups
+                ? "✓ In alle groepen"
+                : "In alle groepen"}
+            </button>
+          )}
           <button className="text-xs underline" onClick={() => setActive(c.user_id, !c.active)}>
             {c.active ? "Uitzetten" : "Aanzetten"}
           </button>

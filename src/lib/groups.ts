@@ -4,6 +4,8 @@ type BandOpts = {
   ageGroup?: GroupBand | null | undefined;
   isAdmin?: boolean | undefined;
   showAll?: boolean | undefined;
+  /** A coach an admin put in every group (coaches.in_all_groups, update-126). */
+  allBands?: boolean | undefined;
 };
 
 /**
@@ -15,6 +17,7 @@ export function visibleGroups<T extends { age_group: string }>(
   opts: BandOpts = {},
 ): T[] {
   if (opts.isAdmin && opts.showAll) return groups;
+  if (opts.allBands) return groups;
   if (!opts.ageGroup) return [];
   return groups.filter((g) => g.age_group === opts.ageGroup);
 }

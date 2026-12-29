@@ -197,7 +197,7 @@ export function AppShell() {
           ? parentTabs
           : tabs.filter((t) => {
               if (band !== "no_community") return true;
-              if (t.to === "/community") return false;
+              if (t.to === "/community") return !!me?.inAllGroups;
               if (t.to === "/berichten") return !!me?.isCoach;
               return true;
             });

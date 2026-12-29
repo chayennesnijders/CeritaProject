@@ -10,7 +10,7 @@ export function useMe() {
       const [{ data: profile }, { data: roles }, { data: coach }, { data: amb }] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", u.user.id),
-        supabase.from("coaches").select("active").eq("user_id", u.user.id).maybeSingle(),
+        supabase.from("coaches").select("*").eq("user_id", u.user.id).maybeSingle(),
         supabase.from("ambassadors").select("active").eq("user_id", u.user.id).maybeSingle(),
       ]);
       return {
@@ -23,6 +23,9 @@ export function useMe() {
         isStaff: !!roles?.some((r) => ["admin", "owner", "moderator"].includes(r.role)),
         // Coaches may chat with every age band, also when they are older than 27.
         isCoach: !!coach?.active,
+        // A coach an admin put in every group, of every age band (update-126).
+        inAllGroups:
+          !!coach?.active && !!(coach as { in_all_groups?: boolean } | null)?.in_all_groups,
         // Cerita Ambassadors (18+, added in Beheer) get their own portal at /ambassadeur.
         isAmbassador: !!amb?.active,
       };

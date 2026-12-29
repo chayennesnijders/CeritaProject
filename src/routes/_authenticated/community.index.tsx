@@ -85,7 +85,7 @@ function CommunityPage() {
   }
 
   const all = data?.groups ?? [];
-  const inBand = visibleGroups(all, { ageGroup: me?.profile?.age_group, isAdmin: me?.isAdmin });
+  const inBand = visibleGroups(all, { ageGroup: me?.profile?.age_group, isAdmin: me?.isAdmin, allBands: me?.inAllGroups });
   const others = otherBandGroups(all, { ageGroup: me?.profile?.age_group });
   const visible = showAllBands ? all : inBand;
   const groups = visible.filter((g) => !data?.prefs[g.id]?.archived);
@@ -103,7 +103,7 @@ function CommunityPage() {
             <div className="mt-1.5 flex flex-wrap gap-1">
               {g.created_by === uid && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold">⭐ jouw groep</span>}
               {data?.prefs[g.id]?.muted && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold">🔕 gedempt</span>}
-              {me?.isAdmin && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold">{bandLabel(g.age_group)}</span>}
+              {(me?.isAdmin || me?.inAllGroups) && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold">{bandLabel(g.age_group)}</span>}
             </div>
           )}
         </div>
