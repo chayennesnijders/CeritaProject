@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageCircle, Send, X, EyeOff } from "lucide-react";
+import { MessageCircle, Send, X, EyeOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { reportActionSchema } from "@/lib/report-actions";
 import { reportsQueryOptions } from "@/lib/reports";
 import { useMe } from "@/lib/auth";
 import { NOT_A_PEER } from "@/components/ReportReasonDialog";
-import { notifyMemberNotice, reportAttachmentUrl } from "@/lib/push.functions";
+import { notifyMemberNotice, reportAttachmentUrl, reportRemoveAttachment } from "@/lib/push.functions";
 import { ChatAttachment } from "@/components/ChatAttachment";
 import { senderTemplate } from "@/lib/report-actions";
 
@@ -43,6 +43,21 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
   const targetOf = (r: NonNullable<typeof data>[number]) => r.post?.author_id ?? r.message?.sender_id ?? dmInfo?.[r.id]?.sender_id ?? r.reported_user;
   const targets = [...new Set((data ?? []).map(targetOf).filter(Boolean))] as string[];
   const [dmPhoto, setDmPhoto] = useState<Record<string, string>>({});
+  // Remove a reported photo for good (e.g. self-harm), after a confirmation inside the app.
+  const [removeFor, setRemoveFor] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<Set<string>>(new Set());
+  async function removePhoto(reportId: string) {
+    setBusy(reportId);
+    try {
+      await reportRemoveAttachment({ data: { reportId } });
+      setRemoved((s) => new Set(s).add(reportId));
+      setDmPhoto((m) => { const n = { ...m }; delete n[reportId]; return n; });
+      setRemoveFor(null);
+      await Promise.all(["report-inbox", "report-message-info"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
+      toast.success("Foto verwijderd. Niemand kan hem nog zien.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Verwijderen lukte niet."); }
+    finally { setBusy(null); }
+  }
   async function openDmPhoto(reportId: string) {
     try {
       const { url } = await reportAttachmentUrl({ data: { reportId } });
@@ -105,8 +120,12 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
         {note(r).text && <div className="rounded-xl bg-muted p-2 text-xs"><p className="font-semibold">💬 Aanvulling van de melder{note(r).at ? ` · ${new Date(note(r).at!).toLocaleString("nl-NL")}` : ""}</p><p className="whitespace-pre-wrap break-words">{note(r).text}</p></div>}
         {!closed && r.response && <p className="rounded-xl border border-border p-2 text-xs"><span className="font-semibold">Jullie eerdere antwoord:</span> {r.response}</p>}
         {(r.post ?? r.message) && <blockquote className="break-words border-l-2 border-secondary pl-3 text-muted-foreground">{r.post?.body ?? r.message?.body}</blockquote>}
-        {r.post?.attachment_path && <ChatAttachment path={r.post.attachment_path} name={r.post.attachment_name} type={r.post.attachment_type} />}
-        {dm?.has_attachment && (dmPhoto[r.id]
+        {(r.post?.attachment_path || dm?.has_attachment) && !removed.has(r.id) && (removeFor === r.id
+          ? <div className="space-y-2 rounded-xl border-2 border-destructive p-2 text-xs"><p>Deze foto voorgoed verwijderen? Hij verdwijnt voor iedereen, ook voor de afzender. De tekst van het bericht blijft staan.</p><div className="flex gap-2"><Button size="sm" variant="destructive" disabled={busy !== null} onClick={() => void removePhoto(r.id)}>{busy === r.id ? "Bezig…" : "Ja, verwijderen"}</Button><Button size="sm" variant="ghost" onClick={() => setRemoveFor(null)}>Annuleren</Button></div></div>
+          : <Button size="sm" variant="destructive" disabled={busy !== null} onClick={() => setRemoveFor(r.id)}><Trash2 className="size-4" />Foto verwijderen</Button>)}
+        {removed.has(r.id) && <p className="text-xs font-semibold">✓ Foto verwijderd</p>}
+        {r.post?.attachment_path && !removed.has(r.id) && <ChatAttachment path={r.post.attachment_path} name={r.post.attachment_name} type={r.post.attachment_type} />}
+        {dm?.has_attachment && !removed.has(r.id) && (dmPhoto[r.id]
           ? (dm.attachment_type?.startsWith("image/") ? <a href={dmPhoto[r.id]} target="_blank" rel="noopener noreferrer" className="block w-64 max-w-full"><img src={dmPhoto[r.id]} alt="Bijlage" className="max-h-72 w-full rounded-xl object-cover" /></a> : <a href={dmPhoto[r.id]} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold underline">Bijlage openen</a>)
           : <Button size="sm" variant="outline" onClick={() => void openDmPhoto(r.id)}>📎 Bijlage bekijken</Button>)}
         {closed ? <div className="border-t border-border pt-2"><p className="font-semibold">{r.status === "afgewezen" ? "Afgekeurd" : r.status === "beantwoord" ? "Beantwoord" : "Afgehandeld"}</p><p className="whitespace-pre-wrap break-words">{r.response}</p></div> : <>

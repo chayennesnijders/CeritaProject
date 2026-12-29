@@ -1007,3 +1007,39 @@ export const notifySurvey = createServerFn({ method: "POST" })
     });
     return { people, targets: rows.length };
   });
+
+/**
+ * Staff: remove the photo or file of a reported group or private message for good (for example a
+ * photo of self-harm). The file goes out of storage and the message keeps only its text. Only for a
+ * message that was reported, like reportAttachmentUrl.
+ */
+export const reportRemoveAttachment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ reportId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: staff } = await context.supabase.rpc("is_staff", { _user_id: context.userId });
+    if (!staff) throw new Error("Alleen voor beheerders en moderators.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: report } = await supabaseAdmin
+      .from("reports")
+      .select("post_id, message_id")
+      .eq("id", data.reportId)
+      .maybeSingle();
+    const table = report?.post_id ? "posts" : report?.message_id ? "direct_messages" : null;
+    const id = report?.post_id ?? report?.message_id;
+    if (!table || !id) throw new Error("Bij deze melding hoort geen bericht met een foto.");
+    const { data: row } = await supabaseAdmin
+      .from(table)
+      .select("attachment_path")
+      .eq("id", id)
+      .maybeSingle();
+    const path = (row as { attachment_path: string | null } | null)?.attachment_path;
+    if (!path) return { removed: false };
+    await supabaseAdmin.storage.from("chat-files").remove([path]);
+    const { error } = await supabaseAdmin
+      .from(table)
+      .update({ attachment_path: null, attachment_name: null, attachment_type: null })
+      .eq("id", id);
+    if (error) throw new Error("De foto is uit de opslag, maar het bericht bijwerken lukte niet.");
+    return { removed: true };
+  });
