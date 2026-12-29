@@ -13,21 +13,27 @@ const OPEN_LAYERS =
 /** Watch <body> and free it whenever it is locked without any open pop-up. Returns a stop function. */
 export function watchStuckBody(doc: Document = document): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const freeNow = () => {
+    const body = doc.body;
+    if (isStuck(body.style.pointerEvents, doc.querySelectorAll(OPEN_LAYERS).length)) {
+      body.style.pointerEvents = "";
+    }
+  };
   const check = () => {
     clearTimeout(timer);
     // Wait for closing animations to end before deciding.
-    timer = setTimeout(() => {
-      const body = doc.body;
-      if (isStuck(body.style.pointerEvents, doc.querySelectorAll(OPEN_LAYERS).length)) {
-        body.style.pointerEvents = "";
-      }
-    }, 400);
+    timer = setTimeout(freeNow, 400);
   };
+  // A tap on a locked page lands on <html>: free it at once, so the next tap works.
+  doc.addEventListener("pointerdown", freeNow, true);
+  doc.addEventListener("touchstart", freeNow, { capture: true, passive: true });
   const mo = new MutationObserver(check);
   mo.observe(doc.body, { attributes: true, attributeFilter: ["style"], childList: true });
   check();
   return () => {
     clearTimeout(timer);
     mo.disconnect();
+    doc.removeEventListener("pointerdown", freeNow, true);
+    doc.removeEventListener("touchstart", freeNow, true);
   };
 }
