@@ -94,6 +94,9 @@ export async function turnOnPush(userId: string): Promise<boolean> {
 export function PushNudge() {
   const { data: me } = useMe();
   const [reason, setReason] = useState<PushAskReason | null>(null);
+  // The text stays while the dialog closes: the dialog itself stays mounted (unmounting an open
+  // dialog leaves the whole app untappable).
+  const [lastReason, setLastReason] = useState<PushAskReason>("chat");
   const [mode, setMode] = useState<PushAskMode>("button");
   useEffect(() => {
     const on = (e: Event) => {
@@ -103,20 +106,23 @@ export function PushNudge() {
         if (allowed) return;
         setMode(currentPushMode());
         // A moment later, so the toast of what they just did is seen first.
-        setTimeout(() => setReason(r), 1200);
+        setTimeout(() => {
+          setLastReason(r);
+          setReason(r);
+        }, 1200);
       });
     };
     window.addEventListener(EVENT, on);
     return () => window.removeEventListener(EVENT, on);
   }, []);
-  if (!me || !reason) return null;
-  const text = PUSH_ASK_TEXT[reason];
+  if (!me) return null;
+  const text = PUSH_ASK_TEXT[reason ?? lastReason];
   const close = (later: boolean) => {
     if (later) snoozePush();
     setReason(null);
   };
   return (
-    <Dialog open onOpenChange={(o) => !o && close(true)}>
+    <Dialog open={!!reason} onOpenChange={(o) => !o && close(true)}>
       <DialogContent className="max-h-[90dvh] max-w-sm overflow-y-auto rounded-3xl">
         <DialogHeader>
           <DialogTitle className="text-xl">🔔 {text.title}</DialogTitle>

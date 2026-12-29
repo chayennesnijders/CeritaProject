@@ -45,6 +45,7 @@ import { setParentView, useActsAsParent, useParentView } from "@/lib/parent-view
 import { setTeacherView, useActsAsTeacher, useTeacherView } from "@/lib/teacher-view";
 import { supabase } from "@/integrations/supabase/client";
 import { LIVE_PING_MS, LIVE_SESSION_KEY } from "@/lib/village";
+import { watchStuckBody } from "@/lib/unstick";
 
 const tabs = [
   { to: "/home", label: "Home", icon: Home },
@@ -89,6 +90,8 @@ export function AppShell() {
   const navigate = useNavigate();
   // Room for the music bar above the menu while something plays.
   const playing = !!useNowPlaying();
+  // If a pop-up ever vanishes while open, the app must not stay untappable.
+  useEffect(() => watchStuckBody(), []);
   // While the app is open and visible: "I'm here" for the live figures in Ceritadorp (Beheer).
   // Only a random id per session and the kind of account are kept; admins are skipped.
   useEffect(() => {

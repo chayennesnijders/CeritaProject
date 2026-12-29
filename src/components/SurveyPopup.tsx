@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,10 +49,15 @@ export function SurveyPopup() {
     const t = setTimeout(() => setOpen(true), 2500);
     return () => clearTimeout(t);
   }, [data]);
-  if (!data?.show || !isSurveyKind(data.kind)) return null;
+  // Keep the dialog mounted until it is closed: after sending, my_survey says show=false while the
+  // thank-you is still on screen, and unmounting an open dialog leaves the whole app untappable.
+  const kindRef = useRef<SurveyKind | null>(null);
+  if (data?.show && isSurveyKind(data.kind)) kindRef.current = data.kind;
+  const kind = kindRef.current;
+  if (!kind || (!open && !(data?.show && isSurveyKind(data.kind)))) return null;
   return (
     <SurveyDialog
-      kind={data.kind}
+      kind={kind}
       open={open}
       onClose={(later) => {
         if (later) localStorage.setItem(SURVEY_LATER_KEY, String(Date.now()));
