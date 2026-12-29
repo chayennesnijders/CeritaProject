@@ -1,35 +1,29 @@
 /**
- * Opening a chat: go to the newest message and stay there while photos and stickers get their
- * height, but stop the moment the member touches, scrolls or taps themselves. Before, the chat
+ * Opening a chat: go to the newest message and try again a few times while photos and stickers get
+ * their height, but stop the moment the member touches, scrolls or taps themselves. Before, the chat
  * kept pulling people back down for over a second (testers: "het gaat steeds naar onder").
+ * Plain timers only: an earlier version with a ResizeObserver may have hung the iPhone app.
  */
-export const PIN_MS = 1500;
+export const PIN_TIMES = [150, 500, 1200] as const;
 
-export function pinToBottom(box: HTMLElement | null, ms = PIN_MS): () => void {
+export function pinToBottom(box: HTMLElement | null): () => void {
   const target: HTMLElement | Window = box ?? window;
   const scroll = () => {
     if (box) box.scrollTop = box.scrollHeight;
     else window.scrollTo({ top: document.documentElement.scrollHeight });
   };
+  const timers: ReturnType<typeof setTimeout>[] = [];
   let done = false;
-  const observed = box ?? document.body;
-  const ro =
-    typeof ResizeObserver !== "undefined"
-      ? new ResizeObserver(() => {
-          if (!done) scroll();
-        })
-      : null;
   const stop = () => {
     if (done) return;
     done = true;
-    ro?.disconnect();
+    for (const t of timers) clearTimeout(t);
     for (const e of USER_EVENTS) target.removeEventListener(e, stop);
-    clearTimeout(timer);
   };
   scroll();
-  for (const child of Array.from(observed.children)) ro?.observe(child);
   for (const e of USER_EVENTS) target.addEventListener(e, stop, { passive: true });
-  const timer = setTimeout(stop, ms);
+  for (const ms of PIN_TIMES) timers.push(setTimeout(scroll, ms));
+  timers.push(setTimeout(stop, 1250));
   return stop;
 }
 
