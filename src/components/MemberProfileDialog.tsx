@@ -6,6 +6,9 @@ import { useMe } from "@/lib/auth";
 import { memberBandChip } from "@/lib/member-band";
 import { ageOn } from "@/lib/consent";
 import { UserAvatar } from "@/components/UserAvatar";
+import { useServerFn } from "@tanstack/react-start";
+import { adminDeleteAccount } from "@/lib/account.functions";
+import { canAdminDelete } from "@/lib/account-delete";
 import {
   Dialog,
   DialogContent,
@@ -35,7 +38,9 @@ export function MemberProfileDialog({
       const [profile, groups, roles, coach] = await Promise.all([
         supabase
           .from("profiles")
-          .select("id, display_name, username, avatar_url, bio, birthdate, age_group, is_parent, created_at")
+          .select(
+            "id, display_name, username, avatar_url, bio, birthdate, age_group, is_parent, created_at",
+          )
           .eq("id", userId!)
           .maybeSingle(),
         supabase
@@ -62,20 +67,53 @@ export function MemberProfileDialog({
   const qc = useQueryClient();
   const [confirmParent, setConfirmParent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const deleteAccount = useServerFn(adminDeleteAccount);
   const p = data?.profile;
+  // Admins: remove someone else's account (e.g. a second account with a wrong birthdate).
+  const canDelete =
+    !!me?.isAdmin &&
+    !!p &&
+    canAdminDelete({ self: me.user.id, target: p.id, roles: data.roles, coach: data.coach }) ===
+      null;
+
+  async function removeAccount() {
+    if (!p) return;
+    setBusy(true);
+    try {
+      await deleteAccount({ data: { userId: p.id } });
+      toast.success(`Het account van ${p.display_name} is verwijderd.`);
+      setConfirmDelete(false);
+      qc.invalidateQueries({ queryKey: ["admin"] });
+      onClose();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Verwijderen lukte niet.");
+    } finally {
+      setBusy(false);
+    }
+  }
   // Owner only: an account made by a parent by mistake as a young person's account.
   const canMakeParent =
-    !!me?.isOwner && !!p && !p.is_parent && !data.roles.some((r) => r in ROLE_LABELS) && !data.coach;
+    !!me?.isOwner &&
+    !!p &&
+    !p.is_parent &&
+    !data.roles.some((r) => r in ROLE_LABELS) &&
+    !data.coach;
 
   async function makeParent() {
     if (!p) return;
     setBusy(true);
-    const { data: name, error } = await supabase.rpc("admin_make_parent" as never, { _user: p.id } as never);
+    const { data: name, error } = await supabase.rpc(
+      "admin_make_parent" as never,
+      { _user: p.id } as never,
+    );
     setBusy(false);
     setConfirmParent(false);
     if (error) {
       const missing = error.code === "PGRST202" || /admin_make_parent/.test(error.message);
-      toast.error(missing ? "Dit werkt pas nadat update-61 in Supabase is geplakt." : error.message);
+      toast.error(
+        missing ? "Dit werkt pas nadat update-61 in Supabase is geplakt." : error.message,
+      );
       return;
     }
     toast.success(`${(name as unknown as string) ?? "Dit lid"} is nu een ouder-account 👪`);
@@ -86,7 +124,15 @@ export function MemberProfileDialog({
   const age = p?.birthdate ? ageOn(p.birthdate, today) : null;
 
   return (
-    <Dialog open={!!userId} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={!!userId}
+      onOpenChange={(open) => {
+        if (open) return;
+        setConfirmDelete(false);
+        setConfirmParent(false);
+        onClose();
+      }}
+    >
       <DialogContent className="max-h-[85vh] overflow-y-auto rounded-3xl">
         <DialogHeader>
           <DialogTitle className="sr-only">Profiel van een lid</DialogTitle>
@@ -118,9 +164,7 @@ export function MemberProfileDialog({
               {age !== null && (
                 <span className="rounded-full bg-muted px-2.5 py-1">🎂 {age} jaar</span>
               )}
-              <span className="rounded-full bg-muted px-2.5 py-1">
-                {memberBandChip(p)}
-              </span>
+              <span className="rounded-full bg-muted px-2.5 py-1">{memberBandChip(p)}</span>
               <span className="rounded-full bg-muted px-2.5 py-1">
                 📅 Lid sinds{" "}
                 {new Date(p.created_at).toLocaleDateString("nl-NL", {
@@ -195,6 +239,46 @@ export function MemberProfileDialog({
                         type="button"
                         disabled={busy}
                         onClick={() => setConfirmParent(false)}
+                        className="rounded-full bg-muted px-4 py-1.5 font-semibold"
+                      >
+                        Annuleren
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {canDelete && (
+              <div className="rounded-2xl border border-dashed border-destructive/60 p-3 text-sm">
+                {!confirmDelete ? (
+                  <button
+                    type="button"
+                    className="font-semibold text-destructive underline-offset-2 hover:underline"
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    🗑️ Account verwijderen
+                  </button>
+                ) : (
+                  <div className="space-y-2">
+                    <p>
+                      Het account van <b>{p.display_name}</b>
+                      {p.username ? ` (@${p.username})` : ""} echt verwijderen? Het profiel, de
+                      berichten, foto's en het diertje gaan voorgoed weg. Dit kun je niet
+                      terugdraaien.
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void removeAccount()}
+                        className="rounded-full bg-destructive px-4 py-1.5 font-semibold text-destructive-foreground disabled:opacity-60"
+                      >
+                        {busy ? "Bezig…" : "Ja, verwijderen"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmDelete(false)}
                         className="rounded-full bg-muted px-4 py-1.5 font-semibold"
                       >
                         Annuleren
