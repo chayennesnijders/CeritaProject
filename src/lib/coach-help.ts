@@ -7,6 +7,10 @@ import { HELP_LINES } from "@/lib/legal";
 export const COACH_EXPECTATION =
   "Coaches antwoorden zo snel als ze kunnen, meestal binnen een dag. Ze zijn er niet altijd meteen, zeker niet 's nachts.";
 
+/** What a coach is, and is not: CeritaProject is no crisis service. */
+export const COACH_ROLE =
+  "CeritaProject is geen crisisdienst. Coaches bieden een luisterend oor en geven advies dat bij je past. Behandeling of crisishulp kunnen ze niet geven.";
+
 export const COACH_URGENT_INTRO =
   "Kan het niet wachten? Deze hulp is er altijd, gratis en anoniem:";
 

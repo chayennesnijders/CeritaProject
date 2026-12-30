@@ -287,6 +287,7 @@ export const HOUSE_RULES: LegalPage = {
         "Seksuele berichten of foto's.",
         "Geweld, bedreigingen of haat.",
         "Uitleg over hoe je jezelf pijn doet of iemand anders daartoe aanmoedigen.",
+        "Foto's of filmpjes van wonden, zelfbeschadiging of wapens, ook niet om te laten zien hoe het met je gaat. Zulke beelden kunnen anderen erg veel angst geven.",
         "Drugs of alcohol aanprijzen.",
         "Reclame, spam of nepaccounts.",
         "Berichten of foto's van anderen delen zonder dat ze het goed vinden.",
@@ -295,7 +296,8 @@ export const HOUSE_RULES: LegalPage = {
     {
       title: "Gaat het niet goed met je?",
       text: [
-        "Je mag delen hoe je je voelt, ook als het zwaar is. Schrijf je over zelfmoord of jezelf pijn doen? Dan ziet een beheerder dat, zodat iemand je kan helpen. Heb je nu meteen hulp nodig? Kijk bij 'Hulp nodig?' in de app.",
+        "Je mag delen hoe je je voelt, ook als het zwaar is. Schrijf je over zelfmoord of jezelf pijn doen? Dan ziet een beheerder dat, zodat we je naar de juiste hulp kunnen wijzen.",
+        "CeritaProject is geen crisisdienst. Coaches en beheerders bieden een luisterend oor en advies dat bij je past, maar geen behandeling of crisishulp, en ze zijn er niet dag en nacht. Heb je nu meteen hulp nodig? Bel of chat met 113 (0800-0113, dag en nacht), de Kindertelefoon (0800-0432) of bij direct gevaar 112. Kijk ook bij 'Hulp nodig?' in de app.",
       ],
     },
     {
@@ -304,6 +306,7 @@ export const HOUSE_RULES: LegalPage = {
         "Ze lezen meldingen en helpen als iets niet goed gaat.",
         "Ze kunnen berichten verbergen, iemand waarschuwen, een time-out geven of iemand uit de app halen.",
         "Je herkent een beheerder aan het schildje 🛡️ bij de profielfoto.",
+        "Coaches 🎓 zijn er voor een luisterend oor en passend advies. Voor behandeling of crisishulp verwijzen ze je door naar hulp die daarvoor is.",
       ],
     },
   ],

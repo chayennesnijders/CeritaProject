@@ -1,9 +1,15 @@
-import { COACH_EXPECTATION, COACH_URGENT_INTRO, COACH_URGENT_LINES } from "@/lib/coach-help";
+import {
+  COACH_ROLE,
+  COACH_EXPECTATION,
+  COACH_URGENT_INTRO,
+  COACH_URGENT_LINES,
+} from "@/lib/coach-help";
 
 /** Next to every coach: when to expect an answer and the help that is always there. */
 export function CoachUrgentHelp({ compact = false }: { compact?: boolean }) {
   return (
     <div className="space-y-2 rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
+      <p className="font-semibold">💛 {COACH_ROLE}</p>
       <p>⏳ {COACH_EXPECTATION}</p>
       <p className="font-semibold">{COACH_URGENT_INTRO}</p>
       <ul className={compact ? "flex flex-wrap gap-2" : "space-y-1"}>
