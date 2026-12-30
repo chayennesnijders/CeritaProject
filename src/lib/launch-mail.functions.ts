@@ -18,6 +18,7 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
         test: z.boolean().optional(),
         reminder: z.boolean().optional(),
         peek: z.boolean().optional(),
+        appstore: z.boolean().optional(),
       })
       .parse(d),
   )
@@ -129,6 +130,37 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
         }
       }
 
+      /** The App Store mail (update-129): short, one App Store button, only for the iPhone group. */
+      async function appStoreHtml(token: string | null) {
+        const { AppStoreEmail } = await import("@/lib/email-templates/appstore");
+        return render(
+          React.createElement(AppStoreEmail, {
+            parent,
+            appStoreUrl: clickUrl(token, "appstore", "appstore"),
+          }),
+        );
+      }
+      async function sendAppStore(mails: { to: string; html: string }[]) {
+        const { appStoreSubject } = await import("@/lib/appstore-mail");
+        const res = await fetch("https://api.resend.com/emails/batch", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify(
+            mails.map((m) => ({
+              from,
+              to: [m.to],
+              subject: appStoreSubject(data.kind),
+              html: m.html,
+            })),
+          ),
+        });
+        if (!res.ok) {
+          const body = (await res.text()).slice(0, 300);
+          console.error("appstore-mail: Resend", res.status, body);
+          throw new Error(`Versturen lukte niet (Resend ${res.status}): ${body.slice(0, 200)}`);
+        }
+      }
+
       if (data.test) {
         let to = typeof context.claims?.email === "string" ? context.claims.email : undefined;
         if (!to) {
@@ -136,7 +168,9 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
           to = me.user?.email;
         }
         if (!to) throw new Error("Je eigen e-mailadres is niet bekend.");
-        if (data.peek) {
+        if (data.appstore) {
+          await sendAppStore([{ to, html: await appStoreHtml(null) }]);
+        } else if (data.peek) {
           const { EXAMPLE_TOKEN } = await import("@/lib/peek-mail");
           await sendPeek([{ to, html: await peekHtml("beide", EXAMPLE_TOKEN, await peekLines()) }]);
         } else await sendBatch([{ to, html: await html("beide") }]);
@@ -145,6 +179,7 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
 
       if (data.reminder) return remind();
       if (data.peek) return peek();
+      if (data.appstore) return appStoreMail();
 
       const { data: rows, error } = await supabaseAdmin
         .from("waitlist")
@@ -205,6 +240,36 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
           const { error: markErr } = await supabaseAdmin
             .from("waitlist")
             .update({ reminded_at: new Date().toISOString() } as never)
+            .in(
+              "id",
+              rows.map((r) => r.id),
+            );
+          if (markErr) throw new Error("Verstuurd, maar markeren lukte niet. Stuur niet opnieuw.");
+        }
+        const left = (await targets(10000)).length;
+        return { sent: rows.length, left, test: false, to: null };
+      }
+
+      /** The App Store mail: iPhone group without an account, each marked appstore_mailed_at once sent. */
+      async function appStoreMail() {
+        const targets = async (limit: number) => {
+          const { data: t, error: e } = await supabaseAdmin.rpc(
+            "waitlist_appstore_targets" as never,
+            { _kind: data.kind, _limit: limit } as never,
+          );
+          if (e) throw new Error("De wachtlijst lezen lukte niet. Is update-129 al gedraaid?");
+          return (t ?? []) as unknown as { id: string; email: string; feedback_token: string }[];
+        };
+        const rows = await targets(LAUNCH_BATCH);
+        if (rows.length) {
+          await sendAppStore(
+            await Promise.all(
+              rows.map(async (r) => ({ to: r.email, html: await appStoreHtml(r.feedback_token) })),
+            ),
+          );
+          const { error: markErr } = await supabaseAdmin
+            .from("waitlist")
+            .update({ appstore_mailed_at: new Date().toISOString() } as never)
             .in(
               "id",
               rows.map((r) => r.id),

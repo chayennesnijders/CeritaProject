@@ -10,6 +10,7 @@ export const MAILS = [
   { id: "lancering", label: "Lanceringsmail" },
   { id: "herinnering", label: "Herinnering" },
   { id: "kijkje", label: "Kijkje-mail" },
+  { id: "appstore", label: "App Store-mail" },
 ] as const;
 export type MailId = (typeof MAILS)[number]["id"];
 export const isMailId = (m: unknown): m is MailId => MAILS.some((x) => x.id === m);

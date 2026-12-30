@@ -164,6 +164,7 @@ export function WaitlistAdmin() {
           />
           <ReminderCard />
           <PeekMailCard />
+          <AppStoreMailCard />
           <MailClickStats />
           <FeedbackResults />
           <p className="text-xs text-muted-foreground">
@@ -409,11 +410,13 @@ function LaunchMailCard({
   open,
   reminder = false,
   peek = false,
+  appstore = false,
   info,
 }: {
   open: { jongere: number; ouder: number };
   reminder?: boolean;
   peek?: boolean;
+  appstore?: boolean;
   info?: { met_account: number; herinnerd: number };
 }) {
   const qc = useQueryClient();
@@ -425,7 +428,7 @@ function LaunchMailCard({
   async function test(kind: "jongere" | "ouder") {
     setBusy(`test-${kind}`);
     try {
-      const r = await send({ data: { kind, test: true, reminder, peek } });
+      const r = await send({ data: { kind, test: true, reminder, peek, appstore } });
       toast.success(`Voorbeeld verstuurd naar ${r.to}. Kijk ook even in je spam.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Versturen lukte niet.");
@@ -439,7 +442,7 @@ function LaunchMailCard({
     let total = 0;
     try {
       for (let round = 0; round < 200; round++) {
-        const r = await send({ data: { kind, reminder, peek } });
+        const r = await send({ data: { kind, reminder, peek, appstore } });
         total += r.sent;
         setProgress(`${total} verstuurd, nog ${r.left} te gaan…`);
         if (!r.left || !r.sent) break;
@@ -455,6 +458,7 @@ function LaunchMailCard({
       void qc.invalidateQueries({ queryKey: ["waitlist"] });
       void qc.invalidateQueries({ queryKey: ["waitlist-reminder-open"] });
       void qc.invalidateQueries({ queryKey: ["waitlist-peek-open"] });
+      void qc.invalidateQueries({ queryKey: ["waitlist-appstore-open"] });
     }
   }
   const groups = [
@@ -464,13 +468,21 @@ function LaunchMailCard({
   return (
     <div className="space-y-2 rounded-2xl border-2 border-primary bg-secondary p-3 text-sm text-secondary-foreground">
       <p className="font-semibold">
-        {peek
-          ? '👀 Derde mail: "Er gebeurt van alles op CeritaProject"'
-          : reminder
-            ? '🔔 Herinnering: "Je plek staat nog klaar"'
-            : '🚀 Lanceermail: "De app is er!"'}
+        {appstore
+          ? '🍎 App Store-mail: "CeritaProject staat nu in de App Store"'
+          : peek
+            ? '👀 Derde mail: "Er gebeurt van alles op CeritaProject"'
+            : reminder
+              ? '🔔 Herinnering: "Je plek staat nog klaar"'
+              : '🚀 Lanceermail: "De app is er!"'}
       </p>
-      {peek ? (
+      {appstore ? (
+        <p className="text-xs">
+          Kort, met één grote App Store-knop. Alleen naar wie op de wachtlijst iPhone of "weet ik
+          niet" koos en nog geen account heeft. Android-mensen krijgen niets en niemand krijgt hem
+          twee keer. Stuur eerst een voorbeeld naar jezelf.
+        </p>
+      ) : peek ? (
         <p className="text-xs">
           Geen herinnering maar een kijkje: echte cijfers uit de app (verhalen gelezen,
           groepsberichten, stemming) en één korte vraag: "Wat houdt je tegen?". Alleen naar wie nog
@@ -494,7 +506,12 @@ function LaunchMailCard({
       {groups.map(([kind, label]) => (
         <div key={kind} className="space-y-1.5 rounded-xl bg-card p-2 text-foreground">
           <p className="font-semibold">
-            {label}: {open[kind]} {reminder || peek ? "zonder account" : "nog niet gemaild"}
+            {label}: {open[kind]}{" "}
+            {appstore
+              ? "met iPhone zonder account"
+              : reminder || peek
+                ? "zonder account"
+                : "nog niet gemaild"}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -569,6 +586,36 @@ export function PeekMailCard() {
         <p className="text-xs text-muted-foreground">
           {data.verstuurd} kregen de derde mail. Daarvan maakten er {data.account_na_mail} daarna
           een account.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The App Store mail (update-129): sent by hand, only to the iPhone group without an account. */
+export function AppStoreMailCard() {
+  const { data, isError } = useQuery({
+    queryKey: ["waitlist-appstore-open"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("waitlist_appstore_open" as never);
+      if (error) throw error;
+      return data as unknown as PeekOpen;
+    },
+  });
+  if (isError)
+    return (
+      <p className="rounded-2xl bg-muted p-3 text-xs">
+        🍎 App Store-mail sturen: plak eerst update-129 in Supabase → SQL Editor en klik Run.
+      </p>
+    );
+  if (!data) return null;
+  return (
+    <div className="space-y-2">
+      <LaunchMailCard open={data} appstore />
+      {data.verstuurd > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {data.verstuurd} kregen de App Store-mail. Daarvan maakten er {data.account_na_mail}{" "}
+          daarna een account.
         </p>
       )}
     </div>
