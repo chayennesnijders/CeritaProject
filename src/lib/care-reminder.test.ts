@@ -15,3 +15,30 @@ describe("care reminder", () => {
     expect(showCareReminder(null, "/berichten/abc")).toBe(false);
   });
 });
+
+import { CARE_REMINDER_PUSH, careReminderTargets } from "./care-reminder";
+describe("care reminder push", () => {
+  const p = (id: string, x: Partial<Parameters<typeof careReminderTargets>[0][number]> = {}) => ({
+    id,
+    birthdate: "2010-01-01",
+    is_parent: false,
+    is_teacher: false,
+    is_partner: false,
+    studio_role: null,
+    ...x,
+  });
+  it("goes to young people and coaches only", () => {
+    const people = [
+      p("jong"),
+      p("ouder", { birthdate: null, is_parent: true }),
+      p("leraar", { birthdate: null, is_teacher: true }),
+      p("studio", { studio_role: "org" }),
+      p("coach", { birthdate: null }),
+    ];
+    expect(careReminderTargets(people, new Set(["coach"]))).toEqual(["jong", "coach"]);
+  });
+  it("puts nothing heavy on the lock screen", () => {
+    const text = CARE_REMINDER_PUSH.title + CARE_REMINDER_PUSH.body;
+    expect(text).not.toMatch(/zelfbeschadiging|wapen|crisis|zelfmoord/i);
+  });
+});

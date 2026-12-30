@@ -29,3 +29,30 @@ export const CARE_REMINDER_LINES = [
 export function showCareReminder(seen: string | null, path: string): boolean {
   return seen !== "1" && (path === "/home" || path === "/");
 }
+
+/** The one push about the reminder: gentle, nothing heavy on a lock screen. */
+export const CARE_REMINDER_PUSH = {
+  title: "Even een belangrijke herinnering 💛",
+  body: "Open de app en lees wat CeritaProject wel en niet is.",
+} as const;
+export const CARE_REMINDER_PUSH_ACTION = `care_reminder_push_${CARE_REMINDER_VERSION}`;
+
+type PushPerson = {
+  id: string;
+  birthdate: string | null;
+  is_parent: boolean | null;
+  is_teacher: boolean | null;
+  is_partner: boolean | null;
+  studio_role: string | null;
+};
+
+/** Who gets the push: the people who see the pop-up, young people and coaches. */
+export function careReminderTargets(people: PushPerson[], coachIds: ReadonlySet<string>): string[] {
+  return people
+    .filter(
+      (p) =>
+        coachIds.has(p.id) ||
+        (!!p.birthdate && !p.is_parent && !p.is_teacher && !p.is_partner && !p.studio_role),
+    )
+    .map((p) => p.id);
+}

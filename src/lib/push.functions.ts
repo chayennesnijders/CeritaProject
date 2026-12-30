@@ -1043,3 +1043,58 @@ export const reportRemoveAttachment = createServerFn({ method: "POST" })
     if (error) throw new Error("De foto is uit de opslag, maar het bericht bijwerken lukte niet.");
     return { removed: true };
   });
+
+/**
+ * Beheer → Overzicht: one push about the "geen crisisdienst" pop-up to young people and coaches
+ * (careReminderTargets). Sent once per CARE_REMINDER_VERSION (noted in activity_log), respects
+ * quiet hours, opens Home where the pop-up waits.
+ */
+export const notifyCareReminder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ check: z.boolean().optional() }).parse(d ?? {}))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Alleen voor beheerders.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const cr = await import("@/lib/care-reminder");
+    const { data: done } = await supabaseAdmin
+      .from("activity_log")
+      .select("created_at")
+      .eq("action", cr.CARE_REMINDER_PUSH_ACTION)
+      .limit(1)
+      .maybeSingle();
+    if (data.check) return { sentAt: (done?.created_at as string | undefined) ?? null, sent: 0, people: 0 };
+    if (done) throw new Error("De melding over deze herinnering is al verstuurd.");
+    const { data: rows } = await supabaseAdmin.from("push_tokens").select("user_id");
+    const ids = [...new Set((rows ?? []).map((r) => r.user_id as string))];
+    const [{ data: people }, { data: coaches }] = await Promise.all([
+      supabaseAdmin
+        .from("profiles")
+        .select("id, birthdate, is_parent, is_teacher, is_partner, studio_role")
+        .in("id", ids),
+      supabaseAdmin.from("coaches").select("user_id").eq("active", true),
+    ]);
+    const targets = cr.careReminderTargets(
+      (people ?? []) as unknown as Parameters<typeof cr.careReminderTargets>[0],
+      new Set((coaches ?? []).map((c) => c.user_id as string)),
+    );
+    // Note it first, so a second tap can never send it twice.
+    await supabaseAdmin.from("activity_log").insert({
+      actor_id: context.userId,
+      action: cr.CARE_REMINDER_PUSH_ACTION,
+      target_table: "push_tokens",
+      details: { targets: targets.length },
+    });
+    const tag = `herinnering-${cr.CARE_REMINDER_VERSION}`;
+    let sent = 0;
+    let reached = 0;
+    for (const u of targets) {
+      const n = await pushToUser(u, { ...cr.CARE_REMINDER_PUSH, link: "/home", tag });
+      sent += n;
+      if (n > 0) reached++;
+    }
+    return { sentAt: new Date().toISOString(), sent, people: reached, targets: targets.length };
+  });
