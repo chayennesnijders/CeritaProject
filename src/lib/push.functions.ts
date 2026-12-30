@@ -388,9 +388,16 @@ export const notifyForumReply = createServerFn({ method: "POST" })
       .select("id, author_id, title, notify, hidden_at")
       .eq("id", reply.topic_id)
       .maybeSingle()) as {
-      data: { id: string; author_id: string; title: string; notify: boolean; hidden_at: string | null } | null;
+      data: {
+        id: string;
+        author_id: string;
+        title: string;
+        notify: boolean;
+        hidden_at: string | null;
+      } | null;
     };
-    if (!topic || !topic.notify || topic.hidden_at || topic.author_id === context.userId) return { sent: 0 };
+    if (!topic || !topic.notify || topic.hidden_at || topic.author_id === context.userId)
+      return { sent: 0 };
     const title = topic.title.length > 80 ? `${topic.title.slice(0, 77)}...` : topic.title;
     const sent = await pushToUser(topic.author_id, {
       title: "💬 Nieuwe reactie op je bericht in het ouderforum",
@@ -982,8 +989,7 @@ export const notifySurvey = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: claimed, error } = await supabaseAdmin.rpc("survey_claim_push" as never);
     if (error) throw new Error("Lukte niet. Is update-122 al gedraaid?");
-    if (!claimed)
-      throw new Error("De melding is al verstuurd, of de enquête staat nog uit.");
+    if (!claimed) throw new Error("De melding is al verstuurd, of de enquête staat nog uit.");
     const { data: targets } = await supabaseAdmin.rpc("survey_push_targets" as never);
     const rows = (targets ?? []) as unknown as { user_id: string; kind: string }[];
     const { surveyPush, isSurveyKind } = await import("@/lib/survey");
@@ -1066,7 +1072,8 @@ export const notifyCareReminder = createServerFn({ method: "POST" })
       .eq("action", cr.CARE_REMINDER_PUSH_ACTION)
       .limit(1)
       .maybeSingle();
-    if (data.check) return { sentAt: (done?.created_at as string | undefined) ?? null, sent: 0, people: 0 };
+    if (data.check)
+      return { sentAt: (done?.created_at as string | undefined) ?? null, sent: 0, people: 0 };
     if (done) throw new Error("De melding over deze herinnering is al verstuurd.");
     const { data: rows } = await supabaseAdmin.from("push_tokens").select("user_id");
     const ids = [...new Set((rows ?? []).map((r) => r.user_id as string))];
@@ -1093,6 +1100,65 @@ export const notifyCareReminder = createServerFn({ method: "POST" })
     let reached = 0;
     for (const u of targets) {
       const n = await pushToUser(u, { ...cr.CARE_REMINDER_PUSH, link: "/home", tag });
+      sent += n;
+      if (n > 0) reached++;
+    }
+    return { sentAt: new Date().toISOString(), sent, people: reached, targets: targets.length };
+  });
+
+/**
+ * Beheer → Overzicht: one push "CeritaProject staat in de App Store" to iPhone and iPad users who use
+ * the web app and have no App Store app yet (appStorePushTargets). Once, noted in activity_log first;
+ * quiet hours are respected.
+ */
+export const notifyAppStore = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ check: z.boolean().optional() }).parse(d ?? {}))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Alleen voor beheerders.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const ap = await import("@/lib/app-store-push");
+    const { data: done } = await supabaseAdmin
+      .from("activity_log")
+      .select("created_at")
+      .eq("action", ap.APP_STORE_PUSH_ACTION)
+      .limit(1)
+      .maybeSingle();
+    const [{ data: tokens }, { data: platforms }] = await Promise.all([
+      supabaseAdmin.from("push_tokens").select("user_id, token"),
+      supabaseAdmin.from("user_platforms" as never).select("user_id, platform"),
+    ]);
+    const targets = ap.appStorePushTargets(
+      (tokens ?? []) as { user_id: string; token: string }[],
+      new Map(
+        ((platforms ?? []) as { user_id: string; platform: string }[]).map((p) => [
+          p.user_id,
+          p.platform,
+        ]),
+      ),
+    );
+    if (data.check)
+      return {
+        sentAt: (done?.created_at as string | undefined) ?? null,
+        sent: 0,
+        people: 0,
+        targets: targets.length,
+      };
+    if (done) throw new Error("De melding over de App Store is al verstuurd.");
+    await supabaseAdmin.from("activity_log").insert({
+      actor_id: context.userId,
+      action: ap.APP_STORE_PUSH_ACTION,
+      target_table: "push_tokens",
+      details: { targets: targets.length },
+    });
+    let sent = 0;
+    let reached = 0;
+    for (const u of targets) {
+      const n = await pushToUser(u, { ...ap.APP_STORE_PUSH, link: "/home", tag: "app-store" });
       sent += n;
       if (n > 0) reached++;
     }

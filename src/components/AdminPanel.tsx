@@ -40,6 +40,7 @@ import { AdminStart } from "@/components/AdminStart";
 import { ADMIN_PAGES, type AdminPage } from "@/lib/admin-nav";
 import { MemberProfileDialog } from "@/components/MemberProfileDialog";
 import { CareReminderPushCard } from "@/components/CareReminderPushCard";
+import { AppStorePushCard } from "@/components/AppStorePushCard";
 import { BuddyAdmin } from "@/components/BuddyAdmin";
 import { LessonsAdmin } from "@/components/LessonsAdmin";
 import { ParentsAdmin } from "@/components/ParentsAdmin";
@@ -381,6 +382,7 @@ export function AdminPanel() {
           <AdminWeekly />
           {me.isOwner && <ReturnsAdmin />}
           {me.isOwner && <ShopOrdersAdmin />}
+          <AppStorePushCard />
           <CareReminderPushCard />
           <AnnouncementSender />
         </div>
