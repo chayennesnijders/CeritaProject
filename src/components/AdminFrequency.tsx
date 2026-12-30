@@ -4,11 +4,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { FREQ_GROUPS, freqTotals, type FreqRow } from "@/lib/frequency";
 
 /**
- * Beheer → Start: how often members come, over the last 4 weeks (admin_visit_frequency, update-127).
+ * Beheer → Start: how often members come, over the last 4 weeks (admin_visit_frequency, update-127 and update-128).
  * Only totals per group; never who.
  */
+const KINDS = [
+  { key: "alle", label: "Alle accounts", noun: "accounts" },
+  { key: "jongere", label: "Jongeren", noun: "jongeren" },
+  { key: "coach", label: "Coaches", noun: "coaches" },
+  { key: "ouder", label: "Ouders", noun: "ouders" },
+  { key: "leraar", label: "Leraren", noun: "leraren" },
+] as const;
+type Kind = (typeof KINDS)[number]["key"];
+
 export function AdminFrequency() {
-  const [soort, setSoort] = useState<"jongere" | "coach">("jongere");
+  const [soort, setSoort] = useState<Kind>("alle");
   const { data, error, isLoading } = useQuery({
     queryKey: ["admin-visit-frequency"],
     staleTime: 10 * 60_000,
@@ -18,7 +27,7 @@ export function AdminFrequency() {
       return (data ?? []) as unknown as FreqRow[];
     },
   });
-  const totals = freqTotals(data ?? [], soort);
+  const totals = freqTotals(data ?? [], soort === "alle" ? undefined : soort);
   const all = Object.values(totals).reduce((a, b) => a + b, 0);
   const measured = all - totals.nieuw;
   const max = Math.max(1, ...Object.values(totals));
@@ -28,20 +37,20 @@ export function AdminFrequency() {
     <section className="space-y-3 rounded-3xl bg-card p-5 shadow-soft">
       <h2 className="text-lg">📆 Hoe vaak komen leden?</h2>
       <p className="text-xs text-muted-foreground">
-        Over de laatste 4 weken: op hoeveel dagen iemand de app opende. Wie korter lid is, telt naar
-        verhouding. Accounts van minder dan een week staan apart, die zijn nog niet te beoordelen.
-        Alleen aantallen, nooit wie.
+        Alle accounts die vanaf 21 december zijn gemaakt. Over de laatste 4 weken: op hoeveel dagen
+        iemand de app opende. Wie korter lid is, telt naar verhouding. Accounts van minder dan een
+        week staan apart, die zijn nog niet te beoordelen. Alleen aantallen, nooit wie.
       </p>
-      <div className="flex gap-2">
-        {(["jongere", "coach"] as const).map((s) => (
+      <div className="flex flex-wrap gap-2">
+        {KINDS.map((k) => (
           <button
-            key={s}
+            key={k.key}
             type="button"
-            aria-pressed={soort === s}
-            onClick={() => setSoort(s)}
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${soort === s ? "bg-primary text-primary-foreground" : "bg-muted"}`}
+            aria-pressed={soort === k.key}
+            onClick={() => setSoort(k.key)}
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${soort === k.key ? "bg-primary text-primary-foreground" : "bg-muted"}`}
           >
-            {s === "jongere" ? "Jongeren" : "Coaches"}
+            {k.label}
           </button>
         ))}
       </div>
@@ -50,7 +59,7 @@ export function AdminFrequency() {
       ) : error ? (
         <p className="text-sm text-destructive">
           {/admin_visit_frequency|PGRST202/.test((error as Error).message)
-            ? "Dit werkt pas nadat update-127 in Supabase is geplakt."
+            ? "Dit werkt pas nadat update-128 in Supabase is geplakt."
             : "De cijfers konden niet worden geladen."}
         </p>
       ) : (
@@ -87,8 +96,8 @@ export function AdminFrequency() {
       )}
       {!isLoading && !error && (
         <p className="text-xs text-muted-foreground">
-          {all} {soort === "jongere" ? "jongeren" : "coaches"} in totaal, waarvan {measured} lang
-          genoeg lid om in te delen.
+          {all} {KINDS.find((k) => k.key === soort)?.noun} sinds 21 december, waarvan {measured}{" "}
+          lang genoeg lid om in te delen.
         </p>
       )}
     </section>
