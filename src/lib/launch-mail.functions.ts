@@ -40,13 +40,14 @@ export const sendLaunchMails = createServerFn({ method: "POST" })
 
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const site = await import("@/lib/site");
-      let appStore = false;
-      try {
-        const res = await fetch(site.APP_STORE_LOOKUP, { signal: AbortSignal.timeout(4000) });
-        appStore = res.ok && site.appStoreLiveFrom(await res.json());
-      } catch {
-        /* Apple not reachable: iPhones get the home-screen steps */
-      }
+      let appStore = site.APP_STORE_LIVE;
+      if (!appStore)
+        try {
+          const res = await fetch(site.APP_STORE_LOOKUP, { signal: AbortSignal.timeout(4000) });
+          appStore = res.ok && site.appStoreLiveFrom(await res.json());
+        } catch {
+          /* Apple not reachable: iPhones get the home-screen steps */
+        }
       const React = await import("react");
       const { render } = await import("@react-email/render");
       const { LaunchEmail } = await import("@/lib/email-templates/launch");

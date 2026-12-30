@@ -84,3 +84,18 @@ export function deviceKind(
   if (platformOf(userAgent) === "android") return standalone ? "android-app" : "android-browser";
   return "computer";
 }
+
+/**
+ * Since the iPhone app is in the App Store, iPhone and iPad users can no longer use CeritaProject in
+ * Safari or from the home screen: they get AppleStoreGate with the App Store button instead. Never
+ * inside the store app, never on Android or a computer, and admins may keep testing in the browser.
+ */
+export function mustDownloadApp(p: {
+  userAgent: string;
+  maxTouchPoints: number;
+  isAdmin: boolean;
+  appStore: boolean;
+}): boolean {
+  if (!p.appStore || p.isAdmin) return false;
+  return isAppleTouch(p.userAgent, p.maxTouchPoints) && !isNativeApp(p.userAgent);
+}

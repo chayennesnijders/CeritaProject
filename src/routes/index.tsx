@@ -80,7 +80,7 @@ function Home() {
               🎉 De app is er!
             </p>
             <p className="mt-1">
-              Gratis voor je telefoon: Android via Google Play, iPhone via je beginscherm.
+              Gratis voor je telefoon: iPhone via de App Store, Android via Google Play.
             </p>
           </div>
           <StoreButtons />

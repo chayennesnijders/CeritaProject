@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { deviceKind, INSTALL_STEPS } from "@/lib/install";
 import { enablePush, pushAllowed, pushMessage } from "@/lib/push-client";
+import { APP_STORE_LIVE, APP_STORE_URL } from "@/lib/site";
 import {
   PUSH_ASK_TEXT,
   PUSH_LATER_KEY,
@@ -56,6 +57,23 @@ export function isPushSnoozed() {
 export function HomeScreenPushSteps() {
   return (
     <div className="space-y-2 text-left text-sm">
+      {APP_STORE_LIVE && (
+        <>
+          <p>
+            Het makkelijkst: download de app uit de App Store. Daar werken meldingen meteen. Log in
+            met hetzelfde e-mailadres en wachtwoord.
+          </p>
+          <a
+            href={APP_STORE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="block rounded-full bg-primary px-4 py-2 text-center font-semibold text-primary-foreground"
+          >
+            🍎 Download in de App Store
+          </a>
+          <p className="pt-1 text-xs text-muted-foreground">Of zet de website op je beginscherm:</p>
+        </>
+      )}
       <p>
         Op een iPhone werken meldingen alleen als CeritaProject op je beginscherm staat. Zo doe je
         dat (je blijft gewoon ingelogd):

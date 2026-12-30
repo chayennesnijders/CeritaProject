@@ -9,6 +9,12 @@ export const APP_URL = "https://app.ceritaproject.nl";
  */
 export const APP_LIVE = true;
 
+/**
+ * The iPhone app is public in the App Store (since 30 December 2026). With this on, iPhones get the
+ * App Store button everywhere straight away, without waiting for Apple's lookup.
+ */
+export const APP_STORE_LIVE = true;
+
 /** Where young people sign up while the app is not open yet. */
 export const WAITLIST_PATH = "/wachtlijst";
 

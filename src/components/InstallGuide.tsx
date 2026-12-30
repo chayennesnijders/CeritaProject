@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Riti } from "@/components/Riti";
 import { Button } from "@/components/ui/button";
 import { HomeScreenSteps, StoreButtons } from "@/components/SiteLayout";
-import { APP_STORE_URL } from "@/lib/site";
+import { APP_STORE_URL, PLAY_URL } from "@/lib/site";
 import { useAppStoreLive } from "@/lib/use-app-store";
 import {
   Dialog,
@@ -17,6 +17,7 @@ import {
   isAppleTouch,
   isSamsungBrowser,
   isNativeApp,
+  mustDownloadApp,
   platformOf,
   shouldShowInstall,
   type Platform,
@@ -251,46 +252,152 @@ export function AppStoreNotice() {
   );
 }
 
+/** The download card at the top of the app stays away for this many days after ✕. */
+const DOWNLOAD_CARD_KEY = "cerita-download-kaart";
+const DOWNLOAD_CARD_DAYS = 7;
+
 /**
- * At the top of every page for iPhone and iPad users in the browser, as long as the app is not in the
- * App Store: how to put CeritaProject on the home screen, straight away. It disappears once they open
- * it from the home screen, or when they put it away with the ✕.
+ * At the top of every page for people who use CeritaProject in a phone or tablet browser or from the
+ * home screen: download the app from their store (App Store on iPhone and iPad, Google Play on
+ * Android) and log in with the same account. ✕ puts it away for a week. Never inside the store apps.
+ * Until the iPhone app is in the App Store, iPhones and iPads see the home-screen steps instead.
  */
 export function HomeScreenCard() {
   const appStore = useAppStoreLive();
-  const [show, setShow] = useState(false);
+  const [platform, setPlatform] = useState<"ios" | "android" | null>(null);
+  const [standalone, setStandalone] = useState(false);
+  const [gone, setGone] = useState(true);
   useEffect(() => {
-    const standalone =
+    const ua = navigator.userAgent;
+    if (isNativeApp(ua)) return;
+    const sa =
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (standalone || isNativeApp(navigator.userAgent)) return;
-    if (!isAppleTouch(navigator.userAgent, navigator.maxTouchPoints)) return;
-    let gone = false;
+    setStandalone(sa);
+    const p = isAppleTouch(ua, navigator.maxTouchPoints)
+      ? "ios"
+      : platformOf(ua) === "android"
+        ? "android"
+        : null;
+    setPlatform(p);
+    let hidden = false;
     try {
-      gone = localStorage.getItem(CARD_KEY) === "1";
+      const at = Number(localStorage.getItem(DOWNLOAD_CARD_KEY) ?? 0);
+      hidden = at > 0 && Date.now() - at < DOWNLOAD_CARD_DAYS * 86_400_000;
+      // Before the App Store: the old home-screen card stays away once put away.
+      if (!appStore && localStorage.getItem(CARD_KEY) === "1") hidden = true;
     } catch {
       /* no storage: show it */
     }
-    setShow(!gone);
-  }, []);
-  if (!show || appStore) return null;
+    setGone(hidden);
+  }, [appStore]);
+  if (!platform || gone) return null;
+  function dismiss() {
+    setGone(true);
+    try {
+      localStorage.setItem(DOWNLOAD_CARD_KEY, String(Date.now()));
+      if (!appStore) localStorage.setItem(CARD_KEY, "1");
+    } catch {
+      /* then it shows again next time */
+    }
+  }
+  if (platform === "ios" && !appStore) {
+    if (standalone) return null;
+    return (
+      <section
+        aria-label="Zet de app op je beginscherm"
+        className="relative mb-4 mt-2 rounded-3xl border-2 border-primary bg-secondary p-4 text-secondary-foreground shadow-soft"
+      >
+        <DismissButton className="absolute right-2 top-2" onClick={dismiss} />
+        <HomeScreenSteps />
+      </section>
+    );
+  }
+  const apple = platform === "ios";
   return (
     <section
-      aria-label="Zet de app op je beginscherm"
-      className="relative mb-4 mt-2 rounded-3xl border-2 border-primary bg-secondary p-4 text-secondary-foreground shadow-soft"
+      aria-label="Download de app"
+      className="relative mb-4 mt-2 flex items-center gap-3 rounded-3xl border-2 border-primary bg-secondary p-3 pr-10 text-secondary-foreground shadow-soft"
     >
-      <DismissButton
-        className="absolute right-2 top-2"
-        onClick={() => {
-          setShow(false);
-          try {
-            localStorage.setItem(CARD_KEY, "1");
-          } catch {
-            /* then it shows again next time */
-          }
-        }}
-      />
-      <HomeScreenSteps />
+      <DismissButton className="absolute right-2 top-2" onClick={dismiss} />
+      <span aria-hidden className="text-3xl">
+        📲
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold leading-tight">
+          CeritaProject staat in {apple ? "de App Store" : "Google Play"}!
+        </p>
+        <p className="text-xs opacity-80">
+          Log in met hetzelfde e-mailadres en wachtwoord. Alles staat er gewoon in.
+        </p>
+      </div>
+      <a
+        href={apple ? APP_STORE_URL : PLAY_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+      >
+        Download
+      </a>
     </section>
+  );
+}
+
+/**
+ * iPhone and iPad users in Safari or on the home screen (mustDownloadApp): the app is closed for them
+ * and this screen asks them to download it from the App Store and log in with the same account. The
+ * help numbers always stay visible. Admins and the store app never see it.
+ */
+export function AppleStoreGate({ isAdmin }: { isAdmin: boolean }) {
+  const appStore = useAppStoreLive();
+  const [must, setMust] = useState(false);
+  useEffect(() => {
+    setMust(
+      mustDownloadApp({
+        userAgent: navigator.userAgent,
+        maxTouchPoints: navigator.maxTouchPoints,
+        isAdmin,
+        appStore,
+      }),
+    );
+  }, [isAdmin, appStore]);
+  if (!must) return null;
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="download-gate-title"
+      className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-background p-6"
+    >
+      <div className="w-full max-w-sm space-y-5 text-center">
+        <div className="flex justify-center">
+          <Riti size={110} expression="blij" />
+        </div>
+        <h1 id="download-gate-title" className="font-display text-2xl font-bold text-primary">
+          CeritaProject staat in de App Store! 🎉
+        </h1>
+        <p>
+          Op een iPhone of iPad gebruik je CeritaProject vanaf nu via de app. Download hem gratis en
+          log in met <b>hetzelfde e-mailadres en wachtwoord</b>. Je verhalen, je diertje en je
+          berichten staan er gewoon in.
+        </p>
+        <a
+          href={APP_STORE_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="block rounded-full bg-primary px-5 py-3.5 text-lg font-semibold text-primary-foreground shadow-soft"
+        >
+          🍎 Download in de App Store
+        </a>
+        <p className="text-sm text-muted-foreground">
+          Staat het icoontje van de website nog op je beginscherm? Dat kun je daarna weghalen: houd
+          het ingedrukt en tik op ‘Verwijder’.
+        </p>
+        <p className="rounded-2xl bg-muted p-3 text-xs">
+          Zit je nu ergens mee? Bel of chat met 113 (0800-0113) of de Kindertelefoon (0800-0432, tot
+          18 jaar). Bij gevaar bel je 112.
+        </p>
+      </div>
+    </div>
   );
 }

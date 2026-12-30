@@ -10,7 +10,7 @@ import { CallProvider } from "@/components/CallProvider";
 import { BirthdayPopup } from "@/components/BirthdayPopup";
 import { AppLock } from "@/components/AppLock";
 import { WelcomeTour } from "@/components/WelcomeTour";
-import { AppStoreNotice, HomeScreenCard } from "@/components/InstallGuide";
+import { AppStoreNotice, AppleStoreGate, HomeScreenCard } from "@/components/InstallGuide";
 import { NewStoryPopup } from "@/components/NewStoryPopup";
 import { CareReminderPopup } from "@/components/CareReminderPopup";
 import { SurveyPopup } from "@/components/SurveyPopup";
@@ -286,6 +286,7 @@ export function AppShell() {
             <main
               className={`flex-1 px-5 ${playing ? "pb-[calc(18rem+env(safe-area-inset-bottom,0px))]" : "pb-[calc(9rem+env(safe-area-inset-bottom,0px))]"}`}
             >
+              {me && <AppleStoreGate isAdmin={me.isAdmin} />}
               <HomeScreenCard />
               <AppStoreNotice />
               {!isGrownUp && !isStudio && <NewStoryPopup />}

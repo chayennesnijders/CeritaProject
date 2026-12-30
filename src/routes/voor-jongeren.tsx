@@ -100,8 +100,7 @@ function ForYoungPeople() {
             <ol className="max-w-2xl list-inside list-decimal space-y-2">
               {!native && (
                 <li>
-                  Download de app gratis in Google Play. Heb je een iPhone? Zet hem op je
-                  beginscherm (zie hierboven).
+                  Download de app gratis: in de App Store op een iPhone, in Google Play op Android.
                 </li>
               )}
               <li>Open de app en maak je account met je e-mailadres en je echte geboortedatum.</li>
