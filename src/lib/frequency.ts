@@ -4,7 +4,7 @@
  * accounts that exist shorter. Accounts measured on fewer than MIN_DAYS days are "nog te nieuw".
  */
 export const WINDOW_DAYS = 28;
-export const MIN_DAYS = 14;
+export const MIN_DAYS = 7;
 
 export const FREQ_GROUPS = [
   { key: "vast", label: "Vaste leden", hint: "4 of meer dagen per week" },
@@ -13,7 +13,7 @@ export const FREQ_GROUPS = [
   { key: "twee", label: "2 keer per maand", hint: "2 tot 3 dagen in 4 weken" },
   { key: "maand", label: "1 keer per maand", hint: "1 dag in 4 weken" },
   { key: "weg", label: "Niet meer gezien", hint: "geen dag in 4 weken" },
-  { key: "nieuw", label: "Nog te nieuw", hint: "korter dan 2 weken lid" },
+  { key: "nieuw", label: "Nog te nieuw", hint: "korter dan een week lid" },
 ] as const;
 export type FreqKey = (typeof FREQ_GROUPS)[number]["key"];
 

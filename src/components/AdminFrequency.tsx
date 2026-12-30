@@ -29,7 +29,7 @@ export function AdminFrequency() {
       <h2 className="text-lg">📆 Hoe vaak komen leden?</h2>
       <p className="text-xs text-muted-foreground">
         Over de laatste 4 weken: op hoeveel dagen iemand de app opende. Wie korter lid is, telt naar
-        verhouding. Accounts van minder dan 2 weken staan apart, die zijn nog niet te beoordelen.
+        verhouding. Accounts van minder dan een week staan apart, die zijn nog niet te beoordelen.
         Alleen aantallen, nooit wie.
       </p>
       <div className="flex gap-2">

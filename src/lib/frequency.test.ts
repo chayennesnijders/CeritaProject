@@ -17,8 +17,10 @@ describe("freqGroup", () => {
     expect(freqGroup(9, 14)).toBe("vast");
     expect(freqGroup(2, 14)).toBe("week");
   });
-  it("calls accounts under two weeks too new", () => {
-    expect(freqGroup(5, 9)).toBe("nieuw");
+  it("calls accounts under a week too new", () => {
+    expect(freqGroup(4, 6)).toBe("nieuw");
+    expect(freqGroup(5, 9)).toBe("paar");
+    expect(freqGroup(8, 9)).toBe("vast");
   });
 });
 
