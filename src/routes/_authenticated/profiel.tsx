@@ -22,6 +22,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { enablePush, pushMessage } from "@/lib/push-client";
+import { sendTestPush } from "@/lib/push.functions";
+import { testPushSummary } from "@/lib/test-push";
 import { REMINDER_HOURS } from "@/lib/daily-reminder";
 import { UserAvatar } from "@/components/UserAvatar";
 import { DeleteAccount } from "@/components/DeleteAccount";
@@ -225,28 +227,42 @@ function ProfilePage() {
           <h1 className="truncate text-2xl">{p.display_name}</h1>
           {p.username && <p className="text-sm text-muted-foreground">@{p.username}</p>}
           <p className="text-xs text-muted-foreground">
-            {isStudio ? (p.studio_role === "org" ? "CeritaStudio · organisatie" : "CeritaStudio · jongere") : isPartner ? "Klantenzoeker" : isTeacher ? "Leraar" : asParent ? "Ouder of verzorger" : p.birthdate ? `Omgeving ${bandLabel(p.age_group)}` : "Leeftijd nog niet ingevuld"}
+            {isStudio
+              ? p.studio_role === "org"
+                ? "CeritaStudio · organisatie"
+                : "CeritaStudio · jongere"
+              : isPartner
+                ? "Klantenzoeker"
+                : isTeacher
+                  ? "Leraar"
+                  : asParent
+                    ? "Ouder of verzorger"
+                    : p.birthdate
+                      ? `Omgeving ${bandLabel(p.age_group)}`
+                      : "Leeftijd nog niet ingevuld"}
             {me?.isAdmin ? " · Beheerder" : me?.isModerator ? " · Moderator" : ""}
           </p>
         </div>
-        {!shortProfile && <button
-          onClick={() => {
-            setOpen("badges");
-            setTimeout(
-              () =>
-                document
-                  .getElementById("instelling-badges")
-                  ?.scrollIntoView({ behavior: "smooth" }),
-              50,
-            );
-          }}
-          className="shrink-0 rounded-2xl bg-secondary px-3 py-2 text-center text-secondary-foreground"
-        >
-          <span className="block text-xl">🏅</span>
-          <span className="block text-[11px] font-bold">
-            {earned.length}/{BADGES.length}
-          </span>
-        </button>}
+        {!shortProfile && (
+          <button
+            onClick={() => {
+              setOpen("badges");
+              setTimeout(
+                () =>
+                  document
+                    .getElementById("instelling-badges")
+                    ?.scrollIntoView({ behavior: "smooth" }),
+                50,
+              );
+            }}
+            className="shrink-0 rounded-2xl bg-secondary px-3 py-2 text-center text-secondary-foreground"
+          >
+            <span className="block text-xl">🏅</span>
+            <span className="block text-[11px] font-bold">
+              {earned.length}/{BADGES.length}
+            </span>
+          </button>
+        )}
       </div>
 
       {me?.isAmbassador && (
@@ -257,39 +273,46 @@ function ProfilePage() {
           <span className="text-3xl">💖</span>
           <span className="flex-1">
             <span className="block font-semibold">Ambassadeursportaal</span>
-            <span className="block text-xs opacity-90">Jouw link, punten, opdrachten en beloningen</span>
+            <span className="block text-xs opacity-90">
+              Jouw link, punten, opdrachten en beloningen
+            </span>
           </span>
           <span className="text-xl">→</span>
         </Link>
       )}
 
-      {!shortProfile && <section className="space-y-3">
-        <h2 className="text-lg">Voor jou</h2>
-        {SHORTCUT_GROUPS.map((g) => ({ ...g, items: g.items.filter((s) => !asParent || parentMayOpen(s.to)) }))
-          .filter((g) => g.items.length > 0)
-          .map((g) => (
-          <div key={g.title} className={`rounded-3xl p-3 ${g.tint}`}>
-            <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-foreground/70">
-              {g.emoji} {g.title}
-            </p>
-            <div className="grid grid-cols-4 gap-2">
-              {g.items.map((s) => (
-                <Link
-                  key={s.to}
-                  to={s.to}
-                  search={s.to === "/ontdekken" ? { bewaard: true } : {}}
-                  className="group flex flex-col items-center gap-1 rounded-2xl bg-card px-1 py-2.5 text-center shadow-soft transition-transform active:scale-90"
-                >
-                  <span className="text-2xl transition-transform group-hover:-rotate-6 group-hover:scale-110">
-                    {s.emoji}
-                  </span>
-                  <span className="text-[10px] font-semibold leading-tight">{s.label}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        ))}
-      </section>}
+      {!shortProfile && (
+        <section className="space-y-3">
+          <h2 className="text-lg">Voor jou</h2>
+          {SHORTCUT_GROUPS.map((g) => ({
+            ...g,
+            items: g.items.filter((s) => !asParent || parentMayOpen(s.to)),
+          }))
+            .filter((g) => g.items.length > 0)
+            .map((g) => (
+              <div key={g.title} className={`rounded-3xl p-3 ${g.tint}`}>
+                <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-foreground/70">
+                  {g.emoji} {g.title}
+                </p>
+                <div className="grid grid-cols-4 gap-2">
+                  {g.items.map((s) => (
+                    <Link
+                      key={s.to}
+                      to={s.to}
+                      search={s.to === "/ontdekken" ? { bewaard: true } : {}}
+                      className="group flex flex-col items-center gap-1 rounded-2xl bg-card px-1 py-2.5 text-center shadow-soft transition-transform active:scale-90"
+                    >
+                      <span className="text-2xl transition-transform group-hover:-rotate-6 group-hover:scale-110">
+                        {s.emoji}
+                      </span>
+                      <span className="text-[10px] font-semibold leading-tight">{s.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+        </section>
+      )}
 
       <section className="space-y-2">
         <h2 className="text-lg">Instellingen</h2>
@@ -337,21 +360,23 @@ function ProfilePage() {
               className="mt-1 rounded-2xl"
             />
           </div>
-          {!shortProfile && <div>
-            <Label>Geboortedatum</Label>
-            <Input
-              type="date"
-              value={birthdate}
-              disabled={!!p.birthdate}
-              onChange={(e) => setBirthdate(e.target.value)}
-              className="mt-1 rounded-2xl"
-            />
-            {p.birthdate && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                Alleen een beheerder kan dit wijzigen.
-              </p>
-            )}
-          </div>}
+          {!shortProfile && (
+            <div>
+              <Label>Geboortedatum</Label>
+              <Input
+                type="date"
+                value={birthdate}
+                disabled={!!p.birthdate}
+                onChange={(e) => setBirthdate(e.target.value)}
+                className="mt-1 rounded-2xl"
+              />
+              {p.birthdate && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Alleen een beheerder kan dit wijzigen.
+                </p>
+              )}
+            </div>
+          )}
           <Button onClick={saveProfile} className="w-full rounded-full">
             Opslaan
           </Button>
@@ -360,26 +385,29 @@ function ProfilePage() {
               <div>
                 <p className="text-sm font-semibold">👶 Ik ben zelf ook ouder</p>
                 <p className="text-xs text-muted-foreground">
-                  Je blijft gewoon in je groepen. Je krijgt er een ouderhoek bij, met elke dag een tip voor jou en je
-                  kind. Niemand anders ziet dat je dit aanzet.
+                  Je blijft gewoon in je groepen. Je krijgt er een ouderhoek bij, met elke dag een
+                  tip voor jou en je kind. Niemand anders ziet dat je dit aanzet.
                 </p>
               </div>
-              <Switch checked={p.also_parent} onCheckedChange={(v) => setPrivacy({ also_parent: v })} />
+              <Switch
+                checked={p.also_parent}
+                onCheckedChange={(v) => setPrivacy({ also_parent: v })}
+              />
             </div>
           )}
         </SettingsSection>
 
         {!shortProfile && (
-        <SettingsSection
-          id="badges"
-          emoji="🏅"
-          title="Mijn badges"
-          summary={`${earned.length} van de ${BADGES.length} gehaald`}
-          open={open === "badges"}
-          onToggle={toggle}
-        >
-          <MyBadges uid={p.id} />
-        </SettingsSection>
+          <SettingsSection
+            id="badges"
+            emoji="🏅"
+            title="Mijn badges"
+            summary={`${earned.length} van de ${BADGES.length} gehaald`}
+            open={open === "badges"}
+            onToggle={toggle}
+          >
+            <MyBadges uid={p.id} />
+          </SettingsSection>
         )}
 
         {isTeacher && me?.user.id && (
@@ -426,19 +454,37 @@ function ProfilePage() {
             >
               Pushmeldingen aanzetten
             </Button>
+            <Button
+              variant="ghost"
+              className="w-full rounded-full text-xs"
+              onClick={async () => {
+                try {
+                  const r = await sendTestPush();
+                  toast(testPushSummary(r), { duration: 12000 });
+                } catch {
+                  toast.error("De testmelding versturen lukte niet.");
+                }
+              }}
+            >
+              🔔 Stuur mij een testmelding
+            </Button>
           </div>
           <div className="flex items-start justify-between gap-3 rounded-2xl bg-muted p-3">
             <div>
               <p className="text-sm font-semibold">🐰 Dagelijks seintje voor je diertje</p>
               <p className="text-xs text-muted-foreground">
-                Alleen als je je diertje of dagboek die dag nog niet hebt gezien. Je stille uren gaan voor.
+                Alleen als je je diertje of dagboek die dag nog niet hebt gezien. Je stille uren
+                gaan voor.
               </p>
               {p.daily_reminder && (
                 <select
                   id="profiel-herinnering-uur"
                   value={p.reminder_hour ?? 19}
                   onChange={async (e) => {
-                    const { error } = await supabase.from("profiles").update({ reminder_hour: Number(e.target.value) }).eq("id", p.id);
+                    const { error } = await supabase
+                      .from("profiles")
+                      .update({ reminder_hour: Number(e.target.value) })
+                      .eq("id", p.id);
                     toast[error ? "error" : "success"](error ? "Opslaan lukte niet" : "Opgeslagen");
                     qc.invalidateQueries({ queryKey: ["me"] });
                   }}
@@ -456,8 +502,13 @@ function ProfilePage() {
             <Switch
               checked={!!p.daily_reminder}
               onCheckedChange={async (v) => {
-                const { error } = await supabase.from("profiles").update({ daily_reminder: v }).eq("id", p.id);
-                toast[error ? "error" : "success"](error ? "Opslaan lukte niet" : v ? "Seintje staat aan 🐰" : "Seintje staat uit");
+                const { error } = await supabase
+                  .from("profiles")
+                  .update({ daily_reminder: v })
+                  .eq("id", p.id);
+                toast[error ? "error" : "success"](
+                  error ? "Opslaan lukte niet" : v ? "Seintje staat aan 🐰" : "Seintje staat uit",
+                );
                 qc.invalidateQueries({ queryKey: ["me"] });
               }}
               aria-label="Dagelijks seintje voor je diertje"
@@ -526,31 +577,40 @@ function ProfilePage() {
           id="privacy"
           emoji="🔒"
           title={grownUp ? "Slot op de app" : "Privacy en veiligheid"}
-          summary={grownUp ? "Een code, zodat alleen jij je dagboek ziet" : "Wie je mag berichten en bellen, slot op de app"}
+          summary={
+            grownUp
+              ? "Een code, zodat alleen jij je dagboek ziet"
+              : "Wie je mag berichten en bellen, slot op de app"
+          }
           open={open === "privacy"}
           onToggle={toggle}
         >
           {/* Parents and teachers have no chats, calls or stories: only the app lock applies to them. */}
-          {!grownUp && (<>
-          <label className="flex items-center justify-between gap-4 text-sm">
-            Privéprofiel (alleen volgers zien je verhalen)
-            <Switch checked={p.is_private} onCheckedChange={(v) => setPrivacy({ is_private: v })} />
-          </label>
-          <label className="flex items-center justify-between gap-4 text-sm">
-            Berichten van connecties toestaan
-            <Switch
-              checked={p.allow_messages}
-              onCheckedChange={(v) => setPrivacy({ allow_messages: v })}
-            />
-          </label>
-          <label className="flex items-center justify-between gap-4 text-sm">
-            Bellen en videobellen toestaan (alleen in geaccepteerde chats)
-            <Switch
-              checked={p.allow_calls}
-              onCheckedChange={(v) => setPrivacy({ allow_calls: v })}
-            />
-          </label>
-          </>)}
+          {!grownUp && (
+            <>
+              <label className="flex items-center justify-between gap-4 text-sm">
+                Privéprofiel (alleen volgers zien je verhalen)
+                <Switch
+                  checked={p.is_private}
+                  onCheckedChange={(v) => setPrivacy({ is_private: v })}
+                />
+              </label>
+              <label className="flex items-center justify-between gap-4 text-sm">
+                Berichten van connecties toestaan
+                <Switch
+                  checked={p.allow_messages}
+                  onCheckedChange={(v) => setPrivacy({ allow_messages: v })}
+                />
+              </label>
+              <label className="flex items-center justify-between gap-4 text-sm">
+                Bellen en videobellen toestaan (alleen in geaccepteerde chats)
+                <Switch
+                  checked={p.allow_calls}
+                  onCheckedChange={(v) => setPrivacy({ allow_calls: v })}
+                />
+              </label>
+            </>
+          )}
           <div className={grownUp ? "" : "border-t border-border/40 pt-4"}>
             {!grownUp && <p className="mb-2 text-sm font-semibold">🔐 Slot op de app</p>}
             <AppLockSettings bare />

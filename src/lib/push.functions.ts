@@ -1164,3 +1164,71 @@ export const notifyAppStore = createServerFn({ method: "POST" })
     }
     return { sentAt: new Date().toISOString(), sent, people: reached, targets: targets.length };
   });
+
+// "Stuur mij een testmelding": one push to every device of the member who asks, even in quiet hours
+// (they asked for it), with Apple's or Google's answer per device. Gone tokens are cleaned up.
+export const sendTestPush = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { fcmServiceAccount, sendFcm } = await import("@/lib/fcm.server");
+    const { apnsConfig, sendApns } = await import("@/lib/apns.server");
+    const { isApnsToken, apnsDeviceToken, apnsTokenGone } = await import("@/lib/apns");
+    const { TEST_PUSH } = await import("@/lib/test-push");
+    const { dutchHourNow, inQuietHours } = await import("@/lib/quiet-hours");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const sa = fcmServiceAccount();
+    const apns = apnsConfig();
+    const { data: prefs } = await supabaseAdmin
+      .from("profiles")
+      .select("quiet_start, quiet_end")
+      .eq("id", context.userId)
+      .maybeSingle();
+    const quiet = inQuietHours(dutchHourNow(), prefs?.quiet_start, prefs?.quiet_end);
+    const { data: tokens } = await supabaseAdmin
+      .from("push_tokens")
+      .select("token")
+      .eq("user_id", context.userId);
+    const devices: { kind: "iphone" | "web"; ok: boolean; reason: string }[] = [];
+    for (const { token } of tokens ?? []) {
+      if (isApnsToken(token)) {
+        if (!apns) {
+          devices.push({ kind: "iphone", ok: false, reason: "iPhone-meldingen niet ingesteld" });
+          continue;
+        }
+        const r = await sendApns(apns, apnsDeviceToken(token), TEST_PUSH);
+        devices.push({
+          kind: "iphone",
+          ok: r.status === 200,
+          reason: r.status === 200 ? "" : `${r.status} ${r.reason}`,
+        });
+        if (r.status !== 200) {
+          console.error(`APNs test failed [${r.status}]: ${r.reason}`);
+          if (apnsTokenGone(r.status, r.reason))
+            await supabaseAdmin.from("push_tokens").delete().eq("token", token);
+        }
+        continue;
+      }
+      if (!sa) {
+        devices.push({ kind: "web", ok: false, reason: "browsermeldingen niet ingesteld" });
+        continue;
+      }
+      const res = await sendFcm(sa, {
+        token,
+        notification: { title: TEST_PUSH.title, body: TEST_PUSH.body },
+        data: { link: TEST_PUSH.link },
+        webpush: {
+          notification: { tag: TEST_PUSH.tag, renotify: true, icon: "/apple-touch-icon.png" },
+          fcm_options: { link: TEST_PUSH.link },
+        },
+      });
+      if (res.ok) devices.push({ kind: "web", ok: true, reason: "" });
+      else {
+        const body = await res.text();
+        console.error(`FCM test failed [${res.status}]: ${body}`);
+        devices.push({ kind: "web", ok: false, reason: `${res.status}` });
+        if (res.status === 404 || res.status === 400)
+          await supabaseAdmin.from("push_tokens").delete().eq("token", token);
+      }
+    }
+    return { devices, quiet, setUp: !!sa || !!apns };
+  });
