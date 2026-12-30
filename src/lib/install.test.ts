@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   deviceKind,
   isAppleTouch,
+  isInAppBrowser,
   isNativeApp,
   mustDownloadApp,
   platformOf,
@@ -76,5 +77,24 @@ describe("mustDownloadApp", () => {
   });
   it("does nothing before the App Store", () => {
     expect(mustDownloadApp({ ...base, appStore: false, userAgent: iphone })).toBe(false);
+  });
+});
+
+describe("isInAppBrowser", () => {
+  it("knows the TikTok, Instagram and Facebook browsers", () => {
+    expect(
+      isInAppBrowser("Mozilla/5.0 (iPhone) Mobile/15E148 musical_ly_33.1.0 BytedanceWebview"),
+    ).toBe(true);
+    expect(isInAppBrowser("Mozilla/5.0 (iPhone) Instagram 300.0")).toBe(true);
+    expect(isInAppBrowser("Mozilla/5.0 (iPhone) [FBAN/FBIOS;FBAV/400.0]")).toBe(true);
+  });
+  it("leaves Safari, Chrome and our own app alone", () => {
+    expect(isInAppBrowser("Mozilla/5.0 (iPhone) Version/18.0 Mobile/15E148 Safari/604.1")).toBe(
+      false,
+    );
+    expect(isInAppBrowser("Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari/537.36")).toBe(
+      false,
+    );
+    expect(isInAppBrowser("Mozilla/5.0 (iPhone) CeritaApp")).toBe(false);
   });
 });

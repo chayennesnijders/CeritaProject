@@ -99,3 +99,10 @@ export function mustDownloadApp(p: {
   if (!p.appStore || p.isAdmin) return false;
   return isAppleTouch(p.userAgent, p.maxTouchPoints) && !isNativeApp(p.userAgent);
 }
+
+/**
+ * The browser inside TikTok, Instagram, Facebook or Snapchat. Those block the jump to the App Store
+ * ("Actie kan niet worden voltooid"), so the website asks visitors there to open it in Safari or Chrome.
+ */
+export const isInAppBrowser = (userAgent: string) =>
+  /TikTok|musical_ly|Bytedance|Instagram|FBAN|FBAV|FB_IAB|Snapchat/i.test(userAgent);

@@ -16,6 +16,7 @@ import {
   INSTALL_STEPS,
   isAppleTouch,
   isSamsungBrowser,
+  isInAppBrowser,
   isNativeApp,
   mustDownloadApp,
   platformOf,
@@ -351,7 +352,9 @@ export function HomeScreenCard() {
 export function AppleStoreGate({ isAdmin }: { isAdmin: boolean }) {
   const appStore = useAppStoreLive();
   const [must, setMust] = useState(false);
+  const [inApp, setInApp] = useState(false);
   useEffect(() => {
+    setInApp(isInAppBrowser(navigator.userAgent));
     setMust(
       mustDownloadApp({
         userAgent: navigator.userAgent,
@@ -383,12 +386,17 @@ export function AppleStoreGate({ isAdmin }: { isAdmin: boolean }) {
         </p>
         <a
           href={APP_STORE_URL}
-          target="_blank"
-          rel="noreferrer"
           className="block rounded-full bg-primary px-5 py-3.5 text-lg font-semibold text-primary-foreground shadow-soft"
         >
           🍎 Download in de App Store
         </a>
+        {inApp && (
+          <p className="rounded-2xl border-2 border-primary p-3 text-sm">
+            Werkt de knop niet? Je zit nu in de browser van een andere app. Tik rechtsboven op{" "}
+            <b>•••</b> en kies <b>‘Openen in Safari’</b>, of zoek in de App Store op{" "}
+            <b>CeritaProject</b>.
+          </p>
+        )}
         <p className="text-sm text-muted-foreground">
           Staat het icoontje van de website nog op je beginscherm? Dat kun je daarna weghalen: houd
           het ingedrukt en tik op ‘Verwijder’.

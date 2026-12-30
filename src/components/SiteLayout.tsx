@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { HELP_LINES, ORG } from "@/lib/legal";
 import { useEffect, useState } from "react";
-import { INSTALL_STEPS, isNativeApp, platformOf } from "@/lib/install";
+import { INSTALL_STEPS, isInAppBrowser, isNativeApp, platformOf } from "@/lib/install";
 import { useAppStoreLive } from "@/lib/use-app-store";
 import { SiteVisitCounter } from "@/components/SiteVisitCounter";
 import {
@@ -33,6 +33,7 @@ export function SiteLayout({
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteVisitCounter site={brand} />
+      <InAppBrowserNotice />
       <a
         href="#inhoud"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
@@ -289,8 +290,6 @@ export function StoreButtons({ className = "" }: { className?: string }) {
         <a
           key={l.id}
           href={l.href}
-          target="_blank"
-          rel="noreferrer"
           className="flex items-center gap-3 rounded-2xl bg-ink px-5 py-3 text-ink-foreground shadow-soft transition hover:-translate-y-0.5"
         >
           {l.id === "apple" ? (
@@ -340,14 +339,10 @@ export function HeroStoreLinks() {
     "flex items-center gap-2 rounded-full bg-secondary px-5 py-3 font-semibold text-secondary-foreground";
   return (
     <div className="mt-6 flex flex-wrap gap-3">
-      <a href={PLAY_URL} target="_blank" rel="noreferrer" className={pill}>
+      <a href={PLAY_URL} className={pill}>
         <span aria-hidden>🤖</span> Android: Google Play
       </a>
-      <a
-        href={appStore ? APP_STORE_URL : "/#iphone"}
-        {...(appStore ? { target: "_blank", rel: "noreferrer" } : {})}
-        className={pill}
-      >
+      <a href={appStore ? APP_STORE_URL : "/#iphone"} className={pill}>
         <span aria-hidden>🍎</span> iPhone{appStore ? ": App Store" : ": zo zet je hem erop"}
       </a>
     </div>
@@ -422,6 +417,29 @@ export function HomeScreenSteps({ className = "" }: { className?: string }) {
           Open app.ceritaproject.nl
         </a>
       )}
+    </div>
+  );
+}
+
+/**
+ * In the TikTok, Instagram, Facebook or Snapchat browser the store buttons are blocked ("Actie kan niet
+ * worden voltooid"). Then a bar at the top explains how to open the page in Safari or Chrome.
+ */
+function InAppBrowserNotice() {
+  const [show, setShow] = useState(false);
+  const [ios, setIos] = useState(true);
+  useEffect(() => {
+    setShow(isInAppBrowser(navigator.userAgent));
+    setIos(platformOf(navigator.userAgent) !== "android");
+  }, []);
+  if (!show) return null;
+  return (
+    <div role="note" className="bg-primary px-4 py-3 text-sm text-primary-foreground">
+      <p className="mx-auto max-w-5xl">
+        <b>Werkt de downloadknop niet?</b> Tik rechtsboven op <b>•••</b> en kies{" "}
+        <b>{ios ? "‘Openen in Safari’" : "‘Openen in browser’"}</b>. Of zoek in de{" "}
+        {ios ? "App Store" : "Play Store"} op <b>CeritaProject</b>.
+      </p>
     </div>
   );
 }
