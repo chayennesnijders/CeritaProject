@@ -12,6 +12,7 @@ import { AppLock } from "@/components/AppLock";
 import { WelcomeTour } from "@/components/WelcomeTour";
 import { AppStoreNotice, HomeScreenCard } from "@/components/InstallGuide";
 import { NewStoryPopup } from "@/components/NewStoryPopup";
+import { CareReminderPopup } from "@/components/CareReminderPopup";
 import { SurveyPopup } from "@/components/SurveyPopup";
 import { PushNudge } from "@/components/PushAsk";
 import { enablePush, pushAllowed } from "@/lib/push-client";
@@ -288,6 +289,7 @@ export function AppShell() {
               <HomeScreenCard />
               <AppStoreNotice />
               {!isGrownUp && !isStudio && <NewStoryPopup />}
+              {!isGrownUp && !isStudio && <CareReminderPopup />}
               {!isStudio && !isPartner && <SurveyPopup />}
               <PushNudge />
               <div
