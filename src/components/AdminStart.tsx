@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ADMIN_PAGES, visibleGroups, type AdminPage } from "@/lib/admin-nav";
 import { AdminUsage } from "@/components/AdminUsage";
+import { AdminFrequency } from "@/components/AdminFrequency";
 import { AccountsSince } from "@/components/AccountsSince";
 import { AdminDevices } from "@/components/AdminDevices";
 import { AdminPushCoverage } from "@/components/AdminPushCoverage";
@@ -165,6 +166,7 @@ export function AdminStart({
         </section>
       )}
 
+      {canSee("overzicht") && <AdminFrequency />}
       {canSee("overzicht") && <AdminUsage />}
       {canSee("overzicht") && <AdminPushCoverage />}
       {canSee("overzicht") && <AdminDevices />}
