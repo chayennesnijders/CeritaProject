@@ -13,8 +13,13 @@ import { deviceKind, INSTALL_STEPS } from "@/lib/install";
 import { enablePush, pushAllowed, pushMessage } from "@/lib/push-client";
 import { APP_STORE_LIVE, APP_STORE_URL } from "@/lib/site";
 import {
+  mayAskPush,
   PUSH_ASK_TEXT,
+  PUSH_ASKED_KEY,
   PUSH_LATER_KEY,
+  PUSH_NO_KEY,
+  PUSH_YOU_DONT_GET,
+  PUSH_YOU_GET,
   pushAskMode,
   pushSnoozed,
   type PushAskMode,
@@ -51,6 +56,64 @@ export function isPushSnoozed() {
   } catch {
     return false;
   }
+}
+
+/** "Nee, liever niet": no more pop-ups or Home card on this device (Profiel → Meldingen stays). */
+export function declinePush() {
+  try {
+    localStorage.setItem(PUSH_NO_KEY, "1");
+  } catch {
+    /* asks again next time */
+  }
+}
+
+export function pushDeclined() {
+  try {
+    return localStorage.getItem(PUSH_NO_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function mayAskNow() {
+  try {
+    return mayAskPush({
+      no: localStorage.getItem(PUSH_NO_KEY),
+      asked: localStorage.getItem(PUSH_ASKED_KEY),
+      laterAt: localStorage.getItem(PUSH_LATER_KEY),
+      now: Date.now(),
+    });
+  } catch {
+    return false;
+  }
+}
+
+function countAsk() {
+  try {
+    const n = Number(localStorage.getItem(PUSH_ASKED_KEY) ?? 0) || 0;
+    localStorage.setItem(PUSH_ASKED_KEY, String(n + 1));
+  } catch {
+    /* not counted */
+  }
+}
+
+/** What notifications bring and what they never do, shown with every question. */
+export function PushWhatYouGet() {
+  return (
+    <div className="space-y-2 rounded-2xl bg-muted p-3 text-left text-xs">
+      <p className="font-semibold">Je krijgt een seintje als:</p>
+      <ul className="space-y-1">
+        {PUSH_YOU_GET.map((t) => (
+          <li key={t}>✅ {t}</li>
+        ))}
+      </ul>
+      <ul className="space-y-1 text-muted-foreground">
+        {PUSH_YOU_DONT_GET.map((t) => (
+          <li key={t}>🤫 {t}</li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 /** iPhone in the browser: pushes only work once the app is on the home screen. */
@@ -119,9 +182,10 @@ export function PushNudge() {
   useEffect(() => {
     const on = (e: Event) => {
       const r = (e as CustomEvent<PushAskReason>).detail;
-      if (isPushSnoozed()) return;
+      if (!mayAskNow()) return;
       void pushAllowed().then((allowed) => {
         if (allowed) return;
+        countAsk();
         setMode(currentPushMode());
         // A moment later, so the toast of what they just did is seen first.
         setTimeout(() => {
@@ -139,6 +203,13 @@ export function PushNudge() {
     if (later) snoozePush();
     setReason(null);
   };
+  const no = () => {
+    declinePush();
+    setReason(null);
+    toast(
+      "Prima, we vragen het niet meer. Je kunt meldingen altijd aanzetten in Profiel → Meldingen.",
+    );
+  };
   return (
     <Dialog open={!!reason} onOpenChange={(o) => !o && close(true)}>
       <DialogContent className="max-h-[90dvh] max-w-sm overflow-y-auto rounded-3xl">
@@ -154,17 +225,23 @@ export function PushNudge() {
             </Button>
           </>
         ) : (
-          <div className="flex gap-2">
-            <Button variant="outline" className="flex-1 rounded-full" onClick={() => close(true)}>
-              Later
-            </Button>
-            <Button
-              className="flex-1 rounded-full"
-              onClick={() => void turnOnPush(me.user.id).then((ok) => close(!ok))}
-            >
-              Ja, zet aan
-            </Button>
-          </div>
+          <>
+            <PushWhatYouGet />
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1 rounded-full" onClick={() => close(true)}>
+                Later
+              </Button>
+              <Button
+                className="flex-1 rounded-full"
+                onClick={() => void turnOnPush(me.user.id).then((ok) => close(!ok))}
+              >
+                Ja, zet aan
+              </Button>
+            </div>
+            <button type="button" onClick={no} className="text-xs text-muted-foreground underline">
+              Nee, liever niet
+            </button>
+          </>
         )}
       </DialogContent>
     </Dialog>

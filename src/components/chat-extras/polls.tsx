@@ -108,9 +108,43 @@ export function PollComposer({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+        className="flex h-9 items-center gap-1.5 rounded-full bg-muted px-3 text-xs font-semibold disabled:opacity-50"
+      >
+        📊 Peiling
+      </button>
+      <PollDialog groupId={groupId} open={open} onOpenChange={setOpen} onCreated={onCreated} />
+    </>
+  );
+}
+
+/** The 'make a poll' dialog, optionally filled in with a ready idea that can still be changed. */
+export function PollDialog({
+  groupId,
+  open,
+  onOpenChange,
+  onCreated,
+  preset,
+}: {
+  groupId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreated: () => void;
+  preset?: { question: string; options: string[] } | null;
+}) {
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", ""]);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setQuestion(preset?.question ?? "");
+    setOptions(preset ? [...preset.options] : ["", ""]);
+  }, [open, preset]);
   const error = question || options.some((o) => o) ? pollFormError(question, options) : null;
 
   async function send() {
@@ -125,65 +159,53 @@ export function PollComposer({
       toast.error(err.message);
       return;
     }
-    setOpen(false);
-    setQuestion("");
-    setOptions(["", ""]);
+    onOpenChange(false);
     onCreated();
   }
 
   return (
-    <>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-        className="flex h-9 items-center gap-1.5 rounded-full bg-muted px-3 text-xs font-semibold disabled:opacity-50"
-      >
-        📊 Peiling
-      </button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] max-w-sm overflow-y-auto rounded-3xl">
-          <DialogHeader>
-            <DialogTitle>📊 Maak een peiling</DialogTitle>
-            <DialogDescription>Stel een vraag en laat de groep stemmen.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90dvh] max-w-sm overflow-y-auto rounded-3xl">
+        <DialogHeader>
+          <DialogTitle>📊 Maak een peiling</DialogTitle>
+          <DialogDescription>Stel een vraag en laat de groep stemmen.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <Input
+            value={question}
+            maxLength={140}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Bijvoorbeeld: Welke film kijken we?"
+            className="h-12 rounded-2xl"
+          />
+          {options.map((o, i) => (
             <Input
-              value={question}
-              maxLength={140}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Bijvoorbeeld: Welke film kijken we?"
-              className="h-12 rounded-2xl"
+              key={i}
+              value={o}
+              maxLength={60}
+              onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))}
+              placeholder={`Antwoord ${i + 1}`}
+              className="h-11 rounded-2xl"
             />
-            {options.map((o, i) => (
-              <Input
-                key={i}
-                value={o}
-                maxLength={60}
-                onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))}
-                placeholder={`Antwoord ${i + 1}`}
-                className="h-11 rounded-2xl"
-              />
-            ))}
-            {options.length < POLL_MAX_OPTIONS && (
-              <button
-                onClick={() => setOptions([...options, ""])}
-                className="text-sm text-primary underline"
-              >
-                + Nog een antwoord
-              </button>
-            )}
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button
-              disabled={busy || !!error || !question}
-              onClick={send}
-              className="h-12 w-full rounded-full"
+          ))}
+          {options.length < POLL_MAX_OPTIONS && (
+            <button
+              onClick={() => setOptions([...options, ""])}
+              className="text-sm text-primary underline"
             >
-              {busy ? "Even geduld…" : "Peiling versturen"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+              + Nog een antwoord
+            </button>
+          )}
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <Button
+            disabled={busy || !!error || !question}
+            onClick={send}
+            className="h-12 w-full rounded-full"
+          >
+            {busy ? "Even geduld…" : "Peiling versturen"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

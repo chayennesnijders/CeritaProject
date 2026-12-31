@@ -41,3 +41,21 @@ describe("usage", () => {
     expect(topUses(person, [f("lezen", 1), f("chat", 1)]).map((x) => x.n)).toEqual([7, 3]);
   });
 });
+
+describe("retired parts", () => {
+  it("leaves voting on stories and old group replies out of the overview", async () => {
+    const { rankFeatures } = await import("./usage");
+    const f = (key: string, users: number) => ({
+      key,
+      label: key,
+      emoji: "",
+      users,
+      actions: users,
+      private: false,
+    });
+    const keys = rankFeatures([f("stemmen", 9), f("reacties", 8), f("polls", 1)] as never).map(
+      (x) => x.key,
+    );
+    expect(keys).toEqual(["polls"]);
+  });
+});

@@ -47,9 +47,17 @@ export const AGE_LABEL: Record<string, string> = {
   adult: "26–27",
 };
 
-/** Most used first: by number of members, then by how often. */
+/**
+ * Parts the app no longer lets members use, so their numbers say nothing: voting on stories (the
+ * board was removed on 29 October) and post_comments (group replies are ordinary messages now).
+ */
+export const RETIRED_FEATURES = new Set(["stemmen", "reacties"]);
+
+/** Most used first: by number of members, then by how often. Retired parts are left out. */
 export function rankFeatures(features: UsageFeature[]) {
-  return [...features].sort((a, b) => b.users - a.users || b.actions - a.actions);
+  return features
+    .filter((f) => !RETIRED_FEATURES.has(f.key))
+    .sort((a, b) => b.users - a.users || b.actions - a.actions);
 }
 
 /**

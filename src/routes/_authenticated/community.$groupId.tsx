@@ -3,6 +3,7 @@ import { TimeoutGate } from "@/components/TimeoutGate";
 import { JoinGroupDialog } from "@/components/JoinGroupDialog";
 import { GroupCheckIn } from "@/components/GroupCheckIn";
 import { ShyTip } from "@/components/ShyTip";
+import { PollTip } from "@/components/PollTip";
 import { storyTalkStarter } from "@/lib/first-steps";
 import { QuickReplies } from "@/components/QuickReplies";
 import { celebrate } from "@/lib/celebrate";
@@ -310,6 +311,7 @@ function GroupPage() {
     setBrowsing(true);
     toast.success(`Welkom in ${data?.group?.name ?? "de groep"}! 👋`);
     celebrate("groot");
+    askForPush("lid");
     refresh();
     qc.invalidateQueries({ queryKey: ["groups"] });
   }
@@ -950,6 +952,7 @@ function GroupPage() {
           inset={inset}
           members={(data.members ?? []).filter((m) => m.user_id !== uid)}
           initialText={titel ? storyTalkStarter(titel) : ""}
+          lastPollAt={[...posts].reverse().find((x) => x.poll_id)?.created_at ?? null}
         />
       )}
     </div>
@@ -987,8 +990,10 @@ function ChatComposer({
   groupId,
   onPoll,
   initialText = "",
+  lastPollAt,
 }: {
   initialText?: string;
+  lastPollAt: string | null;
   onGame: (game: ChatGameId) => Promise<void>;
   onSticker: (sticker: StickerId) => Promise<void>;
   groupId: string;
@@ -1088,6 +1093,14 @@ function ChatComposer({
             </button>
           ))}
         </div>
+      )}
+      {!replyTo && !body && !extras && (
+        <PollTip
+          groupId={groupId}
+          lastPollAt={lastPollAt}
+          day={new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" })}
+          onCreated={onPoll}
+        />
       )}
       <div className="rounded-3xl bg-card p-2 shadow-soft">
         {replyTo && (
