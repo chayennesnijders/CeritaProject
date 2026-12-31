@@ -30,7 +30,6 @@ import { MediaAdmin } from "@/components/MediaAdmin";
 import { AdminMessages } from "@/components/AdminMessages";
 import { PublicMessagesAdmin } from "@/components/PublicMessagesAdmin";
 import { useAdminNews } from "@/lib/use-admin-news";
-import { AdminWeekly } from "@/components/AdminWeekly";
 import { ReportInbox } from "@/components/ReportInbox";
 import { reportsQueryOptions } from "@/lib/reports";
 import { MODERATOR_TABS, canSeeAdminTab, seesPublicMessages } from "@/lib/staff";
@@ -377,7 +376,6 @@ export function AdminPanel() {
       {tab === "overzicht" && (
         <div className="space-y-5">
           <WaitlistAdmin />
-          <AdminWeekly />
           {me.isOwner && <ReturnsAdmin />}
           {me.isOwner && <ShopOrdersAdmin />}
           <AnnouncementSender />
