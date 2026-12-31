@@ -128,6 +128,7 @@ export function SiteLayout({
                 [
                   ["/lessen", "Lessen voor leraren"],
                   ["/schoolpakket", "Schoolpakket"],
+                  ["/in-de-media", "In de media"],
                   ["/huisregels", "Huisregels"],
                   ["/privacy", "Privacy"],
                   ["/voorwaarden", "Voorwaarden"],

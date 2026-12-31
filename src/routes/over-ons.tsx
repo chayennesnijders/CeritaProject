@@ -98,6 +98,15 @@ function About() {
         </div>
       </SiteSection>
 
+      <SiteSection title="In de media">
+        <p className="max-w-2xl">
+          Lees wat er over CeritaProject is geschreven, zoals in Rodi Rijswijk.{" "}
+          <a href="/in-de-media" className="font-semibold underline">
+            Naar In de media
+          </a>
+        </p>
+      </SiteSection>
+
       <SiteSection title="Hoe verdienen we ons geld?">
         <div className="max-w-2xl space-y-3">
           <p>

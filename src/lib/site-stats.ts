@@ -62,6 +62,7 @@ export const PAGE_LABEL: Record<string, string> = {
   "/voor-ouders": "Voor ouders",
   "/voor-organisaties": "Voor organisaties",
   "/over-ons": "Over ons",
+  "/in-de-media": "In de media",
   "/intake": "Intake scholen",
   "/klantenzoeker": "Klantenzoeker worden",
   "/wachtlijst": "Wachtlijst",

@@ -48,7 +48,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
  * ceritastudio.nl is the CeritaStudio platform: it opens on the platform page, and the pages about the
  * CeritaProject app for young people and parents stay on ceritaproject.nl.
  */
-const PROJECT_ONLY = ["/", "/voor-jongeren", "/voor-ouders", "/ouders", "/wachtlijst", "/over-ons", "/schoolpakket"];
+const PROJECT_ONLY = ["/", "/voor-jongeren", "/voor-ouders", "/ouders", "/wachtlijst", "/over-ons", "/in-de-media", "/schoolpakket"];
 function studioHome(request: Request): Response | null {
   const url = new URL(request.url);
   const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host).toLowerCase();

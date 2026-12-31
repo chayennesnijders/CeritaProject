@@ -19,6 +19,7 @@ import { Route as ContactOnsRouteImport } from './routes/contact-ons'
 import { Route as FlyerRouteImport } from './routes/flyer'
 import { Route as HuisregelsRouteImport } from './routes/huisregels'
 import { Route as HulpRouteImport } from './routes/hulp'
+import { Route as InDeMediaRouteImport } from './routes/in-de-media'
 import { Route as IntakeRouteImport } from './routes/intake'
 import { Route as KlantenzoekerRouteImport } from './routes/klantenzoeker'
 import { Route as LessenRouteImport } from './routes/lessen'
@@ -140,6 +141,11 @@ const HuisregelsRoute = HuisregelsRouteImport.update({
 const HulpRoute = HulpRouteImport.update({
   id: '/hulp',
   path: '/hulp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InDeMediaRoute = InDeMediaRouteImport.update({
+  id: '/in-de-media',
+  path: '/in-de-media',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IntakeRoute = IntakeRouteImport.update({
@@ -539,6 +545,7 @@ export interface FileRoutesByFullPath {
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
+  '/in-de-media': typeof InDeMediaRoute
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
@@ -623,6 +630,7 @@ export interface FileRoutesByTo {
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
+  '/in-de-media': typeof InDeMediaRoute
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
@@ -709,6 +717,7 @@ export interface FileRoutesById {
   '/flyer': typeof FlyerRoute
   '/huisregels': typeof HuisregelsRoute
   '/hulp': typeof HulpRoute
+  '/in-de-media': typeof InDeMediaRoute
   '/intake': typeof IntakeRoute
   '/klantenzoeker': typeof KlantenzoekerRoute
   '/lessen': typeof LessenRoute
@@ -795,6 +804,7 @@ export interface FileRouteTypes {
     | '/flyer'
     | '/huisregels'
     | '/hulp'
+    | '/in-de-media'
     | '/intake'
     | '/klantenzoeker'
     | '/lessen'
@@ -879,6 +889,7 @@ export interface FileRouteTypes {
     | '/flyer'
     | '/huisregels'
     | '/hulp'
+    | '/in-de-media'
     | '/intake'
     | '/klantenzoeker'
     | '/lessen'
@@ -964,6 +975,7 @@ export interface FileRouteTypes {
     | '/flyer'
     | '/huisregels'
     | '/hulp'
+    | '/in-de-media'
     | '/intake'
     | '/klantenzoeker'
     | '/lessen'
@@ -1050,6 +1062,7 @@ export interface RootRouteChildren {
   FlyerRoute: typeof FlyerRoute
   HuisregelsRoute: typeof HuisregelsRoute
   HulpRoute: typeof HulpRoute
+  InDeMediaRoute: typeof InDeMediaRoute
   IntakeRoute: typeof IntakeRoute
   KlantenzoekerRoute: typeof KlantenzoekerRoute
   LessenRoute: typeof LessenRoute
@@ -1148,6 +1161,13 @@ declare module '@tanstack/react-router' {
       path: '/hulp'
       fullPath: '/hulp'
       preLoaderRoute: typeof HulpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/in-de-media': {
+      id: '/in-de-media'
+      path: '/in-de-media'
+      fullPath: '/in-de-media'
+      preLoaderRoute: typeof InDeMediaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/intake': {
@@ -1778,6 +1798,7 @@ const rootRouteChildren: RootRouteChildren = {
   FlyerRoute: FlyerRoute,
   HuisregelsRoute: HuisregelsRoute,
   HulpRoute: HulpRoute,
+  InDeMediaRoute: InDeMediaRoute,
   IntakeRoute: IntakeRoute,
   KlantenzoekerRoute: KlantenzoekerRoute,
   LessenRoute: LessenRoute,
