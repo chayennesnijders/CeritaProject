@@ -115,7 +115,7 @@ export function FirstSteps() {
     </button>
   );
   const tag = preview && (
-    <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+    <p className="pr-8 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
       Voorbeeld voor beheer · zo zien nieuwe jongeren dit
     </p>
   );
