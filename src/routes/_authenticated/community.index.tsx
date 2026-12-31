@@ -10,13 +10,21 @@ import { groupsByBand, otherBandGroups, visibleGroups } from "@/lib/groups";
 import { useUnreadCounts } from "@/lib/unread";
 import { GroupForm } from "@/components/GroupForm";
 
+type TalkSearch = { verhaal?: string; titel?: string };
+
 export const Route = createFileRoute("/_authenticated/community/")({
+  // ?verhaal=…&titel=… comes from 'Praat erover in je groep' under a story.
+  validateSearch: (s: Record<string, unknown>): TalkSearch => ({
+    ...(typeof s["verhaal"] === "string" ? { verhaal: s["verhaal"] } : {}),
+    ...(typeof s["titel"] === "string" ? { titel: s["titel"].slice(0, 80) } : {}),
+  }),
   head: () => ({ meta: [{ title: "Community — CeritaProject" }, { name: "description", content: "Ontmoet je eigen leeftijdsgroep in de CeritaProject-community." }, { property: "og:title", content: "Community — CeritaProject" }, { property: "og:description", content: "Ontmoet je eigen leeftijdsgroep in de CeritaProject-community." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: CommunityPage,
 });
 
 function CommunityPage() {
   const { data: me } = useMe();
+  const talk = Route.useSearch();
   const unread = useUnreadCounts();
   const uid = me?.user.id;
   const qc = useQueryClient();
@@ -93,7 +101,7 @@ function CommunityPage() {
 
   const row = (g: (typeof all)[number], isArchived: boolean) => (
     <div key={g.id} className={`flex items-center gap-4 rounded-3xl p-4 ${isArchived ? "bg-muted" : "bg-card shadow-soft"}`}>
-      <Link to="/community/$groupId" params={{ groupId: g.id }} className="flex min-w-0 flex-1 items-center gap-4">
+      <Link to="/community/$groupId" params={{ groupId: g.id }} search={talk.titel ? { titel: talk.titel } : {}} className="flex min-w-0 flex-1 items-center gap-4">
         <span className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-2xl">{g.emoji}</span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold leading-tight">{g.name}</p>
@@ -126,6 +134,12 @@ function CommunityPage() {
       <p className="mt-1 text-sm text-muted-foreground">
         {me?.profile?.birthdate ? `Groepen voor jouw leeftijd (${bandLabel(me.profile.age_group)})` : "Vul eerst je geboortedatum in op je profiel."}
       </p>
+      {talk.titel && (
+        <div className="mt-4 rounded-3xl bg-secondary p-4 text-sm text-secondary-foreground shadow-soft">
+          💬 Kies een groep om te praten over <strong>"{talk.titel}"</strong>. Je bericht begint
+          al voor je, je kunt het aanpassen of weghalen.
+        </div>
+      )}
       {invites.length > 0 && (
         <div className="mt-4 space-y-2">
           {invites.map((inv) => {

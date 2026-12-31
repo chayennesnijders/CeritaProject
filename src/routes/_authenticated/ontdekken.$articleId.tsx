@@ -8,6 +8,7 @@ import { useMe } from "@/lib/auth";
 import { kindInfo, NO_REACTIONS, ofKind, REACTIONS, readingMinutes, relatedStories } from "@/lib/discover";
 import { useDiscover, useStoryActions } from "@/lib/use-discover";
 import { SENSITIVE_CATEGORIES } from "@/lib/swipe-feed";
+import { StorySupport } from "@/components/StorySupport";
 
 export const Route = createFileRoute("/_authenticated/ontdekken/$articleId")({
   head: () => ({
@@ -109,6 +110,14 @@ function ArticlePage() {
           })}
         </div>
       </section>
+      {k.kind === "verhaal" && (
+        <StorySupport
+          articleId={article.id}
+          title={article.title}
+          uid={uid}
+          canTalk={!!me?.profile?.age_group && !me?.profile?.is_parent}
+        />
+      )}
       {related.length > 0 && (
         <section className="mt-6">
           <h2 className="text-lg">📚 Lees ook</h2>

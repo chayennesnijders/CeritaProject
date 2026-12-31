@@ -5,6 +5,7 @@ import { StayInTouchCard } from "@/components/StayInTouchCard";
 import { shareInvite } from "@/components/InviteFriendCard";
 import { RitiHome } from "@/components/RitiHome";
 import { FounderStory } from "@/components/FounderStory";
+import { FirstSteps } from "@/components/FirstSteps";
 import { ParentHome } from "@/components/ParentHome";
 import { TeacherHome } from "@/components/TeacherHome";
 import { useActsAsTeacher } from "@/lib/teacher-view";
@@ -85,6 +86,7 @@ function HomePage() {
       <ModerationNotice />
       <TesterCard uid={uid} />
       <RitiHome uid={uid} name={p?.display_name ?? ""} day={day} />
+      <FirstSteps />
       <ThemeDayCard day={day} audience="jongeren" />
       <StayInTouchCard />
       {p?.also_parent && (

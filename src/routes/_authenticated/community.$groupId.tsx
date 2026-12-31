@@ -3,6 +3,7 @@ import { TimeoutGate } from "@/components/TimeoutGate";
 import { JoinGroupDialog } from "@/components/JoinGroupDialog";
 import { GroupCheckIn } from "@/components/GroupCheckIn";
 import { ShyTip } from "@/components/ShyTip";
+import { storyTalkStarter } from "@/lib/first-steps";
 import { QuickReplies } from "@/components/QuickReplies";
 import { celebrate } from "@/lib/celebrate";
 import { NeedBadge, NeedPicker } from "@/components/NeedPicker";
@@ -50,8 +51,11 @@ import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/community/$groupId")({
   // ?spel=… opens a game straight away (from a "jouw beurt" push).
-  validateSearch: (s: Record<string, unknown>): { spel?: string } =>
-    typeof s["spel"] === "string" ? { spel: s["spel"] } : {},
+  // ?titel=… comes from 'Praat erover in je groep' under a story and starts the message box.
+  validateSearch: (s: Record<string, unknown>): { spel?: string; titel?: string } => ({
+    ...(typeof s["spel"] === "string" ? { spel: s["spel"] } : {}),
+    ...(typeof s["titel"] === "string" ? { titel: s["titel"].slice(0, 80) } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Groep — CeritaProject" },
@@ -194,7 +198,7 @@ function GroupPage() {
   // Het toetsenbord van de telefoon schuift het berichtenveld omhoog; het gesprek blijft erboven staan.
   const inset = useKeyboardInset();
   const { confirmKind, dialog: kindDialog } = useKindCheck();
-  const { spel } = Route.useSearch();
+  const { spel, titel } = Route.useSearch();
   const navigate = Route.useNavigate();
   const goTo = useNavigate();
   const [editing, setEditing] = useState(false);
@@ -945,6 +949,7 @@ function GroupPage() {
           onSend={post}
           inset={inset}
           members={(data.members ?? []).filter((m) => m.user_id !== uid)}
+          initialText={titel ? storyTalkStarter(titel) : ""}
         />
       )}
     </div>
@@ -981,7 +986,9 @@ function ChatComposer({
   onSticker,
   groupId,
   onPoll,
+  initialText = "",
 }: {
+  initialText?: string;
   onGame: (game: ChatGameId) => Promise<void>;
   onSticker: (sticker: StickerId) => Promise<void>;
   groupId: string;
@@ -997,7 +1004,7 @@ function ChatComposer({
   inset: number;
   members: Mentionable[];
 }) {
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(initialText);
   const [audio, setAudio] = useState<File | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [need, setNeed] = useState<NeedId | null>(null);
