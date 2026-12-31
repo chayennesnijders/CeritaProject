@@ -52,7 +52,7 @@ export const STAT_LABEL: Record<StatKey, { emoji: string; label: string }> = {
   compliments: { emoji: "💐", label: "complimenten" },
   games: { emoji: "🎲", label: "spelletjes gespeeld" },
   pets: { emoji: "🐻", label: "diertjes" },
-  stories: { emoji: "📖", label: "verhalen" },
+  stories: { emoji: "📖", label: "verhalen (app + ingestuurd)" },
   groups: { emoji: "🫂", label: "groepen" },
 };
 
@@ -138,7 +138,7 @@ const STORIES: ((s: FounderStats) => Draft)[] = [
   (s) => ({
     emoji: "📖",
     title: "Een bibliotheek van moed",
-    now: `Er staan ${n(s.stories, "verhaal", "verhalen")} in de app. Elk verhaal is van iemand die durfde te delen, omdat jij een veilige plek bouwde.`,
+    now: `Er zijn al ${n(s.stories, "verhaal", "verhalen")}: in de app en ingestuurd door jongeren. Elk verhaal is van iemand die durfde te delen, omdat jij een veilige plek bouwde.`,
     dream: "Ooit is CeritaProject de plek waar jongeren zich herkennen in elkaars verhalen.",
     step: "Plan vandaag één nieuw verhaal in en kies er een mooie foto bij.",
     tiles: ["stories"],
