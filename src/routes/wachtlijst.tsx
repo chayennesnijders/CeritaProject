@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { HeardFromPicker } from "@/components/HeardFromPicker";
-import { cleanHeardOther, type HeardFrom } from "@/lib/heard-from";
+import { asksDetail, cleanHeardOther, type HeardFrom } from "@/lib/heard-from";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { LegalLinks } from "@/components/LegalPage";
@@ -105,7 +105,7 @@ function WaitlistPage() {
       _source: bron ?? "",
       _kind: kind,
     };
-    const other = heard === "anders" ? cleanHeardOther(heardOther) : null;
+    const other = asksDetail(heard) ? cleanHeardOther(heardOther) : null;
     let { error: err } = await supabase.rpc("join_waitlist", {
       ...args,
       _heard: heard,

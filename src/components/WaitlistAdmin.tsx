@@ -86,6 +86,7 @@ export function HeardFromStats() {
         waitlist: Record<string, number>;
         accounts: Record<string, number>;
         other?: { text: string; n: number }[];
+        details?: Record<string, { text: string; n: number }[]>;
       };
     },
   });
@@ -131,16 +132,21 @@ export function HeardFromStats() {
               <span className="relative block text-[11px] text-muted-foreground">
                 wachtlijst {data.waitlist[r.id] ?? 0} · account {data.accounts[r.id] ?? 0}
               </span>
-              {r.id === "anders" && (data.other?.length ?? 0) > 0 && (
-                <ul className="relative mt-1.5 space-y-0.5 border-l-2 border-primary/40 pl-2 text-xs">
-                  {data.other!.map((o) => (
-                    <li key={o.text} className="flex justify-between gap-3">
-                      <span className="break-words">"{o.text}"</span>
-                      <span className="tabular-nums text-muted-foreground">{o.n}×</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {(() => {
+                // Before update-136 only the "Anders" answers come back, as data.other.
+                const answers =
+                  data.details?.[r.id] ?? (r.id === "anders" ? (data.other ?? []) : []);
+                return answers.length > 0 ? (
+                  <ul className="relative mt-1.5 space-y-0.5 border-l-2 border-primary/40 pl-2 text-xs">
+                    {answers.map((o) => (
+                      <li key={o.text} className="flex justify-between gap-3">
+                        <span className="break-words">"{o.text}"</span>
+                        <span className="tabular-nums text-muted-foreground">{o.n}×</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null;
+              })()}
             </li>
           ))}
         </ul>

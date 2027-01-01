@@ -1,6 +1,6 @@
 import { Riti } from "@/components/Riti";
 import { HeardFromPicker } from "@/components/HeardFromPicker";
-import { cleanHeardOther, heardProblem, type HeardFrom } from "@/lib/heard-from";
+import { asksDetail, cleanHeardOther, heardProblem, type HeardFrom } from "@/lib/heard-from";
 import { LegalLinks } from "@/components/LegalPage";
 import { createFileRoute, Link, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { isStudioHost } from "@/lib/site";
@@ -197,10 +197,9 @@ function AuthPage() {
           setError(heardMissing);
           return;
         }
-        const heardFields =
-          heard === "anders"
-            ? { heard_from: heard, heard_other: cleanHeardOther(heardOther) }
-            : { heard_from: heard };
+        const heardFields = asksDetail(heard)
+          ? { heard_from: heard, heard_other: cleanHeardOther(heardOther) }
+          : { heard_from: heard };
         if (!parent && !teacher && !ageTrue) {
           setError("Vink aan dat je geboortedatum klopt.");
           return;
