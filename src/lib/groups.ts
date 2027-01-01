@@ -123,3 +123,34 @@ export function groupFormError(name: string, description: string) {
   if (description.trim().length > 140) return "De omschrijving mag maximaal 140 tekens zijn.";
   return null;
 }
+
+/** Community list filters (Tessa's idea): all groups, only those with unread messages, or the member's own. */
+export type GroupFilter = "alle" | "ongelezen" | "mijn";
+export const GROUP_FILTERS: { id: GroupFilter; label: string }[] = [
+  { id: "alle", label: "Alle" },
+  { id: "ongelezen", label: "Ongelezen" },
+  { id: "mijn", label: "Mijn groepen" },
+];
+export const GROUP_FILTER_KEY = "cerita-groepen-filter";
+export const isGroupFilter = (v: unknown): v is GroupFilter =>
+  GROUP_FILTERS.some((f) => f.id === v);
+
+/**
+ * Filters and searches the list. Search looks at name and description, ignoring case and accents.
+ * "Ongelezen" puts the groups with the most unread messages first; otherwise the order stays.
+ */
+export function filterGroupList<T extends { id: string; name: string; description?: string | null }>(
+  groups: T[],
+  opts: { filter: GroupFilter; query: string; unread: Record<string, number>; mine: Set<string> },
+): T[] {
+  const plain = (s: string) =>
+    s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const q = plain(opts.query.trim());
+  let out = groups.filter((g) => !q || plain(`${g.name} ${g.description ?? ""}`).includes(q));
+  if (opts.filter === "mijn") out = out.filter((g) => opts.mine.has(g.id));
+  if (opts.filter === "ongelezen")
+    out = out
+      .filter((g) => (opts.unread[g.id] ?? 0) > 0)
+      .sort((a, b) => (opts.unread[b.id] ?? 0) - (opts.unread[a.id] ?? 0));
+  return out;
+}

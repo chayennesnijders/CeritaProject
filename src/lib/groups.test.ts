@@ -163,3 +163,20 @@ describe("coach in alle groepen", () => {
     expect(vg2(gs, { ageGroup: "junior" })).toHaveLength(1);
   });
 });
+
+describe("group list filter", () => {
+  it("searches, filters on unread (most first) and on own groups", async () => {
+    const { filterGroupList } = await import("./groups");
+    const gs = [
+      { id: "a", name: "Gamen", description: "Samen spelen" },
+      { id: "b", name: "Muziek", description: "Rap en pop" },
+      { id: "c", name: "Café praat", description: null },
+    ];
+    const base = { query: "", unread: { a: 1, b: 5 }, mine: new Set(["a", "c"]) };
+    expect(filterGroupList(gs, { ...base, filter: "alle" }).map((g) => g.id)).toEqual(["a", "b", "c"]);
+    expect(filterGroupList(gs, { ...base, filter: "ongelezen" }).map((g) => g.id)).toEqual(["b", "a"]);
+    expect(filterGroupList(gs, { ...base, filter: "mijn" }).map((g) => g.id)).toEqual(["a", "c"]);
+    expect(filterGroupList(gs, { ...base, filter: "alle", query: "cafe" }).map((g) => g.id)).toEqual(["c"]);
+    expect(filterGroupList(gs, { ...base, filter: "alle", query: "RAP" }).map((g) => g.id)).toEqual(["b"]);
+  });
+});

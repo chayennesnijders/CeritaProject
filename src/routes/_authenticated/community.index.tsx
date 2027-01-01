@@ -3,10 +3,19 @@ import { celebrate } from "@/lib/celebrate";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Bell, BellOff, Archive, ArchiveRestore } from "lucide-react";
+import { Bell, BellOff, Archive, ArchiveRestore, Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe, bandLabel } from "@/lib/auth";
-import { groupsByBand, otherBandGroups, visibleGroups } from "@/lib/groups";
+import {
+  filterGroupList,
+  GROUP_FILTER_KEY,
+  GROUP_FILTERS,
+  groupsByBand,
+  isGroupFilter,
+  otherBandGroups,
+  visibleGroups,
+  type GroupFilter,
+} from "@/lib/groups";
 import { useUnreadCounts } from "@/lib/unread";
 import { GroupForm } from "@/components/GroupForm";
 
@@ -30,6 +39,19 @@ function CommunityPage() {
   const qc = useQueryClient();
   const [showArchived, setShowArchived] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilterRaw] = useState<GroupFilter>(() => {
+    try {
+      const v = localStorage.getItem(GROUP_FILTER_KEY);
+      return isGroupFilter(v) ? v : "alle";
+    } catch {
+      return "alle";
+    }
+  });
+  const setFilter = (v: GroupFilter) => {
+    setFilterRaw(v);
+    try { localStorage.setItem(GROUP_FILTER_KEY, v); } catch { /* not remembered */ }
+  };
   const navigate = useNavigate();
   const [showAllBands, setShowAllBandsRaw] = useState(() => {
     try { return localStorage.getItem("cerita-show-all-bands") === "1"; } catch { return false; }
@@ -55,12 +77,14 @@ function CommunityPage() {
     queryKey: ["groups", uid],
     enabled: !!uid,
     queryFn: async () => {
-      const [g, pr] = await Promise.all([
+      const [g, pr, mem] = await Promise.all([
         supabase.from("groups").select("*, group_members(count)").eq("is_archived", false).order("name"),
         supabase.from("group_prefs").select("group_id, muted, archived").eq("user_id", uid!),
+        supabase.from("group_members").select("group_id").eq("user_id", uid!),
       ]);
       const prefs = Object.fromEntries((pr.data ?? []).map((x) => [x.group_id, x]));
-      return { groups: g.data ?? [], prefs };
+      const mine = new Set((mem.data ?? []).map((x) => x.group_id));
+      return { groups: g.data ?? [], prefs, mine };
     },
   });
 
@@ -96,7 +120,14 @@ function CommunityPage() {
   const inBand = visibleGroups(all, { ageGroup: me?.profile?.age_group, isAdmin: me?.isAdmin, allBands: me?.inAllGroups });
   const others = otherBandGroups(all, { ageGroup: me?.profile?.age_group });
   const visible = showAllBands ? all : inBand;
-  const groups = visible.filter((g) => !data?.prefs[g.id]?.archived);
+  const unarchived = visible.filter((g) => !data?.prefs[g.id]?.archived);
+  const groups = filterGroupList(unarchived, {
+    filter,
+    query,
+    unread: unread.groups,
+    mine: data?.mine ?? new Set<string>(),
+  });
+  const unreadGroups = unarchived.filter((g) => (unread.groups[g.id] ?? 0) > 0).length;
   const archived = visible.filter((g) => data?.prefs[g.id]?.archived);
 
   const row = (g: (typeof all)[number], isArchived: boolean) => (
@@ -182,6 +213,48 @@ function CommunityPage() {
       <GroupForm open={creating} onOpenChange={setCreating} onSubmit={createGroup} />
       <div className="mt-5 space-y-3">
         {isLoading && <p className="text-sm text-muted-foreground">Laden…</p>}
+        {unarchived.length > 0 && (
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 rounded-full bg-card px-4 py-2.5 shadow-soft">
+              <Search className="size-4 shrink-0 text-muted-foreground" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Zoek een groep…"
+                aria-label="Zoek een groep"
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+              />
+              {query && (
+                <button type="button" onClick={() => setQuery("")} aria-label="Zoeken wissen" className="text-muted-foreground">
+                  <X className="size-4" />
+                </button>
+              )}
+            </label>
+            <div className="flex gap-2 overflow-x-auto pb-0.5">
+              {GROUP_FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={filter === f.id}
+                  onClick={() => setFilter(f.id)}
+                  className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold ${filter === f.id ? "bg-primary text-primary-foreground" : "bg-card shadow-soft"}`}
+                >
+                  {f.label}
+                  {f.id === "ongelezen" && unreadGroups > 0 ? ` · ${unreadGroups}` : ""}
+                </button>
+              ))}
+            </div>
+            {groups.length === 0 && (
+              <p className="rounded-3xl bg-card p-4 text-center text-sm text-muted-foreground shadow-soft">
+                {query
+                  ? `Geen groep gevonden met "${query}".`
+                  : filter === "ongelezen"
+                    ? "Je hebt alles gelezen ✨"
+                    : "Je zit nog in geen groep. Kies Alle en word ergens lid 👋"}
+              </p>
+            )}
+          </div>
+        )}
         {showAllBands && (
           <div className="flex items-center justify-between gap-3 rounded-3xl bg-secondary p-4 text-secondary-foreground shadow-soft">
             <p className="text-sm font-semibold">🛡️ Beheerweergave aan: je ziet nu alle leeftijdsgroepen door elkaar.</p>
