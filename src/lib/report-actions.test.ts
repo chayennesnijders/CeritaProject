@@ -22,3 +22,12 @@ describeSender("senderTemplate", () => {
     expectSender(t).not.toMatch(/Cailyne|melder/);
   });
 });
+
+describe("report group name", () => {
+  it("finds the group of a report about a person in a group", async () => {
+    const { reportGroupName } = await import("./report-actions");
+    expect(reportGroupName("Lid gemeld in groep Faalangst: Remco · Reden: te oud")).toBe("Faalangst");
+    expect(reportGroupName("Pesten — dit is pesten")).toBeNull();
+    expect(reportGroupName(null)).toBeNull();
+  });
+});

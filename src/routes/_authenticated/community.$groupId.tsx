@@ -53,8 +53,14 @@ import type { Database } from "@/integrations/supabase/types";
 export const Route = createFileRoute("/_authenticated/community/$groupId")({
   // ?spel=… opens a game straight away (from a "jouw beurt" push).
   // ?titel=… comes from 'Praat erover in je groep' under a story and starts the message box.
-  validateSearch: (s: Record<string, unknown>): { spel?: string; titel?: string } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { spel?: string; titel?: string; bericht?: string } => ({
     ...(typeof s["spel"] === "string" ? { spel: s["spel"] } : {}),
+    // From a report in Beheer: open the group at that message.
+    ...(typeof s["bericht"] === "string" && /^[0-9a-f-]{36}$/i.test(s["bericht"])
+      ? { bericht: s["bericht"] }
+      : {}),
     ...(typeof s["titel"] === "string" ? { titel: s["titel"].slice(0, 80) } : {}),
   }),
   head: () => ({
@@ -199,7 +205,7 @@ function GroupPage() {
   // Het toetsenbord van de telefoon schuift het berichtenveld omhoog; het gesprek blijft erboven staan.
   const inset = useKeyboardInset();
   const { confirmKind, dialog: kindDialog } = useKindCheck();
-  const { spel, titel } = Route.useSearch();
+  const { spel, titel, bericht } = Route.useSearch();
   const navigate = Route.useNavigate();
   const goTo = useNavigate();
   const [editing, setEditing] = useState(false);
@@ -538,6 +544,15 @@ function GroupPage() {
   // Tapping a quote jumps to that message, loading older messages until it is on screen.
   const [jumpTo, setJumpTo] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  // Opened from a report: jump to that message once the chat has settled at the bottom.
+  const jumpedTo = useRef<string | null>(null);
+  const hasPosts = !!data?.posts;
+  useEffect(() => {
+    if (!bericht || !hasPosts || jumpedTo.current === bericht) return undefined;
+    jumpedTo.current = bericht;
+    const t = setTimeout(() => setJumpTo(bericht), 1400);
+    return () => clearTimeout(t);
+  }, [bericht, hasPosts]);
   useEffect(() => {
     if (!jumpTo) return;
     const el = document.getElementById(`msg-${jumpTo}`);
@@ -546,7 +561,7 @@ function GroupPage() {
       requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "center" }));
       setFlash(jumpTo);
       setJumpTo(null);
-      const t = setTimeout(() => setFlash(null), 1800);
+      const t = setTimeout(() => setFlash(null), jumpTo === bericht ? 5000 : 1800);
       return () => clearTimeout(t);
     }
     if (!data?.hasMore) {

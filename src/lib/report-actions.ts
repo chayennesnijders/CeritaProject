@@ -20,3 +20,9 @@ export function senderTemplate(reason: string | null | undefined): string {
     return `Hoi! Iemand vond een bericht van jou gemeen of kwetsend. We willen dat iedereen zich hier welkom voelt. Wil je voortaan wat liever schrijven? Gebeurt het nog een keer, dan krijg je een time-out.${end}`;
   return `Hoi! Iemand heeft een bericht van jou gemeld. We willen dat iedereen zich hier veilig en welkom voelt. Wil je daar extra op letten?${end}`;
 }
+
+/** "Lid gemeld in groep Faalangst: Remco · Reden: …" → "Faalangst" (reports about a person in a group). */
+export function reportGroupName(reason: string | null | undefined): string | null {
+  const m = /^Lid gemeld in groep (.+?): /.exec(reason ?? "");
+  return m?.[1]?.trim() || null;
+}

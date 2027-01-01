@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageCircle, Send, X, EyeOff, Trash2 } from "lucide-react";
+import { MessageCircle, Send, X, EyeOff, Trash2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,8 @@ import { useMe } from "@/lib/auth";
 import { NOT_A_PEER } from "@/components/ReportReasonDialog";
 import { notifyMemberNotice, reportAttachmentUrl, reportRemoveAttachment } from "@/lib/push.functions";
 import { ChatAttachment } from "@/components/ChatAttachment";
-import { senderTemplate } from "@/lib/report-actions";
+import { reportGroupName, senderTemplate } from "@/lib/report-actions";
+import { Link } from "@tanstack/react-router";
 
 /** Possible adults posing as peers, and requests for numbers or photos, come first. */
 const urgent = (reason: string | null | undefined) =>
@@ -65,6 +66,16 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
       setDmPhoto((m) => ({ ...m, [reportId]: url }));
     } catch (e) { toast.error(e instanceof Error ? e.message : "Openen lukte niet."); }
   }
+  // Reports about a person in a group only carry the group's name: look up its id to open it.
+  const groupNames = [...new Set((data ?? []).map((r) => reportGroupName(r.reason)).filter(Boolean))] as string[];
+  const { data: groupIds } = useQuery({
+    queryKey: ["report-group-ids", groupNames.join("|")],
+    enabled: groupNames.length > 0,
+    queryFn: async () => {
+      const { data: rows } = await supabase.from("groups").select("id, name").in("name", groupNames);
+      return Object.fromEntries((rows ?? []).map((g) => [g.name as string, g.id as string]));
+    },
+  });
   const { data: names } = useQuery({
     queryKey: ["report-target-names", targets.join(",")],
     enabled: targets.length > 0,
@@ -119,6 +130,13 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
         {dm && <p className="text-xs font-semibold">Verstuurd door: {dm.sender_name ?? "Lid"}{dm.sender_is_coach ? " · 🎓 coach" : ""}</p>}
         {note(r).text && <div className="rounded-xl bg-muted p-2 text-xs"><p className="font-semibold">💬 Aanvulling van de melder{note(r).at ? ` · ${new Date(note(r).at!).toLocaleString("nl-NL")}` : ""}</p><p className="whitespace-pre-wrap break-words">{note(r).text}</p></div>}
         {!closed && r.response && <p className="rounded-xl border border-border p-2 text-xs"><span className="font-semibold">Jullie eerdere antwoord:</span> {r.response}</p>}
+        {(() => {
+          const postGroup = (r.post as { group_id?: string } | null)?.group_id;
+          const gName = reportGroupName(r.reason);
+          const gid = postGroup ?? (gName ? groupIds?.[gName] : undefined);
+          if (!gid) return null;
+          return <Link to="/community/$groupId" params={{ groupId: gid }} search={postGroup && r.post_id ? { bericht: r.post_id } : {}} className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground"><ExternalLink className="size-3.5" />{postGroup ? "Bekijk het bericht in de groep" : `Open de groep ${gName}`}</Link>;
+        })()}
         {(r.post ?? r.message) && <blockquote className="break-words border-l-2 border-secondary pl-3 text-muted-foreground">{r.post?.body ?? r.message?.body}</blockquote>}
         {(r.post?.attachment_path || dm?.has_attachment) && !removed.has(r.id) && (removeFor === r.id
           ? <div className="space-y-2 rounded-xl border-2 border-destructive p-2 text-xs"><p>Deze foto voorgoed verwijderen? Hij verdwijnt voor iedereen, ook voor de afzender. De tekst van het bericht blijft staan.</p><div className="flex gap-2"><Button size="sm" variant="destructive" disabled={busy !== null} onClick={() => void removePhoto(r.id)}>{busy === r.id ? "Bezig…" : "Ja, verwijderen"}</Button><Button size="sm" variant="ghost" onClick={() => setRemoveFor(null)}>Annuleren</Button></div></div>
