@@ -39,13 +39,13 @@ export function AdminUsage() {
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg">📈 Gebruik</h2>
         <div className="flex rounded-full bg-muted p-0.5 text-xs font-semibold">
-          {[7, 30].map((n) => (
+          {[0, 7, 30].map((n) => (
             <button
               key={n}
               onClick={() => setDays(n)}
               className={`rounded-full px-3 py-1 ${days === n ? "bg-background shadow-soft" : "text-muted-foreground"}`}
             >
-              {n} dagen
+              {n === 0 ? "Vandaag" : `${n} dagen`}
             </button>
           ))}
         </div>
@@ -98,11 +98,18 @@ function UsageBody({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2 text-center">
-        {[
-          { n: data.active, label: `actief in ${data.days} dagen` },
-          { n: today, label: "vandaag" },
-          { n: perDay, label: "gemiddeld per dag" },
-        ].map((t) => (
+        {(data.days === 0
+          ? [
+              { n: data.active, label: "actief vandaag" },
+              { n: used.length, label: "onderdelen gebruikt" },
+              { n: used[0]?.emoji ?? "–", label: used[0] ? `meest: ${used[0].label}` : "nog niks" },
+            ]
+          : [
+              { n: data.active, label: `actief in ${data.days} dagen` },
+              { n: today, label: "vandaag" },
+              { n: perDay, label: "gemiddeld per dag" },
+            ]
+        ).map((t) => (
           <div key={t.label} className="rounded-2xl bg-muted p-2">
             <p className="text-2xl font-bold leading-tight">{t.n}</p>
             <p className="text-[11px] leading-tight text-muted-foreground">{t.label}</p>
@@ -117,7 +124,7 @@ function UsageBody({
           ` · geteld sinds ${new Date(data.since).toLocaleDateString("nl-NL", { day: "numeric", month: "long" })}`}
       </p>
 
-      {data.per_dag.length > 0 && (
+      {data.days > 0 && data.per_dag.length > 0 && (
         <div>
           <p className="mb-1 text-xs font-semibold text-muted-foreground">Actief per dag</p>
           <div className="flex h-20 items-end gap-1">
