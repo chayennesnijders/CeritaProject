@@ -15,6 +15,14 @@ export type PressItem = {
 
 export const PRESS: readonly PressItem[] = [
   {
+    outlet: "Feelgood Radio",
+    title: "Oud-Rijswijkse Chayenne bouwt app voor jongeren die zich alleen voelen",
+    date: "2026-12-31",
+    url: "https://nieuws.feelgoodradio.nl/oud-rijswijkse-chayenne-bouwt-app-voor-jongeren-die-zich-alleen-voelen/",
+    summary:
+      "Over CeritaProject als plek voor jongeren die zich alleen, onbegrepen of niet gehoord voelen, en waarom Chayenne de app is gaan bouwen.",
+  },
+  {
     outlet: "Rodi Rijswijk",
     title: "Chayenne bouwt veilige ontmoetingsplek voor jongeren",
     date: "2026-12-30",
