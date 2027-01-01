@@ -55,9 +55,10 @@ export function AdminPushCoverage() {
       </ul>
       {iphoneBrowser && iphoneBrowser.people > 0 && (
         <p className="text-xs text-muted-foreground">
-          🍎 {iphoneBrowser.people} mensen gebruiken CeritaProject in Safari op een iPhone. Daar kan
-          Apple geen meldingen sturen. Zij krijgen in de app de stappen om hem op hun beginscherm te
-          zetten. Zodra de app in de App Store staat, lost dit zich grotendeels op.
+          🍎 {iphoneBrowser.people} mensen openden CeritaProject het laatst in Safari op een iPhone.
+          Sinds 30 december kunnen iPhone-gebruikers in Safari of op het beginscherm er niet meer in:
+          ze zien alleen een scherm dat ze eerst de app moeten downloaden. Zodra ze de app openen,
+          tellen ze hier mee als iPhone-app.
         </p>
       )}
       <p className="text-[11px] text-muted-foreground">

@@ -85,7 +85,9 @@ export function AdminDevices() {
       )}
       <p className="text-[11px] text-muted-foreground">
         Je ziet alleen het soort toestel van de laatste keer dat iemand de app opende, geteld vanaf
-        het nul-moment. Wie de app sinds deze update nog niet opende, staat er nog niet in.
+        het nul-moment. Wie de app sinds deze update nog niet opende, staat er nog niet in. iPhones
+        op het beginscherm of in Safari kunnen er sinds 30 december niet meer in: zij zien alleen
+        dat ze eerst de app moeten downloaden, en tellen mee als iPhone-app zodra ze die openen.
       </p>
     </section>
   );

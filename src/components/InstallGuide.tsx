@@ -377,12 +377,15 @@ export function AppleStoreGate({ isAdmin }: { isAdmin: boolean }) {
           <Riti size={110} expression="blij" />
         </div>
         <h1 id="download-gate-title" className="font-display text-2xl font-bold text-primary">
-          CeritaProject staat in de App Store! 🎉
+          Download eerst de app 📲
         </h1>
         <p>
-          Op een iPhone of iPad gebruik je CeritaProject vanaf nu via de app. Download hem gratis en
-          log in met <b>hetzelfde e-mailadres en wachtwoord</b>. Je verhalen, je diertje en je
-          berichten staan er gewoon in.
+          Op een iPhone of iPad werkt CeritaProject <b>pas als je de app hebt gedownload</b> uit de
+          App Store. Tot die tijd kun je hier niet in, ook niet via het icoontje op je beginscherm.
+        </p>
+        <p>
+          De app is gratis. Log in met <b>hetzelfde e-mailadres en wachtwoord</b>: je verhalen, je
+          diertje en je berichten staan er gewoon in. En in de app krijg je wél meldingen.
         </p>
         <a
           href={APP_STORE_URL}
