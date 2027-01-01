@@ -10,6 +10,7 @@ import { useMe } from "@/lib/auth";
 import { NOT_A_PEER } from "@/components/ReportReasonDialog";
 import { notifyMemberNotice, reportAttachmentUrl, reportRemoveAttachment } from "@/lib/push.functions";
 import { ChatAttachment } from "@/components/ChatAttachment";
+import { ModerationBadge, useModerationCounts } from "@/components/ModerationCount";
 import { reportGroupName, senderTemplate } from "@/lib/report-actions";
 import { Link } from "@tanstack/react-router";
 
@@ -43,6 +44,7 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
   const note = (r: object) => { const x = r as { reporter_note?: string | null; reporter_note_at?: string | null }; return { text: x.reporter_note ?? null, at: x.reporter_note_at ?? null }; };
   const targetOf = (r: NonNullable<typeof data>[number]) => r.post?.author_id ?? r.message?.sender_id ?? dmInfo?.[r.id]?.sender_id ?? r.reported_user;
   const targets = [...new Set((data ?? []).map(targetOf).filter(Boolean))] as string[];
+  const { data: counts } = useModerationCounts(targets);
   const [dmPhoto, setDmPhoto] = useState<Record<string, string>>({});
   // Remove a reported photo for good (e.g. self-harm), after a confirmation inside the app.
   const [removeFor, setRemoveFor] = useState<string | null>(null);
@@ -127,6 +129,7 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
         <h3 className="text-sm font-bold">{r.reporter?.display_name ?? "Lid"} · {r.reported_user ? "Persoon" : r.message_id ? "Privébericht" : r.post_id ? "Groepsbericht" : "Melding"}</h3>
         <p className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("nl-NL")}</p>
         <p className="break-words">{r.reason}</p>
+        {target && <ModerationBadge count={counts?.[target]} name={names?.[target]} />}
         {dm && <p className="text-xs font-semibold">Verstuurd door: {dm.sender_name ?? "Lid"}{dm.sender_is_coach ? " · 🎓 coach" : ""}</p>}
         {note(r).text && <div className="rounded-xl bg-muted p-2 text-xs"><p className="font-semibold">💬 Aanvulling van de melder{note(r).at ? ` · ${new Date(note(r).at!).toLocaleString("nl-NL")}` : ""}</p><p className="whitespace-pre-wrap break-words">{note(r).text}</p></div>}
         {!closed && r.response && <p className="rounded-xl border border-border p-2 text-xs"><span className="font-semibold">Jullie eerdere antwoord:</span> {r.response}</p>}

@@ -1,4 +1,5 @@
 import { memberBand } from "@/lib/member-band";
+import { ModerationBadge, useModerationCounts } from "@/components/ModerationCount";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { nameWithUsername } from "@/lib/username";
 import { CoachesAdmin } from "@/components/CoachesAdmin";
@@ -177,6 +178,7 @@ export function AdminPanel() {
       return { reports, groups: g.data ?? [], log, convs, warnings, timeouts, members, names };
     },
   });
+  const { data: modCounts } = useModerationCounts((data?.warnings ?? []).map((w) => w.member_id));
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin"] });
 
   if (!me?.isStaff)
@@ -513,6 +515,9 @@ export function AdminPanel() {
                     waarschuwde{" "}
                     <span className="font-semibold">{data.names[w.member_id] ?? "een lid"}</span>
                   </p>
+                  <div className="mt-1">
+                    <ModerationBadge count={modCounts?.[w.member_id]} />
+                  </div>
                   <p className="mt-1">“{w.message}”</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {new Date(w.created_at).toLocaleString("nl-NL")}
