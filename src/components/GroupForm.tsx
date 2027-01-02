@@ -1,3 +1,4 @@
+import { QUIET_GROUP_DAYS } from "@/lib/groups";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,7 +61,7 @@ export function GroupForm({
           <DialogDescription>
             {initial
               ? "Pas de naam of omschrijving aan of hef de groep op."
-              : "Alleen leden van jouw leeftijd zien je groep. Jij wordt meteen lid en anderen kunnen meedoen of jij nodigt ze uit."}
+              : `Alleen leden van jouw leeftijd zien je groep. Jij wordt meteen lid en anderen kunnen meedoen of jij nodigt ze uit. Is het ${QUIET_GROUP_DAYS} dagen stil in je groep? Dan verdwijnt hij vanzelf.`}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

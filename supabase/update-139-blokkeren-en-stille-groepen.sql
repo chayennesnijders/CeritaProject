@@ -6,6 +6,9 @@
 --   chats and cannot start a private chat (block_timed_out_chat); the app closes the chat pages
 --   (TimeoutGate). The rest of the app stays open, until staff lift the block.
 -- - Staff, owners and coaches cannot be blocked this way.
+-- - sweep_quiet_groups(): groups members made disappear (archived, so reports keep their messages)
+--   after 7 days without any message; the team's groups always stay. Run every 15 minutes by
+--   /api/public/member-reminders.
 -- Paste in Supabase → SQL Editor and click Run. Safe to run twice.
 
 CREATE TABLE IF NOT EXISTS public.member_blocks (
@@ -73,5 +76,27 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
+
+-- Quiet member groups go after 7 days without a message (QUIET_GROUP_DAYS, isQuietGroup).
+CREATE OR REPLACE FUNCTION public.sweep_quiet_groups()
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE n integer;
+BEGIN
+  UPDATE public.groups g SET is_archived = true
+  WHERE NOT g.is_archived
+    AND g.created_by IS NOT NULL
+    AND NOT public.is_staff(g.created_by)
+    AND NOT public.has_role(g.created_by, 'admin')
+    AND greatest(g.created_at,
+          coalesce((SELECT max(p.created_at) FROM public.posts p WHERE p.group_id = g.id), g.created_at))
+        < now() - interval '7 days';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN n;
+END $$;
+REVOKE ALL ON FUNCTION public.sweep_quiet_groups() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.sweep_quiet_groups() TO service_role;
+
+-- Clean up straight away.
+SELECT public.sweep_quiet_groups() AS stille_groepen_opgeruimd;
 
 NOTIFY pgrst, 'reload schema';

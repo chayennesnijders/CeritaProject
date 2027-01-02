@@ -173,10 +173,54 @@ describe("group list filter", () => {
       { id: "c", name: "Café praat", description: null },
     ];
     const base = { query: "", unread: { a: 1, b: 5 }, mine: new Set(["a", "c"]) };
-    expect(filterGroupList(gs, { ...base, filter: "alle" }).map((g) => g.id)).toEqual(["a", "b", "c"]);
-    expect(filterGroupList(gs, { ...base, filter: "ongelezen" }).map((g) => g.id)).toEqual(["b", "a"]);
+    expect(filterGroupList(gs, { ...base, filter: "alle" }).map((g) => g.id)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+    expect(filterGroupList(gs, { ...base, filter: "ongelezen" }).map((g) => g.id)).toEqual([
+      "b",
+      "a",
+    ]);
     expect(filterGroupList(gs, { ...base, filter: "mijn" }).map((g) => g.id)).toEqual(["a", "c"]);
-    expect(filterGroupList(gs, { ...base, filter: "alle", query: "cafe" }).map((g) => g.id)).toEqual(["c"]);
-    expect(filterGroupList(gs, { ...base, filter: "alle", query: "RAP" }).map((g) => g.id)).toEqual(["b"]);
+    expect(
+      filterGroupList(gs, { ...base, filter: "alle", query: "cafe" }).map((g) => g.id),
+    ).toEqual(["c"]);
+    expect(filterGroupList(gs, { ...base, filter: "alle", query: "RAP" }).map((g) => g.id)).toEqual(
+      ["b"],
+    );
+  });
+});
+
+import { isQuietGroup } from "./groups";
+
+describe("isQuietGroup", () => {
+  const now = Date.parse("2027-01-10T12:00:00Z");
+  it("a member's group goes after 7 days without a message", () => {
+    expect(
+      isQuietGroup({ created_at: "2027-01-01T10:00:00Z", last_post_at: null, byTeam: false }, now),
+    ).toBe(true);
+    expect(
+      isQuietGroup(
+        { created_at: "2026-12-01T10:00:00Z", last_post_at: "2027-01-02T11:00:00Z", byTeam: false },
+        now,
+      ),
+    ).toBe(true);
+  });
+  it("stays while someone wrote in the last week, or when it is new", () => {
+    expect(
+      isQuietGroup(
+        { created_at: "2026-12-01T10:00:00Z", last_post_at: "2027-01-05T10:00:00Z", byTeam: false },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      isQuietGroup({ created_at: "2027-01-08T10:00:00Z", last_post_at: null, byTeam: false }, now),
+    ).toBe(false);
+  });
+  it("the team's groups always stay", () => {
+    expect(
+      isQuietGroup({ created_at: "2026-01-01T10:00:00Z", last_post_at: null, byTeam: true }, now),
+    ).toBe(false);
   });
 });

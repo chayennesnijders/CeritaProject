@@ -22,6 +22,9 @@ export const Route = createFileRoute("/api/public/member-reminders")({
         if (!tok || given.length !== tok.token.length || given !== tok.token)
           return new Response("Unauthorized", { status: 401 });
 
+        // Member groups without a message for 7 days disappear (update-139; fails quietly before it).
+        await supabaseAdmin.rpc("sweep_quiet_groups" as never);
+
         let sent = 0;
         const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(
           new Date(),

@@ -139,12 +139,17 @@ export const isGroupFilter = (v: unknown): v is GroupFilter =>
  * Filters and searches the list. Search looks at name and description, ignoring case and accents.
  * "Ongelezen" puts the groups with the most unread messages first; otherwise the order stays.
  */
-export function filterGroupList<T extends { id: string; name: string; description?: string | null }>(
+export function filterGroupList<
+  T extends { id: string; name: string; description?: string | null },
+>(
   groups: T[],
   opts: { filter: GroupFilter; query: string; unread: Record<string, number>; mine: Set<string> },
 ): T[] {
   const plain = (s: string) =>
-    s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
   const q = plain(opts.query.trim());
   let out = groups.filter((g) => !q || plain(`${g.name} ${g.description ?? ""}`).includes(q));
   if (opts.filter === "mijn") out = out.filter((g) => opts.mine.has(g.id));
@@ -153,4 +158,20 @@ export function filterGroupList<T extends { id: string; name: string; descriptio
       .filter((g) => (opts.unread[g.id] ?? 0) > 0)
       .sort((a, b) => (opts.unread[b.id] ?? 0) - (opts.unread[a.id] ?? 0));
   return out;
+}
+
+/**
+ * Groups members made disappear after a week without any message (update-139, sweep_quiet_groups,
+ * run every 15 minutes). The groups the team made always stay.
+ */
+export const QUIET_GROUP_DAYS = 7;
+
+/** Whether a member's group has been quiet long enough to go (mirrors sweep_quiet_groups). */
+export function isQuietGroup(
+  g: { created_at: string; last_post_at: string | null; byTeam: boolean },
+  now: number,
+): boolean {
+  if (g.byTeam) return false;
+  const last = Math.max(Date.parse(g.created_at), g.last_post_at ? Date.parse(g.last_post_at) : 0);
+  return now - last > QUIET_GROUP_DAYS * 86_400_000;
 }
