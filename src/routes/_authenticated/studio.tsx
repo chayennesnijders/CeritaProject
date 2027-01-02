@@ -23,7 +23,7 @@ function StudioPortal() {
       <p className="text-sm text-muted-foreground">
         {me?.isAdmin
           ? "Organisaties, jongeren, opdrachten en matches controleer je in het beheer van CeritaStudio."
-          : "Maak een apart account aan via ceritastudio.nl, als organisatie of als jongere van 18 tot en met 27."}
+          : "Maak een apart account aan via app.ceritaproject.nl/studio-aanmelden, als organisatie of als jongere van 18 tot en met 27."}
       </p>
       {me?.isAdmin && (
         <a href="/studio-beheer" className="inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">

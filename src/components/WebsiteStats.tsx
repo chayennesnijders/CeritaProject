@@ -76,8 +76,8 @@ export function WebsiteStats() {
         <div>
           <h2 className="text-lg">🌐 Website</h2>
           <p className="text-sm text-muted-foreground">
-            Bezoekers van ceritaproject.nl en ceritastudio.nl. Geteld zonder cookies, IP-adressen of
-            accounts: je ziet alleen aantallen, nooit wie het was.
+            Bezoekers van ceritaproject.nl (tot 2027 ook van ceritastudio.nl). Geteld zonder cookies,
+            IP-adressen of accounts: je ziet alleen aantallen, nooit wie het was.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
