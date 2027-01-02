@@ -294,7 +294,7 @@ const groupWordPattern = (words: readonly string[]) =>
   new RegExp(`(^|[^a-z0-9])(${words.map((w) => w.replace(/ /g, "[ -]*")).join("|")})($|[^a-z0-9])`);
 const MEET_RE = groupWordPattern([...GROUP_MEET_WORDS, ...GROUP_PLACE_WORDS]);
 
-/** Whether a group"s name or description is about meeting up or about one place. */
+/** Whether a group's name or description is about meeting up or about one place. */
 export function isMeetupGroup(name: string, description = ""): boolean {
   const plain = `${name} ${description}`
     .normalize("NFD")
