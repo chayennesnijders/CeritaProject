@@ -19,7 +19,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { GroupMembersAdmin } from "@/components/GroupMembersAdmin";
 import { GroupForm } from "@/components/GroupForm";
 import { ChatMoreMenu, useMemberPicker } from "@/components/ChatMoreMenu";
-import { reportPerson as fileReport } from "@/lib/reports";
+import { afterReport, reportPerson as fileReport } from "@/lib/reports";
 import { MemberCard } from "@/components/MemberCard";
 import { toast } from "sonner";
 import { ArrowLeft, Check, CheckCheck, Flag, Plus, Reply, Send, Trash2, X } from "lucide-react";
@@ -337,7 +337,9 @@ function GroupPage() {
     need: NeedId | null = null,
   ) {
     if (!uid) return false;
-    if (!(await confirmKind(text))) return false;
+    const minorsHere =
+      !me?.isStaff && !me?.isCoach && ["junior", "senior"].includes(data?.group?.age_group ?? "");
+    if (!(await confirmKind(text, { minorsHere }))) return false;
     let path: string | null = null;
     let attachment: Awaited<ReturnType<typeof uploadChatFile>> | null = null;
     try {
@@ -473,6 +475,7 @@ function GroupPage() {
     const { error } = await supabase
       .from("reports")
       .insert({ post_id: postId, reporter_id: uid!, reason });
+    if (!error) afterReport(reason);
     toast[error ? "error" : "success"](
       error ? "Melden lukte niet" : "Bedankt, een beheerder kijkt ernaar.",
     );

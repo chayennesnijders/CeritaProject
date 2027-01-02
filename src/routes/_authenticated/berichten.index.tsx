@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { TimeoutGate } from "@/components/TimeoutGate";
 import { chatRequestError } from "@/lib/chat-request";
+import { reportPerson as fileReport } from "@/lib/reports";
 import { useReportReason } from "@/components/ReportReasonDialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -188,8 +189,9 @@ function InboxPage() {
   async function reportRequest(requesterId: string, name: string) {
     const why = await askReason(`Verzoek van ${name} melden`);
     if (!why?.trim()) return;
-    const { error } = await supabase.from("reports").insert({
-      reporter_id: uid!,
+    const { error } = await fileReport({
+      reporter: uid!,
+      person: requesterId,
       reason: `Chatverzoek van ${name}: ${why.trim().slice(0, 500)}`,
     });
     toast[error ? "error" : "success"](

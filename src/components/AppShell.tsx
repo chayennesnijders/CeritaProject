@@ -13,6 +13,7 @@ import { WelcomeTour } from "@/components/WelcomeTour";
 import { AppStoreNotice, AppleStoreGate, HomeScreenCard } from "@/components/InstallGuide";
 import { NewStoryPopup } from "@/components/NewStoryPopup";
 import { CareReminderPopup } from "@/components/CareReminderPopup";
+import { SafeOnlinePopup } from "@/components/SafeOnlinePopup";
 import { SurveyPopup } from "@/components/SurveyPopup";
 import { PushNudge } from "@/components/PushAsk";
 import { enablePush, pushAllowed } from "@/lib/push-client";
@@ -291,6 +292,7 @@ export function AppShell() {
               <AppStoreNotice />
               {!isGrownUp && !isStudio && <NewStoryPopup />}
               {!isGrownUp && !isStudio && <CareReminderPopup />}
+              {!isGrownUp && !isStudio && !me?.isCoach && <SafeOnlinePopup />}
               {!isStudio && !isPartner && <SurveyPopup />}
               <PushNudge />
               <div

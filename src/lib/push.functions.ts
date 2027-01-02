@@ -1,3 +1,4 @@
+import { SEXUAL_REASON } from "@/lib/report-actions";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -943,6 +944,69 @@ export const notifyMemberNotice = createServerFn({ method: "POST" })
       link: "/home",
       tag: `team-${row.id}`,
     });
+    return { sent };
+  });
+
+/**
+ * A member reported sexual messages or nude pictures (update-141): the reported person is already
+ * blocked from the chats by the database; this sends the team one urgent push, also in quiet hours,
+ * without the report's text. Only for the caller's own report of the last 5 minutes, once
+ * (reports.urgent_pushed_at).
+ */
+export const notifySeriousReport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as unknown as {
+      from: (t: string) => {
+        update: (v: object) => {
+          eq: (
+            k: string,
+            v: string,
+          ) => {
+            is: (
+              k: string,
+              v: null,
+            ) => {
+              gt: (
+                k: string,
+                v: string,
+              ) => {
+                like: (
+                  k: string,
+                  v: string,
+                ) => { select: (c: string) => Promise<{ data: { id: string }[] | null }> };
+              };
+            };
+          };
+        };
+      };
+    };
+    const { data: claimed } = await db
+      .from("reports")
+      .update({ urgent_pushed_at: new Date().toISOString() })
+      .eq("reporter_id", context.userId)
+      .is("urgent_pushed_at", null)
+      .gt("created_at", new Date(Date.now() - 5 * 60_000).toISOString())
+      .like("reason", `%${SEXUAL_REASON}%`)
+      .select("id");
+    if (!claimed?.length) return { sent: 0 };
+    const { data: staff } = await supabaseAdmin
+      .from("user_roles")
+      .select("user_id")
+      .in("role", ["admin", "owner", "moderator"]);
+    const ids = [...new Set((staff ?? []).map((r) => r.user_id))];
+    let sent = 0;
+    for (const id of ids) {
+      if (id === context.userId) continue;
+      sent += await pushToUser(id, {
+        title: "🚨 Melding over seksuele berichten",
+        body: "De gemelde persoon is al geblokkeerd voor de chats. Bekijk de melding meteen in Beheer.",
+        link: "/beheer",
+        tag: `ernstig-${claimed[0]!.id}`,
+        urgent: true,
+      });
+    }
     return { sent };
   });
 

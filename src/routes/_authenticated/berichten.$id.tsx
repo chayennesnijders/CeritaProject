@@ -263,7 +263,8 @@ function ChatPage() {
 
   async function send() {
     if (!uid || sending || recording || (!body.trim() && !audio && !file)) return;
-    if (!(await confirmKind(body))) return;
+    const minorsHere = young && !me?.isStaff && !me?.isCoach && !data?.otherIsCoach;
+    if (!(await confirmKind(body, { minorsHere }))) return;
     setSending(true);
     // Clear the box right away; if sending fails the text comes back.
     const text = body;

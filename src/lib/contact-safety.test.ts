@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONTACT_PATTERN, contactRisks } from "./contact-safety";
+import { CONTACT_PATTERN, contactRisks, offAppShare } from "./contact-safety";
 
 describe("contactRisks", () => {
   it("notices phone numbers and other apps", () => {
@@ -29,5 +29,26 @@ describe("contactRisks", () => {
   it("builds one pattern for the database", () => {
     expect(new RegExp(CONTACT_PATTERN, "i").test("add me op insta")).toBe(true);
     expect(CONTACT_PATTERN).not.toContain("\\b");
+  });
+});
+
+describe("offAppShare", () => {
+  it("catches numbers, social names and moving to another app", () => {
+    expect(offAppShare("bel me 06 12 34 56 78")).toBe(true);
+    expect(offAppShare("0612345678")).toBe(true);
+    expect(offAppShare("+31612345678")).toBe(true);
+    expect(offAppShare("geef je nummer")).toBe(true);
+    expect(offAppShare("mijn snap is timo_2008")).toBe(true);
+    expect(offAppShare("insta: @timoooo")).toBe(true);
+    expect(offAppShare("m'n tiktok timo.123")).toBe(true);
+    expect(offAppShare("add me op snap")).toBe(true);
+    expect(offAppShare("zullen we verder praten op snapchat")).toBe(true);
+  });
+  it("lets ordinary messages through", () => {
+    expect(offAppShare("ik zag een leuk filmpje op tiktok")).toBe(false);
+    expect(offAppShare("hoe gaat het met je?")).toBe(false);
+    expect(offAppShare("ik heb 3 katten en 2 honden")).toBe(false);
+    expect(offAppShare("snap je wat ik bedoel?")).toBe(false);
+    expect(offAppShare("@timoooo wat vind jij?")).toBe(false);
   });
 });
