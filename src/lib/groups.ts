@@ -180,7 +180,7 @@ export function isQuietGroup(
 /**
  * Member groups are never for meeting up in real life or for one town or region (update-140):
  * strangers from the app would meet outside the team's sight. Meeting up only goes through
- * CeritaProject"s own activities. guard_group_name in the database uses the same words.
+ * CeritaProject's own activities. guard_group_name in the database uses the same words.
  */
 export const GROUP_MEET_WORDS = [
   "meet up",
