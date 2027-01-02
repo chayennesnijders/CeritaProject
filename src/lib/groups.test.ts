@@ -224,3 +224,24 @@ describe("isQuietGroup", () => {
     ).toBe(false);
   });
 });
+
+import { groupFormError as formError, isMeetupGroup } from "./groups";
+
+describe("isMeetupGroup", () => {
+  it("refuses groups for meeting up or for one place", () => {
+    expect(isMeetupGroup("Haarlem, IJmuiden meet up")).toBe(true);
+    expect(isMeetupGroup("✨ Den Haag meetup")).toBe(true);
+    expect(isMeetupGroup("Samen afspreken")).toBe(true);
+    expect(isMeetupGroup("Gezellig", "we gaan elkaar ontmoeten in het echt")).toBe(true);
+    expect(isMeetupGroup("Jongeren uit Noord-Holland")).toBe(true);
+    expect(isMeetupGroup("Meet-up")).toBe(true);
+    expect(formError("Rotterdam chill", "")).toContain("Afspreken");
+  });
+  it("lets ordinary groups through, also with a town inside another word", () => {
+    expect(isMeetupGroup("Mentale gezondheid")).toBe(false);
+    expect(isMeetupGroup("Gamers", "over games en updates")).toBe(false);
+    expect(isMeetupGroup("Bossen en natuur")).toBe(false);
+    expect(isMeetupGroup("Gedichten", "over liefde en verdriet")).toBe(false);
+    expect(formError("Muziek", "")).toBeNull();
+  });
+});

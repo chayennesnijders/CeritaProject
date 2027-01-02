@@ -121,6 +121,7 @@ export function groupFormError(name: string, description: string) {
   if (n.length < 3) return "Kies een naam van minstens 3 tekens.";
   if (n.length > 40) return "De naam mag maximaal 40 tekens zijn.";
   if (description.trim().length > 140) return "De omschrijving mag maximaal 140 tekens zijn.";
+  if (isMeetupGroup(n, description)) return GROUP_MEET_MESSAGE;
   return null;
 }
 
@@ -174,4 +175,130 @@ export function isQuietGroup(
   if (g.byTeam) return false;
   const last = Math.max(Date.parse(g.created_at), g.last_post_at ? Date.parse(g.last_post_at) : 0);
   return now - last > QUIET_GROUP_DAYS * 86_400_000;
+}
+
+/**
+ * Member groups are never for meeting up in real life or for one town or region (update-140):
+ * strangers from the app would meet outside the team"s sight. Meeting up only goes through
+ * CeritaProject"s own activities. guard_group_name in the database uses the same words.
+ */
+export const GROUP_MEET_WORDS = [
+  "meet up",
+  "meeten",
+  "afspreken",
+  "afspreek",
+  "afspraak",
+  "afspraakje",
+  "ontmoeten",
+  "ontmoeting",
+  "ontmoetingen",
+  "irl",
+  "in het echt",
+  "in real life",
+  "samenkomen",
+  "daten",
+  "dates",
+];
+export const GROUP_PLACE_WORDS = [
+  "amsterdam",
+  "rotterdam",
+  "den haag",
+  "gravenhage",
+  "utrecht",
+  "eindhoven",
+  "groningen",
+  "tilburg",
+  "almere",
+  "breda",
+  "nijmegen",
+  "apeldoorn",
+  "haarlem",
+  "arnhem",
+  "enschede",
+  "amersfoort",
+  "zaanstad",
+  "zaandam",
+  "haarlemmermeer",
+  "hoofddorp",
+  "den bosch",
+  "hertogenbosch",
+  "zwolle",
+  "zoetermeer",
+  "leiden",
+  "maastricht",
+  "dordrecht",
+  "ede",
+  "alphen",
+  "leeuwarden",
+  "alkmaar",
+  "emmen",
+  "delft",
+  "venlo",
+  "deventer",
+  "sittard",
+  "helmond",
+  "oss",
+  "amstelveen",
+  "hilversum",
+  "heerlen",
+  "spijkenisse",
+  "hengelo",
+  "purmerend",
+  "schiedam",
+  "lelystad",
+  "roosendaal",
+  "leidschendam",
+  "gouda",
+  "vlaardingen",
+  "hoorn",
+  "almelo",
+  "assen",
+  "velsen",
+  "ijmuiden",
+  "capelle",
+  "veenendaal",
+  "katwijk",
+  "zeist",
+  "nieuwegein",
+  "rijswijk",
+  "westland",
+  "den helder",
+  "middelburg",
+  "vlissingen",
+  "harderwijk",
+  "bergen op zoom",
+  "roermond",
+  "kampen",
+  "heerhugowaard",
+  "beverwijk",
+  "woerden",
+  "barneveld",
+  "weert",
+  "terneuzen",
+
+  "friesland",
+  "drenthe",
+  "overijssel",
+  "gelderland",
+  "flevoland",
+  "noord holland",
+  "zuid holland",
+  "zeeland",
+  "brabant",
+  "limburg",
+  "randstad",
+];
+export const GROUP_MEET_MESSAGE =
+  "Groepen om in het echt af te spreken of voor één plaats of regio kunnen niet. Afspreken kan alleen via de activiteiten van CeritaProject.";
+const groupWordPattern = (words: readonly string[]) =>
+  new RegExp(`(^|[^a-z0-9])(${words.map((w) => w.replace(/ /g, "[ -]*")).join("|")})($|[^a-z0-9])`);
+const MEET_RE = groupWordPattern([...GROUP_MEET_WORDS, ...GROUP_PLACE_WORDS]);
+
+/** Whether a group"s name or description is about meeting up or about one place. */
+export function isMeetupGroup(name: string, description = ""): boolean {
+  const plain = `${name} ${description}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  return MEET_RE.test(plain);
 }
