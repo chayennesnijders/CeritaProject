@@ -32,6 +32,7 @@ import { AdminMessages } from "@/components/AdminMessages";
 import { PublicMessagesAdmin } from "@/components/PublicMessagesAdmin";
 import { useAdminNews } from "@/lib/use-admin-news";
 import { ReportInbox } from "@/components/ReportInbox";
+import { MemberBlockButton } from "@/components/MemberBlockButton";
 import { reportsQueryOptions } from "@/lib/reports";
 import { MODERATOR_TABS, canSeeAdminTab, seesPublicMessages } from "@/lib/staff";
 import { StaffAdmin } from "@/components/StaffAdmin";
@@ -490,6 +491,14 @@ export function AdminPanel() {
                   >
                     Time-out 7 dagen
                   </Button>
+                  <MemberBlockButton
+                    memberId={warnTarget}
+                    name={
+                      data?.names[warnTarget] ??
+                      data?.members.find((m) => m.id === warnTarget)?.display_name ??
+                      undefined
+                    }
+                  />
                   <Button
                     size="sm"
                     variant="ghost"
