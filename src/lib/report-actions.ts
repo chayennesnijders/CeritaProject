@@ -48,3 +48,18 @@ export function moderationSummary(c: ModerationCount | null | undefined) {
     serious: c.reports >= 3 || c.timeouts > 0 || c.warnings >= 2,
   };
 }
+
+/** Report reasons that go to the top of the inbox (update-139 added sexual messages). */
+export const SEXUAL_REASON = "Seksuele berichten of naaktfoto's";
+export const NOT_A_PEER_REASON = "Ik denk dat dit geen leeftijdsgenoot is";
+const CONTACT_REASON = "nummer, foto's of afspreken";
+
+/** Why a report comes first, with the label on its card; null for an ordinary report. */
+export function urgentReport(reason: string | null | undefined): { label: string } | null {
+  if (!reason) return null;
+  if (reason.includes(SEXUAL_REASON))
+    return { label: "🚨 Seksueel · eerst bekijken, overweeg blokkeren en de politie" };
+  if (reason.includes(NOT_A_PEER_REASON) || reason.includes(CONTACT_REASON))
+    return { label: "⚠️ Mogelijk geen leeftijdsgenoot · eerst bekijken" };
+  return null;
+}

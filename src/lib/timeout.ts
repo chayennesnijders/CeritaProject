@@ -21,3 +21,18 @@ export function timeoutUntilLabel(until: string): string {
     minute: "2-digit",
   });
 }
+
+/**
+ * Blocks (update-139): staff can block a member while they look into a serious report. A block is
+ * a time-out without an end: group chats and private chats stay closed until staff lift it, and the
+ * rest of the app stays open.
+ */
+export type ChatPause = { kind: "blok" } | { kind: "timeout"; until: string } | null;
+
+export function chatPause(blocked: boolean, until: string | null): ChatPause {
+  if (blocked) return { kind: "blok" };
+  return until ? { kind: "timeout", until } : null;
+}
+
+/** What a report card says about a member who is blocked. */
+export const BLOCK_LABEL = "Geblokkeerd voor chats tot jij het opheft";

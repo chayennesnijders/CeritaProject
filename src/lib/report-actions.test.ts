@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reportActionSchema } from "./report-actions";
+import { reportActionSchema, SEXUAL_REASON, urgentReport } from "./report-actions";
 const reportId = "11111111-1111-4111-8111-111111111111";
 describe("meldingen afhandelen", () => {
   it("een antwoord vereist tekst", () => {
@@ -59,5 +59,19 @@ describe("moderation summary", () => {
       "Nog niet eerder gemeld",
     );
     expect(moderationSummary(null)).toBeNull();
+  });
+});
+
+describe("urgentReport", () => {
+  it("puts sexual messages, possible adults and contact requests first", () => {
+    expect(urgentReport(`${SEXUAL_REASON} — stuurde foto's via snap`)?.label).toContain("Seksueel");
+    expect(urgentReport("Ik denk dat dit geen leeftijdsgenoot is")?.label).toContain(
+      "leeftijdsgenoot",
+    );
+    expect(urgentReport("Vraagt om mijn nummer, foto's of afspreken")).not.toBeNull();
+  });
+  it("leaves other reports in order", () => {
+    expect(urgentReport("Gemeen of kwetsend — doet raar")).toBeNull();
+    expect(urgentReport(null)).toBeNull();
   });
 });

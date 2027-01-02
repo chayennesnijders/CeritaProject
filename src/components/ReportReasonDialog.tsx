@@ -9,9 +9,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-/** Reports with this reason go to the top of the inbox (possible adult posing as a peer). */
-export const NOT_A_PEER = "Ik denk dat dit geen leeftijdsgenoot is";
+import { NOT_A_PEER_REASON, SEXUAL_REASON } from "@/lib/report-actions";
+
+/** Reports with these reasons go to the top of the inbox (urgentReport). */
+export const NOT_A_PEER = NOT_A_PEER_REASON;
 const QUICK = [
+  SEXUAL_REASON,
   "Gemeen of kwetsend",
   "Pesten",
   "Ongepast",

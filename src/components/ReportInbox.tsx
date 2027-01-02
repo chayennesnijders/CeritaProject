@@ -7,16 +7,15 @@ import { Button } from "@/components/ui/button";
 import { reportActionSchema } from "@/lib/report-actions";
 import { reportsQueryOptions } from "@/lib/reports";
 import { useMe } from "@/lib/auth";
-import { NOT_A_PEER } from "@/components/ReportReasonDialog";
 import { notifyMemberNotice, reportAttachmentUrl, reportRemoveAttachment } from "@/lib/push.functions";
 import { ChatAttachment } from "@/components/ChatAttachment";
 import { ModerationBadge, useModerationCounts } from "@/components/ModerationCount";
-import { reportGroupName, senderTemplate } from "@/lib/report-actions";
+import { reportGroupName, senderTemplate, urgentReport } from "@/lib/report-actions";
+import { BLOCK_LABEL } from "@/lib/timeout";
 import { Link } from "@tanstack/react-router";
 
-/** Possible adults posing as peers, and requests for numbers or photos, come first. */
-const urgent = (reason: string | null | undefined) =>
-  !!reason && (reason.includes(NOT_A_PEER) || reason.includes("nummer, foto's of afspreken"));
+/** Sexual messages, possible adults posing as peers and requests for numbers or photos come first. */
+const urgent = (reason: string | null | undefined) => !!urgentReport(reason);
 
 export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => void; onTimeout: (id: string, hours: number) => void }) {
   const qc = useQueryClient();
@@ -45,6 +44,28 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
   const targetOf = (r: NonNullable<typeof data>[number]) => r.post?.author_id ?? r.message?.sender_id ?? dmInfo?.[r.id]?.sender_id ?? r.reported_user;
   const targets = [...new Set((data ?? []).map(targetOf).filter(Boolean))] as string[];
   const { data: counts } = useModerationCounts(targets);
+  // Blocked for chats until staff lift it (update-139).
+  const { data: blocked } = useQuery({
+    queryKey: ["member-blocks", targets.join(",")],
+    enabled: targets.length > 0,
+    queryFn: async () => {
+      const { data: rows, error } = await supabase.from("member_blocks" as never).select("member_id").in("member_id" as never, targets as never);
+      if (error) return new Set<string>();
+      return new Set(((rows ?? []) as unknown as { member_id: string }[]).map((x) => x.member_id));
+    },
+  });
+  const [blockFor, setBlockFor] = useState<string | null>(null);
+  async function setBlock(reportId: string, member: string, on: boolean) {
+    setBusy(reportId);
+    const { error } = on
+      ? await supabase.rpc("staff_block_member" as never, { _member: member, _reason: "Melding" } as never)
+      : await supabase.rpc("staff_unblock_member" as never, { _member: member } as never);
+    setBusy(null);
+    if (error) { toast.error(error.message.includes("function") ? "Plak eerst update-139 in Supabase." : error.message); return; }
+    setBlockFor(null);
+    await qc.invalidateQueries({ queryKey: ["member-blocks"] });
+    toast.success(on ? "Geblokkeerd voor chats. De rest van de app werkt nog voor diegene." : "Blokkade opgeheven");
+  }
   const [dmPhoto, setDmPhoto] = useState<Record<string, string>>({});
   // Remove a reported photo for good (e.g. self-harm), after a confirmation inside the app.
   const [removeFor, setRemoveFor] = useState<string | null>(null);
@@ -125,7 +146,7 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
       const target = targetOf(r);
       const dm = dmInfo?.[r.id];
       return <article key={r.id} className={`space-y-2 rounded-lg border bg-card p-4 text-sm ${urgent(r.reason) ? "border-2 border-destructive" : "border-border"}`}>
-        {urgent(r.reason) && <p className="inline-block rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-destructive-foreground">⚠️ Mogelijk geen leeftijdsgenoot · eerst bekijken</p>}
+        {urgent(r.reason) && <p className="inline-block rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-destructive-foreground">{urgentReport(r.reason)?.label}</p>}
         <h3 className="text-sm font-bold">{r.reporter?.display_name ?? "Lid"} · {r.reported_user ? "Persoon" : r.message_id ? "Privébericht" : r.post_id ? "Groepsbericht" : "Melding"}</h3>
         <p className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("nl-NL")}</p>
         <p className="break-words">{r.reason}</p>
@@ -155,8 +176,10 @@ export function ReportInbox({ onWarn, onTimeout }: { onWarn: (id: string) => voi
             <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => act(r.id, "reject")}><X className="size-4" />Afkeuren</Button>
             {r.post_id && <Button size="sm" variant="destructive" disabled={busy !== null} onClick={() => act(r.id, "hide")}><EyeOff className="size-4" />Verbergen</Button>}
             {target && <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => { setSenderFor(r.id); setReplyId(null); setSenderText(senderTemplate(r.reason)); }}><Send className="size-4" />Bericht aan {names?.[target] ?? "de zender"}</Button>}
-            {target && <><Button size="sm" variant="outline" onClick={() => onWarn(target)}>Waarschuwen</Button><Button size="sm" variant="outline" onClick={() => onTimeout(target, 24)}>Time-out 1 dag</Button><Button size="sm" variant="outline" onClick={() => onTimeout(target, 168)}>Time-out 7 dagen</Button></>}
+            {target && <><Button size="sm" variant="outline" onClick={() => onWarn(target)}>Waarschuwen</Button><Button size="sm" variant="outline" onClick={() => onTimeout(target, 24)}>Time-out 1 dag</Button><Button size="sm" variant="outline" onClick={() => onTimeout(target, 168)}>Time-out 7 dagen</Button>{blocked?.has(target) ? <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void setBlock(r.id, target, false)}>Blokkade opheffen</Button> : <Button size="sm" variant="destructive" disabled={busy !== null} onClick={() => setBlockFor(r.id)}>🚫 Blokkeren tot ik het heb uitgezocht</Button>}</>}
           </div>
+          {target && blocked?.has(target) && <p className="text-xs font-semibold text-destructive">🚫 {names?.[target] ?? "Dit lid"}: {BLOCK_LABEL}</p>}
+          {blockFor === r.id && target && <div className="space-y-2 rounded-xl border-2 border-destructive p-2 text-xs"><p>{names?.[target] ?? "Dit lid"} blokkeren? Diegene kan dan niet meer in groepschats en privéchats tot jij de blokkade opheft. De rest van de app blijft werken. Diegene krijgt geen bericht over wie het heeft gemeld.</p><div className="flex gap-2"><Button size="sm" variant="destructive" disabled={busy !== null} onClick={() => void setBlock(r.id, target, true)}>{busy === r.id ? "Bezig…" : "Ja, blokkeren"}</Button><Button size="sm" variant="ghost" onClick={() => setBlockFor(null)}>Annuleren</Button></div></div>}
           {sentTo.has(r.id) && <p className="text-xs font-semibold">✓ Bericht aan {target ? (names?.[target] ?? "de zender") : "de zender"} verstuurd</p>}
           {senderFor === r.id && target && <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void messageSender(r.id, target); }}>
             <label className="block font-semibold" htmlFor={`sender-${r.id}`}>Bericht aan {names?.[target] ?? "de zender"}</label>
